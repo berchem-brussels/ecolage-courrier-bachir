@@ -64,6 +64,8 @@ body.app-dark ::-webkit-scrollbar-thumb { background: #424242; }
 }
 
 @media print {
+  .no-print { display: none !important; }
+  .print-only { display: block !important; }
   .ant-layout-sider, .ant-layout-header, .chatbot-widget { display: none !important; }
   .ant-layout-content { margin: 0 !important; padding: 8px !important; }
 }
@@ -78,3 +80,4 @@ body.app-dark ::-webkit-scrollbar-thumb { background: #424242; }
 .group-item-label { padding-bottom: 8px; line-height: 1.5715; color: var(--app-text); }
 .group-item-required { color: #ff4d4f; margin-inline-end: 4px; font-family: SimSun, sans-serif; line-height: 1; }
 .group-item-help { margin-inline-start: 4px; color: var(--app-text-tertiary); cursor: help; }
+.print-only { display: none; }

@@ -13,6 +13,8 @@ export interface User {
   theme: 'clair' | 'sombre';
   must_change_password: number;
   entity_roles: EntityRole[];
+  /** Suppléances en cours (CE-003) : les personnes que celle-ci remplace aujourd'hui. */
+  substituting?: { id: number; entity_id: number; entity_code: string; absent_id: number; first_name: string; last_name: string; ends_on: string }[];
 }
 
 export interface EntityRole { entity_id: number; entity_code: string; role: 'agent' | 'chef_service' | 'secretariat' | 'gestionnaire' | 'auditeur'; service_ids?: number[] }

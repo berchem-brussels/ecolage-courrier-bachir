@@ -39,7 +39,7 @@ export default function EntitiesPage() {
   };
   const saveEntity = async (v: { name_fr: string; name_nl: string }) => {
     if (!entity) return;
-    try { await api.put(`/entities/${entity.id}`, v); setEntity(null); message.success(t('common.saved')); load(); } catch (e) { fail(e); }
+    try { await api.put(`/entities/${entity.id}`, { ...v, contact: (v as { contact?: string }).contact?.trim() || null }); setEntity(null); message.success(t('common.saved')); load(); } catch (e) { fail(e); }
   };
   const saveRegister = async (v: { prefix: string; digits: number }) => {
     if (!register) return;
@@ -74,6 +74,7 @@ export default function EntitiesPage() {
         <Form form={eForm} layout="vertical" onFinish={saveEntity}>
           <Form.Item name="name_fr" tooltip={hint('entity.name_fr')} label={t('common.name_fr')} rules={[{ required: true, max: 200 }]}><Input autoComplete="off" /></Form.Item>
           <Form.Item name="name_nl" tooltip={hint('entity.name_nl')} label={t('common.name_nl')} rules={[{ required: true, max: 200 }]}><Input autoComplete="off" /></Form.Item>
+          <Form.Item name="contact" tooltip={hint('entity.contact')} label={t('entity.contact')} rules={[{ max: 300 }]}><Input autoComplete="off" /></Form.Item>
         </Form>
       </Modal>
       <Modal open={!!register} title={t('register.edit')} okText={t('common.save')} cancelText={t('common.cancel')} onOk={() => rForm.submit()} onCancel={() => setRegister(null)}

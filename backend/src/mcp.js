@@ -15,6 +15,18 @@ const orgServices = require('./services/org-services');
 const types = require('./services/mail-types');
 const contacts = require('./services/contacts');
 const mails = require('./services/mails');
+const exportsSvc = require('./services/exports');
+const deadlines = require('./services/deadlines');
+const reminders = require('./services/reminders');
+const tasksSvc = require('./services/tasks');
+const dashboardSvc = require('./services/dashboard');
+const correctionsSvc = require('./services/corrections');
+const substitutionsSvc = require('./services/substitutions');
+const outgoingSvc = require('./services/outgoing');
+const lettersSvc = require('./services/letters');
+const templatesSvc = require('./services/templates');
+const acksSvc = require('./services/acks');
+const mailSettingsSvc = require('./services/mail-settings');
 const attribution = require('./services/attribution');
 const notifications = require('./services/notifications');
 const users = require('./services/users');
@@ -119,6 +131,186 @@ const TOOLS = [
     fr: 'Liste les agents et responsables de service que le registre peut désigner dans une entité (prénom, nom, rôle).',
     nl: 'Lijst van de bedienden en dienstverantwoordelijken die het register in een entiteit kan aanduiden (voornaam, naam, rol).',
     run: (u, a) => conf.designableUsers(u, a.entity_id) },
+  { name: 'search_mails', route: 'GET /api/search', read: true, schema: S.searchQuery,
+    fr: 'Recherche globale : numéro, objet, expéditeur, référence ou commentaire, dans tous les courriers que la personne peut lire, toutes entités confondues.',
+    nl: 'Globaal zoeken: nummer, onderwerp, afzender, referentie of opmerking, in alle brieven die de persoon mag lezen, alle entiteiten samen.',
+    run: (u, a) => redactForAssistant(mails.searchGlobal(u, a)) },
+  { name: 'export_mails', route: 'GET /api/mails/export', read: true, schema: S.mailExport,
+    fr: 'Exporte une liste de courriers avec ses filtres en CSV (jusqu’à 500 lignes) : mêmes droits que la liste ; un pli confidentiel n’a pas d’objet.',
+    nl: 'Exporteert een lijst brieven met haar filters als CSV (tot 500 rijen): dezelfde rechten als de lijst; een vertrouwelijke omslag heeft geen onderwerp.',
+    run: (u, a) => {
+      const rows = mails.exportRows(u, { ...a, format: 'csv' }, 'mcp');
+      if (rows.length > 500) throw new AppError(413, 'EXPORT_TOO_LARGE');
+      return { filename: `registre-${new Date().toISOString().slice(0, 10)}.csv`, rows: rows.length, content: exportsSvc.toCsv(rows, a.lang || 'fr') };
+    } },
+  { name: 'correct_received_date', route: 'PUT /api/mails/:id/received-date', schema: withId(S.mailReceivedDate),
+    fr: 'Corrige la date de réception d’un courrier avec un motif (registre de l’entité) ; jamais dans le futur, jamais hors de l’année du numéro ; l’échéance se recalcule si elle n’a pas été prolongée. La date d’enregistrement ne change jamais.',
+    nl: 'Corrigeert de ontvangstdatum van een brief met een reden (register van de entiteit); nooit in de toekomst, nooit buiten het jaar van het nummer; de vervaldatum wordt herberekend als ze niet verlengd is. De registratiedatum verandert nooit.',
+    run: (u, { id, ...a }) => correctionsSvc.correctReceivedDate(u, id, a, 'mcp') },
+  { name: 'list_outgoing', route: 'GET /api/outgoing', read: true, schema: S.outgoingList,
+    fr: 'Liste les courriers sortants que la personne peut lire (registre de l’entité : tous ; autres : les siens et ceux de ses services), avec statut et numéro de départ.',
+    nl: 'Lijst van de uitgaande brieven die de persoon mag lezen (register van de entiteit: alle; anderen: de eigen en die van hun diensten), met status en vertreknummer.',
+    run: (u, a) => outgoingSvc.list(u, a) },
+  { name: 'create_outgoing', route: 'POST /api/outgoing', schema: S.outgoingCreate,
+    fr: 'Crée un brouillon de courrier sortant : à partir de rien (entity_id, recipient_contact_id, subject) ou en réponse liée (in_reply_to : destinataire, langue, référence et objet repris). Pas de numéro avant la validation.',
+    nl: 'Maakt een ontwerp van een uitgaande brief: vanuit niets (entity_id, recipient_contact_id, subject) of als gekoppeld antwoord (in_reply_to: bestemmeling, taal, kenmerk en onderwerp overgenomen). Geen nummer vóór de validatie.',
+    run: (u, a) => outgoingSvc.create(u, a, 'mcp') },
+  { name: 'get_outgoing', route: 'GET /api/outgoing/:id', read: true, schema: idSchema,
+    fr: 'Lit un courrier sortant : texte, statut, historique, droits de la personne.',
+    nl: 'Leest een uitgaande brief: tekst, status, geschiedenis, rechten van de persoon.',
+    run: (u, a) => outgoingSvc.view(u, a.id) },
+  { name: 'update_outgoing', route: 'PUT /api/outgoing/:id', schema: withId(S.outgoingUpdate),
+    fr: 'Modifie un brouillon (auteur ou registre) : destinataire, langue, objet, référence, texte, signature, service. Un courrier validé ou envoyé ne se modifie plus.',
+    nl: 'Wijzigt een ontwerp (auteur of register): bestemmeling, taal, onderwerp, kenmerk, tekst, handtekening, dienst. Een gevalideerde of verzonden brief wordt niet meer gewijzigd.',
+    run: (u, { id, ...a }) => outgoingSvc.update(u, id, a, 'mcp') },
+  { name: 'submit_outgoing', route: 'POST /api/outgoing/:id/submit', schema: idSchema,
+    fr: 'Soumet un brouillon : avec un circuit de validation, il passe en validation ; sans circuit, il est validé tout de suite et reçoit son numéro de départ.',
+    nl: 'Dient een ontwerp in: met een validatiecircuit gaat het naar validatie; zonder circuit wordt het meteen gevalideerd en krijgt het zijn vertreknummer.',
+    run: (u, a) => outgoingSvc.submit(u, a.id, 'mcp') },
+  { name: 'validate_outgoing', route: 'POST /api/outgoing/:id/validate', schema: idSchema,
+    fr: 'Valide un courrier en validation (responsable du service ou registre) : le numéro de départ est attribué.',
+    nl: 'Valideert een brief in validatie (dienstverantwoordelijke of register): het vertreknummer wordt toegekend.',
+    run: (u, a) => outgoingSvc.validate(u, a.id, 'mcp') },
+  { name: 'return_outgoing', route: 'POST /api/outgoing/:id/return', schema: withId(S.outgoingReason),
+    fr: 'Renvoie en brouillon un courrier en validation, avec un motif obligatoire (responsable du service ou registre).',
+    nl: 'Stuurt een brief in validatie terug naar ontwerp, met een verplichte reden (dienstverantwoordelijke of register).',
+    run: (u, { id, ...a }) => outgoingSvc.sendBack(u, id, a, 'mcp') },
+  { name: 'abandon_outgoing', route: 'POST /api/outgoing/:id/abandon', schema: withId(S.outgoingReason),
+    fr: 'Abandonne un brouillon (sans numéro), avec un motif obligatoire (auteur ou registre).',
+    nl: 'Laat een ontwerp vallen (zonder nummer), met een verplichte reden (auteur of register).',
+    run: (u, { id, ...a }) => outgoingSvc.abandon(u, id, a, 'mcp') },
+  { name: 'send_outgoing', route: 'POST /api/outgoing/:id/send', schema: withId(S.outgoingSend),
+    fr: 'Envoie un courrier validé : mode courriel (lettre PDF en pièce jointe), poste, recommande (tracking_number obligatoire) ou main. La réponse liée fait passer le courrier d’entrée à « répondu ».',
+    nl: 'Verstuurt een gevalideerde brief: modus courriel (PDF-brief als bijlage), poste, recommande (tracking_number verplicht) of main. Het gekoppelde antwoord zet de inkomende brief op « beantwoord ».',
+    run: (u, { id, ...a }) => outgoingSvc.send(u, id, a, 'mcp') },
+  { name: 'get_outgoing_pdf', route: 'GET /api/outgoing/:id/pdf', read: true, schema: idSchema,
+    fr: 'Rend la lettre d’un courrier sortant en PDF (base64) ; un brouillon porte la mention Brouillon.',
+    nl: 'Geeft de brief van een uitgaande brief als PDF (base64); een ontwerp draagt de vermelding Ontwerp.',
+    run: async (u, a) => { const r = await outgoingSvc.pdf(u, a.id); return { filename: r.filename, bytes: r.buffer.length, content_base64: r.buffer.toString('base64') }; } },
+  { name: 'list_letter_templates', route: 'GET /api/letter-templates', read: true, schema: S.letterTemplateList,
+    fr: 'Lit les modèles de lettre d’une entité (en-tête, pied, formule finale, signature) en français et en néerlandais.',
+    nl: 'Leest de briefmodellen van een entiteit (hoofding, voettekst, slotformule, handtekening) in het Frans en het Nederlands.',
+    run: (u, a) => lettersSvc.list(u, a) },
+  { name: 'update_letter_template', route: 'PUT /api/letter-templates/:entity_id/:lang', schema: { ...S.letterTemplateUpdate, properties: { entity_id: { type: 'integer', minimum: 1 }, lang: { type: 'string', enum: ['fr', 'nl'] }, ...S.letterTemplateUpdate.properties }, required: ['entity_id', 'lang'] },
+    fr: 'Modifie le modèle de lettre d’une entité dans une langue (gestionnaire du registre).',
+    nl: 'Wijzigt het briefmodel van een entiteit in een taal (beheerder van het register).',
+    run: (u, { entity_id: e, lang, ...a }) => lettersSvc.update(u, e, lang, a, 'mcp') },
+  { name: 'get_outgoing_settings', route: 'GET /api/outgoing-settings/:entity_id', read: true, schema: { type: 'object', properties: { entity_id: { type: 'integer', minimum: 1 } }, required: ['entity_id'], additionalProperties: false },
+    fr: 'Lit le réglage du courrier sortant d’une entité : la validation par le responsable du service est-elle exigée ?',
+    nl: 'Leest de instelling van de uitgaande post van een entiteit: is validatie door de dienstverantwoordelijke vereist?',
+    run: (u, a) => outgoingSvc.getSettings(u, a.entity_id) },
+  { name: 'update_outgoing_settings', route: 'PUT /api/outgoing-settings/:entity_id', schema: { ...S.outgoingSettingsUpdate, properties: { entity_id: { type: 'integer', minimum: 1 }, ...S.outgoingSettingsUpdate.properties }, required: ['entity_id', 'validation_required'] },
+    fr: 'Exige ou non la validation des courriers sortants par le responsable du service (gestionnaire du registre) ; par défaut, aucune.',
+    nl: 'Vereist al dan niet de validatie van uitgaande brieven door de dienstverantwoordelijke (beheerder van het register); standaard geen.',
+    run: (u, { entity_id: e, ...a }) => outgoingSvc.updateSettings(u, e, a, 'mcp') },
+  { name: 'list_substitutions', route: 'GET /api/substitutions', read: true, schema: S.substitutionList,
+    fr: 'Liste mes suppléances (comme absent ou comme suppléant) ; avec scope entity, toutes celles d’une entité (gestionnaire ou administrateur).',
+    nl: 'Lijst van mijn plaatsvervangingen (als afwezige of als plaatsvervanger); met scope entity, alle van een entiteit (beheerder).',
+    run: (u, a) => substitutionsSvc.list(u, a) },
+  { name: 'list_substitute_candidates', route: 'GET /api/substitutions/candidates', read: true, schema: S.substitutionCandidates,
+    fr: 'Liste les personnes à qui confier une suppléance dans une entité : toute personne active qui y a un rôle (prénom et nom).',
+    nl: 'Lijst van de personen aan wie een plaatsvervanging kan worden toevertrouwd in een entiteit: elke actieve persoon met een rol (voornaam en naam).',
+    run: (u, a) => substitutionsSvc.candidates(u, a) },
+  { name: 'create_substitution', route: 'POST /api/substitutions', schema: S.substitutionCreate,
+    fr: 'Crée une suppléance : le suppléant lit les bannettes de la personne absente et agit comme un agent pendant la période (pas comme responsable de service, pas sur les courriers restreints ou confidentiels). Sans absent_id : la personne connectée est l’absente ; avec absent_id : gestionnaire ou administrateur.',
+    nl: 'Maakt een plaatsvervanging aan: de plaatsvervanger leest de bakken van de afwezige en handelt als bediende tijdens de periode (niet als dienstverantwoordelijke, niet voor beperkte of vertrouwelijke brieven). Zonder absent_id: de aangemelde persoon is afwezig; met absent_id: beheerder.',
+    run: (u, a) => substitutionsSvc.create(u, a, 'mcp') },
+  { name: 'cancel_substitution', route: 'DELETE /api/substitutions/:id', schema: idSchema,
+    fr: 'Annule une suppléance à venir ou en cours (la personne absente, le gestionnaire de l’entité ou l’administrateur).',
+    nl: 'Annuleert een toekomstige of lopende plaatsvervanging (de afwezige, de beheerder van de entiteit of de beheerder).',
+    run: (u, a) => substitutionsSvc.cancel(u, a.id, 'mcp') },
+  { name: 'get_dashboard', route: 'GET /api/dashboard', read: true, schema: S.dashboardQuery,
+    fr: 'Tableau de bord de la personne pour une entité : courriers à traiter, en retard, échéances de la semaine, derniers courriers, mes tâches ; le secrétariat voit aussi la file « à enregistrer » et les courriers sans service.',
+    nl: 'Dashboard van de persoon voor een entiteit: te behandelen brieven, te laat, vervaldatums van de week, laatste brieven, mijn taken; het secretariaat ziet ook de wachtrij « te registreren » en de brieven zonder dienst.',
+    run: (u, a) => dashboardSvc.build(u, a) },
+  { name: 'list_message_templates', route: 'GET /api/message-templates', read: true, schema: S.templateList,
+    fr: 'Liste les modèles de message d’une entité (accusé de réception, transfert, transmission, pièces complémentaires) en français et en néerlandais, avec les champs permis.',
+    nl: 'Lijst van de berichtmodellen van een entiteit (ontvangstbevestiging, doorsturen, overdracht, bijkomende stukken) in het Frans en het Nederlands, met de toegestane velden.',
+    run: (u, a) => templatesSvc.list(u, a) },
+  { name: 'update_message_template', route: 'PUT /api/message-templates/:id', schema: withId(S.templateUpdate),
+    fr: 'Modifie le sujet et le texte d’un modèle de message (gestionnaire du registre) ; un champ {{…}} inconnu pour ce modèle est refusé.',
+    nl: 'Wijzigt het onderwerp en de tekst van een berichtmodel (beheerder van het register); een onbekend veld {{…}} voor dit model wordt geweigerd.',
+    run: (u, { id, ...a }) => templatesSvc.update(u, id, a, 'mcp') },
+  { name: 'reset_message_template', route: 'DELETE /api/message-templates/:id', schema: idSchema,
+    fr: 'Rétablit le texte de départ d’un modèle de message (gestionnaire du registre).',
+    nl: 'Herstelt de standaardtekst van een berichtmodel (beheerder van het register).',
+    run: (u, a) => templatesSvc.reset(u, a.id, 'mcp') },
+  { name: 'preview_mail_message', route: 'GET /api/mails/:id/message', read: true, schema: withId(S.mailMessage),
+    fr: 'Prépare le texte d’un message pour un courrier (code accuse, transfert, transmission ou pieces ; lang fr ou nl) sans l’envoyer : sujet, texte, adresse, état de l’accusé. Registre de l’entité.',
+    nl: 'Bereidt de tekst van een bericht voor een brief voor (code accuse, transfert, transmission of pieces; lang fr of nl) zonder te verzenden: onderwerp, tekst, adres, status van de bevestiging. Register van de entiteit.',
+    run: (u, { id, ...a }) => acksSvc.preview(u, id, a) },
+  { name: 'get_mail_ack_pdf', route: 'GET /api/mails/:id/ack.pdf', read: true, schema: withId(S.mailAckPdf),
+    fr: 'Rend la lettre d’accusé de réception en PDF (base64) pour un envoi postal. Registre de l’entité.',
+    nl: 'Geeft de ontvangstbevestiging als PDF (base64) voor verzending per post. Register van de entiteit.',
+    run: async (u, { id, ...a }) => { const r = await acksSvc.pdf(u, id, a); return { filename: r.filename, bytes: r.buffer.length, content_base64: r.buffer.toString('base64') }; } },
+  { name: 'send_mail_ack', route: 'POST /api/mails/:id/ack/send', schema: withId(S.mailAckSend),
+    fr: 'Envoie l’accusé de réception par courriel (channel email, si l’expéditeur a une adresse et que la messagerie est réglée) ou note qu’il a été posté (channel poste). Une seule fois par courrier. Registre de l’entité.',
+    nl: 'Verstuurt de ontvangstbevestiging per e-mail (channel email, als de afzender een adres heeft en de mail is ingesteld) of noteert dat hij is gepost (channel poste). Eén keer per brief. Register van de entiteit.',
+    run: (u, { id, ...a }) => acksSvc.send(u, id, a, 'mcp') },
+  { name: 'get_mail_settings', route: 'GET /api/settings/mail', read: true, schema: { type: 'object', properties: {}, additionalProperties: false },
+    fr: 'Administrateur : lit les réglages de la messagerie sortante (serveur, port, sécurité, compte, adresse d’expédition) ; le mot de passe n’est jamais rendu.',
+    nl: 'Beheerder: leest de instellingen van de uitgaande mail (server, poort, beveiliging, account, afzenderadres); het wachtwoord wordt nooit teruggegeven.',
+    run: (u) => mailSettingsSvc.get(u) },
+  { name: 'update_mail_settings', route: 'PUT /api/settings/mail', schema: S.mailSettings,
+    fr: 'Administrateur : modifie les réglages de la messagerie sortante ; un mot de passe vide est conservé.',
+    nl: 'Beheerder: wijzigt de instellingen van de uitgaande mail; een leeg wachtwoord blijft behouden.',
+    run: (u, a) => mailSettingsSvc.update(u, a, 'mcp') },
+  { name: 'test_mail_settings', route: 'POST /api/settings/mail/test', schema: S.mailSettingsTest,
+    fr: 'Administrateur : envoie un message d’essai (à l’adresse donnée, sinon à la sienne) pour vérifier la messagerie sortante.',
+    nl: 'Beheerder: verstuurt een testbericht (naar het opgegeven adres, anders het eigen) om de uitgaande mail te controleren.',
+    run: (u, a) => mailSettingsSvc.test(u, a, 'mcp') },
+  { name: 'list_mail_tasks', route: 'GET /api/mails/:id/tasks', read: true, schema: idSchema,
+    fr: 'Liste les tâches liées à un courrier que la personne peut lire (auteur, destinataire, consigne, échéance, statut, retard).',
+    nl: 'Lijst van de taken gekoppeld aan een brief die de persoon mag lezen (auteur, bestemmeling, opdracht, vervaldatum, status, vertraging).',
+    run: (u, a) => tasksSvc.list(u, a.id) },
+  { name: 'create_mail_task', route: 'POST /api/mails/:id/tasks', schema: withId(S.taskCreate),
+    fr: 'Crée une tâche liée à un courrier (registre, membre du service traitant ou agent nommé) pour une personne qui lit ce courrier ; pas pour un pli confidentiel ni un courrier annulé.',
+    nl: 'Maakt een taak gekoppeld aan een brief (register, lid van de behandelende dienst of aangeduide bediende) voor een persoon die deze brief leest; niet voor een vertrouwelijke omslag of een geannuleerde brief.',
+    run: (u, { id, ...a }) => tasksSvc.create(u, id, a, 'mcp') },
+  { name: 'list_mail_people', route: 'GET /api/mails/:id/people', read: true, schema: withId(S.mailPeople),
+    fr: 'Liste les personnes qui lisent un courrier : à qui confier une tâche, qui mentionner dans un commentaire (scope service : le service traitant et le registre).',
+    nl: 'Lijst van de personen die een brief lezen: wie een taak krijgt, wie vermeld kan worden in een opmerking (scope service: de behandelende dienst en het register).',
+    run: (u, { id, ...a }) => tasksSvc.people(u, id, a.scope) },
+  { name: 'list_my_tasks', route: 'GET /api/tasks', read: true, schema: S.taskMine,
+    fr: 'Liste mes tâches (par défaut ouvertes) ou, avec scope created, celles que j’ai créées ; courriers que je lis encore seulement.',
+    nl: 'Lijst van mijn taken (standaard open) of, met scope created, die ik zelf heb gemaakt; enkel brieven die ik nog lees.',
+    run: (u, a) => tasksSvc.listMine(u, a) },
+  { name: 'complete_task', route: 'PUT /api/tasks/:id/done', schema: idSchema,
+    fr: 'Marque une tâche comme faite (son destinataire, son auteur ou le registre) ; l’auteur en est averti.',
+    nl: 'Markeert een taak als afgewerkt (haar bestemmeling, haar auteur of het register); de auteur wordt verwittigd.',
+    run: (u, a) => tasksSvc.done(u, a.id, 'mcp') },
+  { name: 'cancel_task', route: 'DELETE /api/tasks/:id', schema: idSchema,
+    fr: 'Annule une tâche ouverte (son auteur ou le registre).',
+    nl: 'Annuleert een open taak (haar auteur of het register).',
+    run: (u, a) => tasksSvc.cancel(u, a.id, 'mcp') },
+  { name: 'list_holidays', route: 'GET /api/holidays', read: true, schema: S.holidayList,
+    fr: 'Liste les jours fériés et de fermeture d’une entité pour une année (calendrier légal belge proposé, modifiable par le gestionnaire).',
+    nl: 'Lijst van de feestdagen en sluitingsdagen van een entiteit voor een jaar (Belgische wettelijke kalender voorgesteld, aanpasbaar door de beheerder).',
+    run: (u, a) => deadlines.listHolidays(u, a) },
+  { name: 'create_holiday', route: 'POST /api/holidays', schema: S.holidayCreate,
+    fr: 'Ajoute un jour férié ou de fermeture à une entité (gestionnaire du registre) ; il s’exclut des délais en jours ouvrables.',
+    nl: 'Voegt een feestdag of sluitingsdag toe aan een entiteit (beheerder van het register); hij valt weg uit de termijnen in werkdagen.',
+    run: (u, a) => deadlines.createHoliday(u, a, 'mcp') },
+  { name: 'delete_holiday', route: 'DELETE /api/holidays/:id', schema: idSchema,
+    fr: 'Retire un jour férié ou de fermeture d’une entité (gestionnaire du registre).',
+    nl: 'Verwijdert een feestdag of sluitingsdag van een entiteit (beheerder van het register).',
+    run: (u, a) => deadlines.deleteHoliday(u, a.id, 'mcp') },
+  { name: 'get_deadline_settings', route: 'GET /api/deadline-settings/:entity_id', read: true, schema: S.deadlineSettingsGet,
+    fr: 'Lit les réglages de délais d’une entité : jours de rappel avant l’échéance, escalade au responsable, escalade au secrétariat, report des échéances.',
+    nl: 'Leest de termijninstellingen van een entiteit: dagen herinnering voor de vervaldatum, escalatie naar de verantwoordelijke, escalatie naar het secretariaat, verschuiving van vervaldatums.',
+    run: (u, a) => deadlines.getSettings(u, a.entity_id) },
+  { name: 'update_deadline_settings', route: 'PUT /api/deadline-settings/:entity_id', schema: { ...S.deadlineSettingsUpdate, properties: { entity_id: { type: 'integer', minimum: 1 }, ...S.deadlineSettingsUpdate.properties }, required: ['entity_id'] },
+    fr: 'Modifie les réglages de délais d’une entité (gestionnaire du registre) : reminder_days, escalation_days, escalation2_days (0 : désactivée), rollover.',
+    nl: 'Wijzigt de termijninstellingen van een entiteit (beheerder van het register): reminder_days, escalation_days, escalation2_days (0: uitgeschakeld), rollover.',
+    run: (u, { entity_id: e, ...a }) => deadlines.updateSettings(u, e, a, 'mcp') },
+  { name: 'run_reminders', route: 'POST /api/jobs/reminders', schema: { type: 'object', properties: {}, additionalProperties: false },
+    fr: 'Administrateur : lance maintenant le passage des rappels et escalades d’échéance (il a lieu chaque jour) ; rend le nombre de notifications envoyées par nature.',
+    nl: 'Beheerder: start nu de doorloop van herinneringen en escalaties van vervaldatums (hij gebeurt elke dag); geeft het aantal verzonden meldingen per soort.',
+    run: (u) => { admin(u); return reminders.run(); } },
+  { name: 'extend_mail_due', route: 'PUT /api/mails/:id/due', schema: withId(S.mailDue),
+    fr: 'Prolonge l’échéance d’un courrier avec un motif (registre ou responsable du service traitant) ; la date d’origine reste visible ; jamais en arrière.',
+    nl: 'Verlengt de vervaldatum van een brief met een reden (register of verantwoordelijke van de behandelende dienst); de oorspronkelijke datum blijft zichtbaar; nooit terug in de tijd.',
+    run: (u, { id, ...a }) => deadlines.extend(u, id, a, 'mcp') },
   { name: 'list_mail_comments', route: 'GET /api/mails/:id/comments', read: true, schema: idSchema,
     fr: 'Liste les commentaires d’un courrier que la personne peut lire (visibles du service traitant ou de toute l’entité).',
     nl: 'Lijst van de opmerkingen bij een brief die de persoon mag lezen (zichtbaar voor de behandelende dienst of de hele entiteit).',
@@ -297,6 +489,8 @@ function redactForAssistant(value) {
   return value;
 }
 
+const settle = (out) => (out && typeof out.then === 'function' ? out.then(redactForAssistant) : redactForAssistant(out));
+
 function callTool(name, args, user) {
   const a = args || {};
   if (name.startsWith('confirm_')) {
@@ -304,14 +498,14 @@ function callTool(name, args, user) {
     const p = pending.get(a.confirmation_token);
     pending.delete(a.confirmation_token);
     if (!p || p.tool !== base || p.userId !== user.id || p.expires < Date.now()) throw new AppError(400, 'CONFIRMATION');
-    return redactForAssistant(TOOLS.find((t) => t.name === base).run(user, p.args));
+    return settle(TOOLS.find((t) => t.name === base).run(user, p.args));
   }
   const preparing = name.startsWith('prepare_');
   const tool = TOOLS.find((t) => t.name === (preparing ? name.slice('prepare_'.length) : name));
   if (!tool || (tool.confirm && !preparing) || (!tool.confirm && preparing)) throw new AppError(404, 'NOT_FOUND');
   const check = validators.get(tool.name);
   if (!check(a)) throw new AppError(400, 'VALIDATION', (check.errors || []).map((e) => `${e.instancePath || 'args'} ${e.message}`));
-  if (!preparing) return redactForAssistant(tool.run(user, a));
+  if (!preparing) return settle(tool.run(user, a));
   const token = crypto.randomBytes(24).toString('hex');
   pending.set(token, { tool: tool.name, args: a, userId: user.id, expires: Date.now() + CONFIRM_TTL_MS });
   return { ...tool.summary(user, a), confirmation_token: token, expires_in_seconds: CONFIRM_TTL_MS / 1000 };
@@ -344,13 +538,18 @@ function handleRpc(msg, { user, version }) {
     case 'tools/list':
       return reply({ tools: exposedTools() });
     case 'tools/call': {
-      try {
-        const data = callTool(params.name, params.arguments, user);
-        return reply({ content: [{ type: 'text', text: JSON.stringify({ data }) }] });
-      } catch (e) {
+      const ok = (data) => reply({ content: [{ type: 'text', text: JSON.stringify({ data }) }] });
+      const ko = (e) => {
         const code = e instanceof AppError ? e.code : 'INTERNAL';
         if (!(e instanceof AppError)) console.error('[MCP]', e);
         return reply({ isError: true, content: [{ type: 'text', text: JSON.stringify({ error: true, code, message: L(user.lang, code), details: e.details }) }] });
+      };
+      try {
+        const data = callTool(params.name, params.arguments, user);
+        // Un outil d'envoi ou de fichier est asynchrone : la réponse suit son résultat.
+        return data && typeof data.then === 'function' ? data.then(ok, ko) : ok(data);
+      } catch (e) {
+        return ko(e);
       }
     }
     default:

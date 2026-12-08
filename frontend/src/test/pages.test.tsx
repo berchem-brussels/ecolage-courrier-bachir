@@ -79,11 +79,12 @@ import ConsultationsPage from '../pages/ConsultationsPage';
 import SettingsPage from '../pages/SettingsPage';
 import TicketsPage from '../pages/TicketsPage';
 import BannettesPage from '../pages/BannettesPage';
+import SearchPage from '../pages/SearchPage';
 import MailDrawer, { type Mail } from '../components/MailDrawer';
 
 const PAGES: [string, React.ComponentType][] = [['Bannettes', BannettesPage], ['Register', RegisterPage], ['Registration', RegistrationPage], ['Contacts', ContactsPage],
   ['Entities', EntitiesPage], ['Services', ServicesPage], ['Types', TypesPage], ['Home', HomePage], ['Users', UsersPage], ['Help', HelpPage], ['Accessibility', AccessibilityPage], ['Login', LoginPage],
-  ['Inbox', InboxPage], ['Consultations', ConsultationsPage], ['Settings', SettingsPage], ['Tickets', TicketsPage]];
+  ['Inbox', InboxPage], ['Consultations', ConsultationsPage], ['Settings', SettingsPage], ['Tickets', TicketsPage], ['Search', SearchPage]];
 
 function wrap(C: React.ComponentType, lang: 'fr' | 'nl') {
   return (

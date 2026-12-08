@@ -146,6 +146,9 @@ try {
     for (const who of [A2, B]) for (const [verb, url, body] of routes) { const r = await who.api(verb, url, body); if (r.status !== 403) { all403 = false; say(`      ${verb} ${url} → ${r.status}`); } }
     ok('3. Un collègue non désigné et un agent d’un autre service reçoivent 403 sur chaque route du courrier restreint', all403);
   });
+} catch (e) {
+  // Une interruption hors d'un contrôle (connexion refusée, limite de tentatives) est un échec, jamais un résultat conforme.
+  failed += 1; say(`ÉCHEC interruption avant la fin : ${String(e.message).split('\n')[0]}`);
 } finally {
   // Nettoyage : les courriers d'essai sont annulés avec motif, les comptes de test sont désactivés.
   try {

@@ -4,12 +4,13 @@
  * bascule Simple ou Complet, langue, thème, menu de l'utilisateur, lien d'évitement, chatbot.
  */
 import { useState } from 'react';
-import { Avatar, Button, Drawer, Dropdown, Grid, Layout, Menu, Segmented, Select, Tag, Tooltip } from 'antd';
+import { Avatar, Button, Drawer, Dropdown, Grid, Input, Layout, Menu, Segmented, Select, Tag, Tooltip } from 'antd';
 import type { MenuProps } from 'antd';
+import SubstitutionBanner from './SubstitutionBanner';
 import {
   TeamOutlined, QuestionCircleOutlined, EyeOutlined, MenuFoldOutlined, MenuUnfoldOutlined, LogoutOutlined, LockOutlined, SunOutlined, MoonOutlined,
   BookOutlined, FormOutlined, ContactsOutlined, ApartmentOutlined, TagsOutlined, NumberOutlined, HomeOutlined,
-  InboxOutlined, AuditOutlined, FolderOpenOutlined, SettingOutlined, FlagOutlined, CustomerServiceOutlined,
+  InboxOutlined, AuditOutlined, FolderOpenOutlined, SettingOutlined, FlagOutlined, CustomerServiceOutlined, CheckSquareOutlined, DashboardOutlined, SwapOutlined, SendOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { agentRoles, auditRoles, registerRoles, useAuth } from '../contexts/AuthContext';
@@ -55,7 +56,7 @@ export default function AppLayout() {
   ];
   const menuItems: MenuProps['items'] = [
     { type: 'group', label: t('nav.group.main'), children: [
-      ...(treats ? [{ key: '/bannettes', icon: <FolderOpenOutlined />, label: t('nav.bannettes') }] : []),
+      ...(treats ? [{ key: '/tableau-de-bord', icon: <DashboardOutlined />, label: t('nav.dashboard') }, { key: '/bannettes', icon: <FolderOpenOutlined />, label: t('nav.bannettes') }, { key: '/taches', icon: <CheckSquareOutlined />, label: t('nav.tasks') }, { key: '/suppleances', icon: <SwapOutlined />, label: t('nav.substitutions') }, { key: '/sortant', icon: <SendOutlined />, label: t('nav.outgoing') }] : []),
       ...(keepsRegister ? [
         { key: '/registre', icon: <BookOutlined />, label: t('nav.register') },
         { key: '/a-enregistrer', icon: <InboxOutlined />, label: t('nav.inbox') },
@@ -130,6 +131,8 @@ export default function AppLayout() {
             onClick={() => (isMobile ? setDrawerOpen(true) : setCollapsed(!collapsed))} />
           <div style={{ display: 'flex', alignItems: 'center', gap: isMobile ? 4 : 12, minWidth: 0 }}>
             {settings.environment && settings.environment !== 'production' && !isMobile && <Tag color="orange">{t(`env.${settings.environment}`)}</Tag>}
+            {treats && <Input.Search size="small" allowClear name="q-global" aria-label={t('search.global')} placeholder={t('search.global.placeholder')} style={{ width: isMobile ? 110 : 210 }}
+              onSearch={(v) => { const q = v.trim(); if (q) navigate(`/recherche?q=${encodeURIComponent(q)}`); }} />}
             <HelpButton compact={isMobile} />
             <Button size="small" aria-label={t('tickets.report')} icon={<FlagOutlined />} onClick={() => setReportOpen(true)}>{isMobile ? null : t('tickets.report')}</Button>
             <Segmented size="small" aria-label={t('layout.mode')} value={user?.ui_mode || 'simple'}
@@ -151,6 +154,7 @@ export default function AppLayout() {
           </div>
         </Header>
         <Content id="main-content" role="main" aria-label={t('layout.main')} style={{ padding: isMobile ? 12 : 24, background: 'var(--app-bg-page)', minHeight: 'calc(100vh - 56px)' }}>
+          <SubstitutionBanner />
           <Outlet />
           <Chatbot />
         </Content>

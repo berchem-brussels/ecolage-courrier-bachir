@@ -14,9 +14,34 @@ services:
       NODE_ENV: production
       PORT: "3001"
       DB_PATH: /app/data/app.db
+      # Moteur de base (version 0.6.0) : « sqlite » (défaut, fichier app.db) ou « postgres » (service db ci-dessous, profil postgres).
+      # Le mot de passe de PostgreSQL vient de .env et n'est écrit nulle part ailleurs ; il est fait de caractères hexadécimaux (pas d'encodage d'URL).
+      # Limite des connexions par quart d'heure : relevable en acceptance seulement, ignorée en production (0.6.1, E96).
+      LOGIN_RATE_MAX: ${LOGIN_RATE_MAX:-}
+      DB_ENGINE: ${DB_ENGINE:-sqlite}
+      DATABASE_URL: postgres://courrier:${PG_PASSWORD:-}@db:5432/courrier
       APP_ENVIRONMENT: ${APP_ENVIRONMENT:?APP_ENVIRONMENT manquant dans .env}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant dans .env}
       CONFIG_ENC_KEY: ${CONFIG_ENC_KEY:?CONFIG_ENC_KEY manquant dans .env}
+    restart: unless-stopped
+
+  # PostgreSQL 16 (standard 5) : démarré seulement avec COMPOSE_PROFILES=postgres dans .env. Port jamais publié : seule l'API le joint.
+  db:
+    image: postgres:16.15-alpine3.23
+    container_name: ${APP_NAME}-db
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_DB: courrier
+      POSTGRES_USER: courrier
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U courrier -d courrier"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     restart: unless-stopped
 
   frontend:
@@ -38,3 +63,4 @@ services:
 volumes:
   db-data:
   ssl-certs:
+  pg-data:

@@ -13,7 +13,7 @@ const { getDb } = require('../database');
 const { AppError } = require('../envelope');
 const { logAudit } = require('../audit');
 const { REGISTER_ROLES, AGENT_ROLES, assertRegister, registerEntities, rolesOf } = require('../rights');
-const { STATUS_SQL, serviceIdsOf, isRegister, isMemberOf, mailRights, visibilitySql, levelOf } = require('./access');
+const { STATUS_SQL, serviceIdsOf, isRegister, isMemberOf, mailRights, visibilitySql, levelOf, actingIds } = require('./access');
 const { notify } = require('./notifications');
 
 const BOXES = ['a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos'];
@@ -191,8 +191,16 @@ function boxConditionRaw(user, box, entityId) {
     return { sql: `(m.entity_id IN (${marks(ents)}) AND m.service_id IS NULL AND m.status = 'enregistre')`, params: [...ents] };
   }
   if (box === 'moi') {
-    // « Moi » : courriers dont je suis l'agent nommé, et courriers restreints ou confidentiels où je suis désigné (0.5.0).
-    return { sql: `((m.agent_id = ? OR m.id IN (SELECT mail_id FROM mail_designees WHERE user_id = ?)) AND m.entity_id IN (${marks(ents)}) AND m.status = 'enregistre' AND m.processing <> 'clos')`, params: [user.id, user.id, ...ents] };
+    // « Moi » : courriers dont je suis l'agent nommé (ou dont l'absent que je remplace aujourd'hui est l'agent nommé, CE-003), et courriers
+    // restreints ou confidentiels où je suis désigné (0.5.0). La suppléance se lit entité par entité : jamais l'absent d'une autre entité.
+    const groups = [];
+    const named = [];
+    for (const e of ents) {
+      const ids = actingIds(user, e);
+      groups.push(`(m.entity_id = ? AND m.agent_id IN (${marks(ids)}))`);
+      named.push(e, ...ids);
+    }
+    return { sql: `((${groups.join(' OR ')} OR (m.id IN (SELECT mail_id FROM mail_designees WHERE user_id = ?) AND m.entity_id IN (${marks(ents)}))) AND m.status = 'enregistre' AND m.processing <> 'clos')`, params: [...named, user.id, ...ents] };
   }
   if (box === 'clos') {
     // Courriers clos de mes services (traitant ou copie) ou dont je suis l'agent nommé : ils quittent les autres bannettes.
@@ -200,8 +208,9 @@ function boxConditionRaw(user, box, entityId) {
     const closedParams = [];
     for (const e of ents) {
       const services = serviceIdsOf(user.id, e);
-      let cond = 'm.agent_id = ? OR m.id IN (SELECT mail_id FROM mail_designees WHERE user_id = ?)';
-      closedParams.push(e, user.id, user.id);
+      const named = actingIds(user, e);
+      let cond = `m.agent_id IN (${marks(named)}) OR m.id IN (SELECT mail_id FROM mail_designees WHERE user_id = ?)`;
+      closedParams.push(e, ...named, user.id);
       if (services.length > 0) {
         cond += ` OR m.service_id IN (${marks(services)}) OR m.id IN (SELECT mail_id FROM mail_copies WHERE service_id IN (${marks(services)}))`;
         closedParams.push(...services, ...services);

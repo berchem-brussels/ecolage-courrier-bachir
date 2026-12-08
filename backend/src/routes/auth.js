@@ -16,9 +16,20 @@ const { getSetting } = require('../settings');
 
 const router = express.Router();
 
+/**
+ * Limite des connexions par adresse : 15 par quart d'heure (standard). Sur une instance d'acceptance seulement, LOGIN_RATE_MAX peut la
+ * relever le temps des recettes par scripts (0.6.1, écart E96) ; en production, le réglage est ignoré et la limite reste 15.
+ */
+function loginLimit(env = process.env, testMode = TEST_MODE) {
+  if (testMode) return 1000;
+  const n = Number(env.LOGIN_RATE_MAX);
+  if (env.APP_ENVIRONMENT === 'acceptance' && Number.isInteger(n) && n >= 15 && n <= 100000) return n;
+  return 15;
+}
+
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: TEST_MODE ? 1000 : 15,
+  limit: loginLimit(),
   standardHeaders: true,
   legacyHeaders: false,
   handler: (req, res) => fail(res, req, 429, 'TOO_MANY'),
@@ -34,7 +45,13 @@ function profile(id) {
   // Services de la personne par entité : l'interface sait ainsi si une bannette de service peut se remplir.
   const services = db.prepare('SELECT service_id FROM user_services WHERE user_id = ? AND entity_id = ? ORDER BY service_id');
   const withServices = roles.map((r) => ({ ...r, service_ids: services.all(id, r.entity_id).map((x) => x.service_id) }));
-  return { ...db.prepare(`SELECT ${PROFILE} FROM users WHERE id = ?`).get(id), entity_roles: withServices };
+  // Suppléances en cours (CE-003) : l'interface sait que la personne remplace quelqu'un et peut le dire ; elle reçoit pour ces entités le rôle d'agent.
+  const subs = require('./../services/substitutions');
+  const substituting = subs.currentFor(id);
+  for (const s of substituting) {
+    if (!withServices.some((r) => r.entity_id === s.entity_id && r.role === 'agent')) withServices.push({ entity_id: s.entity_id, entity_code: s.entity_code, role: 'agent', service_ids: [] });
+  }
+  return { ...db.prepare(`SELECT ${PROFILE} FROM users WHERE id = ?`).get(id), entity_roles: withServices, substituting };
 }
 
 router.post('/login', loginLimiter, validate(S.login), handle((req, res) => {
@@ -81,4 +98,5 @@ router.put('/preferences', authMiddleware, validate(S.preferences), handle((req,
   ok(res, profile(req.user.id), { resource: 'session' });
 }));
 
+router.loginLimit = loginLimit;
 module.exports = router;

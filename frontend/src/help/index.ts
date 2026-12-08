@@ -15,8 +15,13 @@ import settings from './topics/settings';
 import tickets from './topics/tickets';
 import help from './topics/help';
 import accessibility from './topics/accessibility';
+import search from './topics/search';
+import dashboard from './topics/dashboard';
+import substitutions from './topics/substitutions';
+import outgoing from './topics/outgoing';
+import tasks from './topics/tasks';
 
-export const TOPICS: HelpTopic[] = [home, bannettes, register, inbox, registration, contacts, consultations, users, entities, services, types, settings, tickets, help, accessibility];
+export const TOPICS: HelpTopic[] = [home, dashboard, bannettes, register, search, tasks, substitutions, outgoing, inbox, registration, contacts, consultations, users, entities, services, types, settings, tickets, help, accessibility];
 
 export function topicForPath(path: string): HelpTopic | undefined {
   const clean = path.replace(/\/+$/, '') || '/';

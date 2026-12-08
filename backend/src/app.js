@@ -39,6 +39,22 @@ function buildApp() {
   app.use('/api', require('./routes/sso'));
   app.use('/api/auth', require('./routes/auth'));
   // Attribution et bannettes avant les routes génériques des courriers (« /api/mails/counts » n'est pas un identifiant).
+  app.use('/api/mails', require('./routes/mail-export').exportRouter);
+  app.use('/api/dashboard', require('./routes/dashboard'));
+  app.use('/api/outgoing', require('./routes/outgoing').router);
+  app.use('/api/letter-templates', require('./routes/outgoing').tpl);
+  app.use('/api/outgoing-settings', require('./routes/outgoing').settings);
+  app.use('/api/substitutions', require('./routes/substitutions'));
+  app.use('/api/mails', require('./routes/messages').forMail);
+  app.use('/api/message-templates', require('./routes/messages').tpl);
+  app.use('/api/settings/mail', require('./routes/messages').settings);
+  app.use('/api/mails', require('./routes/tasks').forMail);
+  app.use('/api/tasks', require('./routes/tasks').mine);
+  app.use('/api/holidays', require('./routes/deadlines').holidays);
+  app.use('/api/deadline-settings', require('./routes/deadlines').settings);
+  app.use('/api/mails', require('./routes/deadlines').due);
+  app.use('/api/jobs', require('./routes/deadlines').jobs);
+  app.use('/api/search', require('./routes/mail-export').searchRouter);
   app.use('/api/mails', require('./routes/mail-confidentiality'));
   app.use('/api/mails', require('./routes/mail-attribution'));
   app.use('/api/mails', require('./routes/mail-processing'));
@@ -57,10 +73,12 @@ function buildApp() {
     windowMs: 60 * 1000, limit: Number(process.env.MCP_RATE_MAX || 60), standardHeaders: true, legacyHeaders: false,
     keyGenerator: (req) => `u${req.user.id}`, handler: (req, res) => fail(res, req, 429, 'TOO_MANY'),
   });
-  app.post('/api/mcp', authMiddleware, mcpLimiter, (req, res) => {
-    const out = handleRpc(req.body || {}, { user: req.user, version: VERSION });
-    if (out === null) return res.status(202).end();
-    res.json(out);
+  app.post('/api/mcp', authMiddleware, mcpLimiter, async (req, res, next) => {
+    try {
+      const out = await handleRpc(req.body || {}, { user: req.user, version: VERSION });
+      if (out === null) return res.status(202).end();
+      res.json(out);
+    } catch (e) { next(e); }
   });
 
   const { buildOpenApi } = require('./openapi');

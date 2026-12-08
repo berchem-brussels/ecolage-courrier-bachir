@@ -15,10 +15,11 @@
 const { getDb, safeBuildUpdate } = require('../database');
 const { AppError } = require('../envelope');
 const { logAudit } = require('../audit');
-const { assertRegister, registerEntities } = require('../rights');
+const { assertRegister, registerEntities, rolesOf, AGENT_ROLES } = require('../rights');
 const access = require('./access');
 const attribution = require('./attribution');
 const { todayInInstance } = require('../instance');
+const deadlines = require('./deadlines');
 const pieces = require('./pieces');
 const consultations = require('./consultations');
 const processing = require('./processing');
@@ -27,7 +28,7 @@ const conf = require('./confidentiality');
 const COLUMNS = `m.id, m.number, m.entity_id, e.code AS entity_code, m.register_id, m.year, m.seq, m.received_date, m.registered_at,
   m.channel, m.tracking_number, m.sender_contact_id, c.kind AS sender_kind, c.name AS sender_name, c.first_name AS sender_first_name,
   c.organisation AS sender_organisation, c.is_demo AS sender_is_demo, m.addressee_name, m.subject, m.type_id,
-  t.label_fr AS type_label_fr, t.label_nl AS type_label_nl, m.lang, m.urgency, m.sender_reference, m.document_date, m.pieces_count,
+  t.label_fr AS type_label_fr, t.label_nl AS type_label_nl, m.lang, m.urgency, m.due_date, m.due_original, m.ack_status, m.ack_at, m.answered_at, m.sender_reference, m.document_date, m.pieces_count,
   m.notes, ${access.STATUS_SQL} AS status, m.cancel_reason, m.service_id, sv.name_fr AS service_name_fr, sv.name_nl AS service_name_nl,
   m.agent_id, ag.first_name AS agent_first_name, ag.last_name AS agent_last_name, m.attributed_at, m.return_reason, m.returned_at,
   (SELECT COUNT(*) FROM pieces p WHERE p.mail_id = m.id AND p.status = 'rattachee') AS files_count, m.created_by, u.first_name AS created_by_first_name, u.last_name AS created_by_last_name,
@@ -46,10 +47,55 @@ const FROM = `FROM mails m JOIN entities e ON e.id = m.entity_id JOIN contacts c
 function load(id) {
   const m = getDb().prepare(`SELECT ${COLUMNS} ${FROM} WHERE m.id = ?`).get(id);
   if (!m) throw new AppError(404, 'NOT_FOUND');
-  return m;
+  return deadlines.withLate(m);
 }
 
-function list(user, { limit = 50, offset = 0, q, entity_id, status, year, channel, box } = {}) {
+/** Colonnes de tri permises (CE-121) : liste fermée écrite dans le code, jamais une valeur venue de la requête. */
+const SORTS = {
+  number: ['m.year', 'm.seq'], received_date: ['m.received_date', 'm.seq'], registered_at: ['m.registered_at'], sender: ['c.name', 'c.first_name'],
+  subject: ['m.subject'], type: ['t.label_fr'], status: [access.STATUS_SQL], service: ['sv.name_fr'], due: ['m.due_date'],
+};
+
+function orderBySql(sort, order) {
+  const dir = order === 'asc' ? 'ASC' : 'DESC';
+  // Les courriers sans échéance viennent toujours en dernier, quel que soit le sens.
+  if (sort === 'due') return `CASE WHEN m.due_date IS NULL THEN 1 ELSE 0 END ASC, m.due_date ${dir}, m.id ${dir}`;
+  return [...(SORTS[sort] || SORTS.number), 'm.id'].map((c) => `${c} ${dir}`).join(', ');
+}
+
+/** Motif LIKE sans caractère joker venu de la saisie. */
+const likeOf = (q) => `%${String(q).replace(/[\\%_]/g, '\\$&')}%`;
+
+/**
+ * Recherche dans les commentaires (CE-122), sans révéler plus que ce que la personne lit : le registre lit tous les commentaires de son entité,
+ * les autres ceux de portée « entité » et ceux du service où ils sont rattachés. Elle ne s'applique qu'à des courriers déjà lisibles.
+ */
+function commentMatch(user, like) {
+  const mine = [...new Set(rolesOf(user).filter((r) => AGENT_ROLES.includes(r.role)).flatMap((r) => access.serviceIdsOf(user.id, r.entity_id)))];
+  const own = ["k.scope = 'entity'"];
+  const params = [like];
+  if (mine.length > 0) { own.push(`k.service_id IN (${mine.map(() => '?').join(', ')})`); params.push(...mine); }
+  let sql = `m.id IN (SELECT k.mail_id FROM mail_comments k WHERE k.body LIKE ? ESCAPE '\\' AND (${own.join(' OR ')}))`;
+  const regs = registerEntities(user);
+  if (regs.length > 0) {
+    sql = `(${sql} OR (m.entity_id IN (${regs.map(() => '?').join(', ')}) AND m.id IN (SELECT mail_id FROM mail_comments WHERE body LIKE ? ESCAPE '\\')))`;
+    params.push(...regs, like);
+  }
+  return { sql, params };
+}
+
+/** Condition de recherche de texte : numéro, objet, référence de l'expéditeur, expéditeur, commentaires lisibles. */
+function textMatch(user, q) {
+  const like = likeOf(q);
+  const c = commentMatch(user, like);
+  return {
+    sql: `(m.number LIKE ? ESCAPE '\\' OR m.subject LIKE ? ESCAPE '\\' OR m.sender_reference LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\' OR c.organisation LIKE ? ESCAPE '\\' OR c.first_name LIKE ? ESCAPE '\\' OR ${c.sql})`,
+    params: [...Array(6).fill(like), ...c.params],
+  };
+}
+
+/** Conditions d'une liste : droits (bannette ou registre), puis filtres. Renvoie null quand la personne n'a aucun registre à lister. */
+function listConditions(user, { q, entity_id, status, year, channel, box, date_from, date_to, type_id, service_id, sender_contact_id, urgency, confidentiality, late, due_from, due_to } = {}) {
   const where = [];
   const params = [];
   if (box) {
@@ -61,22 +107,65 @@ function list(user, { limit = 50, offset = 0, q, entity_id, status, year, channe
     const allowed = registerEntities(user);
     if (entity_id && !allowed.includes(Number(entity_id))) throw new AppError(403, 'FORBIDDEN');
     const entities = entity_id ? [Number(entity_id)] : allowed;
-    if (entities.length === 0) return { rows: [], pagination: { total: 0, limit, offset } };
+    if (entities.length === 0) return null;
     where.push(`m.entity_id IN (${entities.map(() => '?').join(', ')})`);
     params.push(...entities);
   }
   if (status) { where.push(`${access.STATUS_SQL} = ?`); params.push(status); }
   if (year) { where.push('m.year = ?'); params.push(year); }
   if (channel) { where.push('m.channel = ?'); params.push(channel); }
-  if (q) {
-    where.push('(m.number LIKE ? OR m.subject LIKE ? OR m.sender_reference LIKE ? OR c.name LIKE ? OR c.organisation LIKE ? OR c.first_name LIKE ?)');
-    params.push(...Array(6).fill(`%${q}%`));
-  }
+  if (date_from) { where.push('m.received_date >= ?'); params.push(date_from); }
+  if (date_to) { where.push('m.received_date <= ?'); params.push(date_to); }
+  if (type_id) { where.push('m.type_id = ?'); params.push(type_id); }
+  if (service_id) { where.push('m.service_id = ?'); params.push(service_id); }
+  if (sender_contact_id) { where.push('m.sender_contact_id = ?'); params.push(sender_contact_id); }
+  if (urgency) { where.push('m.urgency = ?'); params.push(urgency); }
+  if (confidentiality) { where.push('m.confidentiality = ?'); params.push(confidentiality); }
+  if (late) { where.push(`m.due_date < ? AND ${access.STATUS_SQL} IN ('enregistre', 'en_traitement')`); params.push(todayInInstance()); }
+  if (due_from) { where.push('m.due_date >= ?'); params.push(due_from); }
+  if (due_to) { where.push('m.due_date <= ?'); params.push(due_to); }
+  if (q) { const t = textMatch(user, q); where.push(t.sql); params.push(...t.params); }
+  return { where, params };
+}
+
+function list(user, { limit = 50, offset = 0, sort, order, ...filters } = {}) {
+  const cond = listConditions(user, filters);
+  if (!cond) return { rows: [], pagination: { total: 0, limit, offset } };
+  const { where } = cond;
   const clause = `WHERE ${where.join(' AND ')}`;
+  const orderBy = orderBySql(sort, order);
   const db = getDb();
-  const total = db.prepare(`SELECT COUNT(*) AS n FROM mails m JOIN contacts c ON c.id = m.sender_contact_id ${clause}`).get(...params).n;
-  const rows = db.prepare(`SELECT ${COLUMNS} ${FROM} ${clause} ORDER BY m.year DESC, m.seq DESC LIMIT ? OFFSET ?`).all(...params, limit, offset);
-  return { rows, pagination: { total, limit, offset } };
+  const total = db.prepare(`SELECT COUNT(*) AS n FROM mails m JOIN contacts c ON c.id = m.sender_contact_id ${clause}`).get(...cond.params).n;
+  const rows = db.prepare(`SELECT ${COLUMNS} ${FROM} ${clause} ORDER BY ${orderBy} LIMIT ? OFFSET ?`).all(...cond.params, limit, offset);
+  const today = todayInInstance();
+  return { rows: rows.map((r) => deadlines.withLate(r, today)), pagination: { total, limit, offset } };
+}
+
+/** Plafond d'un export : au-delà, la personne affine ses filtres (aucun registre n'est exporté sans borne). */
+const EXPORT_MAX = 20000;
+
+/** Lignes d'un export (CE-127) : la liste avec ses filtres et son tri, sans page, mêmes droits que la liste ; l'export est journalisé. */
+function exportRows(user, { sort, order, format, lang, ...filters } = {}, channel = 'api') {
+  const cond = listConditions(user, filters);
+  const orderBy = orderBySql(sort, order);
+  const where = cond ? cond.where : [];
+  const rows = cond
+    ? getDb().prepare(`SELECT ${COLUMNS} ${FROM} WHERE ${where.join(' AND ')} ORDER BY ${orderBy} LIMIT ?`).all(...cond.params, EXPORT_MAX + 1)
+    : [];
+  if (rows.length > EXPORT_MAX) throw new AppError(413, 'EXPORT_TOO_LARGE');
+  logAudit(user.id, 'mail.export', 'mail', null, { format: format || 'csv', count: rows.length, filters: Object.keys(filters).filter((k) => filters[k] !== undefined) }, channel);
+  const today = todayInInstance();
+  return rows.map((r) => deadlines.withLate(r, today));
+}
+
+/** Recherche globale de l'en-tête (CE-122) : courriers que la personne lit, de toutes ses entités ; courriers annulés compris, marqués. */
+function searchGlobal(user, { q, limit = 20 } = {}) {
+  const readable = access.readableSql(user);
+  const t = textMatch(user, q);
+  const clause = `WHERE ${readable.sql} AND ${t.sql}`;
+  const rows = getDb().prepare(`SELECT ${COLUMNS} ${FROM} ${clause} ORDER BY m.year DESC, m.seq DESC LIMIT ?`).all(...readable.params, ...t.params, limit);
+  return rows.map((m) => ({ id: m.id, number: m.number, entity_id: m.entity_id, entity_code: m.entity_code, received_date: m.received_date, subject: m.subject, status: m.status,
+    confidentiality: m.confidentiality, sender_kind: m.sender_kind, sender_name: m.sender_name, sender_first_name: m.sender_first_name, sender_organisation: m.sender_organisation }));
 }
 
 /** Courrier modifiable par la personne : rôle de registre dans l'entité (contrôle interne, sans journal). */
@@ -169,6 +258,14 @@ function create(user, data, channel = 'api') {
     const attached = pieces.attachInTransaction(db, user, r.lastInsertRowid, data.entity_id, data.piece_ids);
     return { mailId: r.lastInsertRowid, attached };
   })();
+  // Échéance (CE-074) et accusé de réception (CE-090) selon le type : valeur de l'époque, gardée sur le courrier.
+  const due = deadlines.computeDue(data.entity_id, data.type_id, received);
+  if (due) db.prepare('UPDATE mails SET due_date = ?, due_original = ? WHERE id = ?').run(due, due, done.mailId);
+  const type = db.prepare('SELECT ack_required FROM mail_types WHERE id = ?').get(data.type_id);
+  if (type && type.ack_required) {
+    const email = db.prepare('SELECT email FROM contacts WHERE id = ?').get(data.sender_contact_id);
+    db.prepare('UPDATE mails SET ack_status = ? WHERE id = ?').run(email && email.email ? 'a_envoyer' : 'sans_adresse', done.mailId);
+  }
   const m = load(done.mailId);
   logAudit(user.id, 'mail.register', 'mail', m.id, { number: m.number, entity_id: m.entity_id, piece_ids: done.attached, confidentiality: level, designees: designees.length }, channel);
   for (const pid of done.attached) logAudit(user.id, 'piece.attach', 'piece', pid, { mail_id: m.id, number: m.number }, channel);
@@ -184,6 +281,11 @@ function update(user, id, data, channel = 'api') {
   const { sets, params } = safeBuildUpdate(data, ['id', 'number', 'entity_id', 'register_id', 'year', 'seq', 'received_date', 'registered_at', 'status', 'cancel_reason']);
   if (sets.length) {
     getDb().prepare(`UPDATE mails SET ${sets.join(', ')}, updated_by = ?, updated_at = datetime('now') WHERE id = ?`).run(...params, user.id, id);
+    // Un changement de type recalcule l'échéance tant qu'elle n'a pas été prolongée ; une échéance prolongée reste celle décidée.
+    if (data.type_id !== undefined && data.type_id !== m.type_id && (!m.due_date || m.due_date === m.due_original)) {
+      const due = deadlines.computeDue(m.entity_id, data.type_id, m.received_date);
+      getDb().prepare('UPDATE mails SET due_date = ?, due_original = ? WHERE id = ?').run(due, due, id);
+    }
     logAudit(user.id, 'mail.update', 'mail', id, { number: m.number, fields: Object.keys(data) }, channel);
   }
   return withAttribution(user, load(id));
@@ -198,4 +300,4 @@ function cancel(user, id, reason, channel = 'api') {
   return withAttribution(user, load(id));
 }
 
-module.exports = { list, get, view, create, update, cancel, loadRow: load };
+module.exports = { list, get, view, create, update, cancel, loadRow: load, exportRows, searchGlobal, EXPORT_MAX, COLUMNS, FROM };

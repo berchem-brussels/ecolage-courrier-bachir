@@ -5,8 +5,9 @@ const topic: HelpTopic = {
   purpose: { fr: "Cet écran, réservé à l'administrateur, règle l'application sans livraison : la taille des fichiers déposés, les files et les délais des tickets, et la connexion. Chaque changement s'inscrit au journal de l'application.", nl: "Dit scherm, voorbehouden aan de beheerder, stelt de toepassing in zonder nieuwe versie: de grootte van de geplaatste bestanden, de wachtrijen en termijnen van de tickets en de aanmelding. Elke wijziging wordt in het logboek van de toepassing genoteerd." },
   layout: [
     { fr: "[[1]] La carte {{settings.pieces}} règle la taille maximale d'un fichier déposé et celle d'un fichier lu par un assistant.", nl: "[[1]] De kaart {{settings.pieces}} stelt de maximale grootte van een geplaatst bestand en van een door een assistent gelezen bestand in." },
-    { fr: "[[2]] La carte {{settings.tickets}} règle les rôles de chaque file, les délais par priorité et le délai de réouverture.", nl: "[[2]] De kaart {{settings.tickets}} stelt de rollen van elke wachtrij, de termijnen per prioriteit en de heropeningstermijn in." },
-    { fr: "[[3]] La carte {{settings.auth}} règle le mode de connexion et l'inscription de l'application chez Microsoft.", nl: "[[3]] De kaart {{settings.auth}} stelt de aanmeldmodus en de registratie van de toepassing bij Microsoft in." },
+    { fr: "[[2]] La carte {{settings.mail}} règle l'envoi des accusés de réception par courriel : serveur, compte et adresse d'expédition.", nl: "[[2]] De kaart {{settings.mail}} regelt het verzenden van de ontvangstbevestigingen per e-mail: server, account en afzenderadres." },
+    { fr: "Plus bas, la carte {{settings.tickets}} règle les rôles de chaque file, les délais par priorité et le délai de réouverture.", nl: "Verderop de kaart {{settings.tickets}} stelt de rollen van elke wachtrij, de termijnen per prioriteit en de heropeningstermijn in." },
+    { fr: "Tout en bas, la carte {{settings.auth}} règle le mode de connexion et l'inscription de l'application chez Microsoft.", nl: "Helemaal onderaan de kaart {{settings.auth}} stelt de aanmeldmodus en de registratie van de toepassing bij Microsoft in." },
   ],
   overviewShot: "settings-overview",
   procedures: [
@@ -37,6 +38,20 @@ const topic: HelpTopic = {
       ],
     },
     {
+      title: { fr: "Régler la messagerie sortante", nl: "De uitgaande mail instellen" },
+      when: { fr: "Quand le service informatique vous a donné le serveur de messagerie et que vous voulez envoyer les accusés de réception par courriel.", nl: "Wanneer de informaticadienst u de mailserver heeft gegeven en u de ontvangstbevestigingen per e-mail wilt verzenden." },
+      steps: [
+        { fr: "Dans la carte {{settings.mail}}, choisissez {{settings.mail.transport.smtp}} dans {{settings.mail.transport}}.", nl: "Kies in de kaart {{settings.mail}} {{settings.mail.transport.smtp}} in {{settings.mail.transport}}." },
+        { fr: "Encodez l'{{settings.mail.host}}, le {{settings.mail.port}} et la {{settings.mail.secure}}, puis le {{settings.mail.user}} et son {{settings.mail.password}}.", nl: "Vul het {{settings.mail.host}}, de {{settings.mail.port}} en de {{settings.mail.secure}} in, daarna het {{settings.mail.user}} en zijn {{settings.mail.password}}." },
+        { fr: "Encodez l'{{settings.mail.from_address}} et, si vous le voulez, le {{settings.mail.from_name}}, puis cliquez sur {{common.save}}.", nl: "Vul het {{settings.mail.from_address}} in en, indien u wilt, de {{settings.mail.from_name}}, en klik daarna op {{common.save}}." },
+        { fr: "Dans {{settings.mail.test}}, écrivez votre adresse et cliquez sur {{settings.mail.test.send}}.", nl: "Schrijf in {{settings.mail.test}} uw adres en klik op {{settings.mail.test.send}}." },
+      ],
+      result: { fr: "Le message d'essai arrive dans votre boîte et l'état de la carte passe à {{settings.mail.ready}}. Le mot de passe est chiffré et ne s'affiche plus ensuite.", nl: "Het testbericht komt in uw mailbox aan en de status van de kaart gaat naar {{settings.mail.ready}}. Het wachtwoord is versleuteld en verschijnt daarna niet meer." },
+      errors: [
+        { problem: { fr: "Le message d'essai n'arrive pas.", nl: "Het testbericht komt niet aan." }, solution: { fr: "Le serveur a refusé ou ne répond pas : vérifiez l'adresse du serveur, le port, la sécurité, le compte et l'adresse d'expédition avec le service informatique. L'écran ne donne pas le détail technique ; il est dans le journal du serveur.", nl: "De server heeft geweigerd of antwoordt niet: controleer met de informaticadienst het serveradres, de poort, de beveiliging, het account en het afzenderadres. Het scherm geeft de technische details niet; ze staan in het logboek van de server." } },
+      ],
+    },
+    {
       title: { fr: "Préparer la connexion Microsoft", nl: "De Microsoft-aanmelding voorbereiden" },
       when: { fr: "Quand le service informatique a créé l'inscription de l'application chez Microsoft et vous a donné l'annuaire, l'identifiant et le secret.", nl: "Wanneer de informaticadienst de registratie van de toepassing bij Microsoft heeft aangemaakt en u de directory, de id en het geheim heeft gegeven." },
       steps: [
@@ -57,7 +72,7 @@ const topic: HelpTopic = {
   ],
   seeAlso: ["users", "tickets"],
   shots: [
-    { id: "settings-overview", path: "/admin/parametres", marks: [{ sel: ".ant-card" }, { sel: ".ant-card ~ .ant-card" }, { sel: ".ant-card ~ .ant-card ~ .ant-card" }], caption: { fr: "Paramètres", nl: "Instellingen" } },
+    { id: "settings-overview", path: "/admin/parametres", marks: [{ sel: ".ant-card" }, { sel: ".ant-card ~ .ant-card" }], caption: { fr: "Paramètres", nl: "Instellingen" } },
   ],
 };
 export default topic;

@@ -174,8 +174,11 @@ test('réglages : administrateur seul, rôles de file, délais, validation et jo
   assert.equal((await admin.put('/api/settings/tickets', { sla: { P1: [9, 8], P2: [4, 24], P3: [8, 72], P4: [24, 240] } })).status, 400);
   assert.equal((await admin.put('/api/settings/tickets', { sla: { P1: [2, 12], P2: [4, 24], P3: [8, 72], P4: [24, 240] }, reopen_days: 7 })).status, 200);
   const delai = (await secAc.post('/api/tickets', { type: 'bug', title: 'P1', impact: 'organisation', urgency: 'blocking' })).body.data.id;
-  const row = require('../src/database').getDb().prepare("SELECT (julianday(due_resolution_at) - julianday(created_at)) * 24 AS h FROM tickets WHERE id = ?").get(delai);
-  assert.ok(Math.abs(row.h - 12) < 0.1, `délai de résolution P1 : ${row.h} h`);
+  // Écart en heures calculé en JavaScript : indépendant du moteur (SQLite ou PostgreSQL).
+  const row = require('../src/database').getDb().prepare('SELECT due_resolution_at, created_at FROM tickets WHERE id = ?').get(delai);
+  const utc = (d) => Date.parse(`${d.replace(' ', 'T')}Z`);
+  const h = (utc(row.due_resolution_at) - utc(row.created_at)) / 3600000;
+  assert.ok(Math.abs(h - 12) < 0.1, `délai de résolution P1 : ${h} h`);
   // Le secrétariat devient la file métier : il traite alors les questions de son entité, plus le gestionnaire.
   assert.equal((await admin.put('/api/settings/tickets', { business_roles: ['secretariat'] })).status, 200);
   const q = (await agentAc.post('/api/tickets', { type: 'question', title: 'Qui traite ?' })).body.data.id;

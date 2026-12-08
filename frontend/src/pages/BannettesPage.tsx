@@ -17,6 +17,11 @@ import { contactLabel, pick } from '../labels';
 import EntityChoice, { useEntityParam } from '../components/EntityChoice';
 import LevelTag, { displaySubject } from '../components/LevelTag';
 import MailDrawer, { type Mail } from '../components/MailDrawer';
+import ListFilters from '../components/ListFilters';
+import DueTag from '../components/DueTag';
+import ExportMenu from '../components/ExportMenu';
+import PrintableList from '../components/PrintableList';
+import { applySort, fetchAll, filtersFromParams, sortFromParams, sorterProps } from '../listQuery';
 
 type Box = 'a_enregistrer' | 'a_attribuer' | 'mon_service' | 'moi' | 'en_copie' | 'clos';
 type Counts = Record<Box, number>;
@@ -41,6 +46,8 @@ export default function BannettesPage() {
   const asked = params.get('onglet') as Box | null;
   const box: Box = asked && boxes.includes(asked) && asked !== 'a_enregistrer' ? asked : (keepsRegister ? 'a_attribuer' : 'mon_service');
   const page = Number(params.get('page') || 1);
+  const listKey = JSON.stringify({ ...filtersFromParams(params), ...sortFromParams(params) });
+  const [printRows, setPrintRows] = useState<Mail[] | null>(null);
   const [rows, setRows] = useState<Mail[]>([]);
   const [total, setTotal] = useState(0);
   const [counts, setCounts] = useState<Counts>(ZERO);
@@ -54,15 +61,30 @@ export default function BannettesPage() {
     setLoading(true);
     try {
       const [list, c] = await Promise.all([
-        api.page<Mail>(`/mails${qs({ box, entity_id: entity.id, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE })}`),
+        api.page<Mail>(`/mails${qs({ box, entity_id: entity.id, ...JSON.parse(listKey), limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE })}`),
         api.get<Counts>(`/mails/counts${qs({ entity_id: entity.id })}`),
       ]);
       setRows(list.data);
       setTotal(list.pagination.total);
       setCounts({ ...ZERO, ...c });
     } catch (e) { fail(e); } finally { setLoading(false); }
-  }, [entity, box, page, fail]);
+  }, [entity, box, listKey, page, fail]);
   useEffect(() => { load(); }, [load]);
+
+  // Impression : toute la bannette filtrée, puis la boîte d'impression du navigateur.
+  const print = async () => {
+    if (!entity) return;
+    try {
+      setPrintRows(await fetchAll<Mail>((offset) => api.page<Mail>(`/mails${qs({ box, entity_id: entity.id, ...JSON.parse(listKey), limit: 200, offset })}`)));
+    } catch (e) { fail(e); }
+  };
+  useEffect(() => {
+    if (!printRows) return undefined;
+    const done = () => setPrintRows(null);
+    window.addEventListener('afterprint', done);
+    const h = window.setTimeout(() => { if (typeof window.print === 'function') window.print(); }, 50);
+    return () => { window.removeEventListener('afterprint', done); window.clearTimeout(h); };
+  }, [printRows]);
 
   // Lien de la cloche : ?courrier=<id> ouvre la fiche.
   const openId = params.get('courrier');
@@ -88,25 +110,26 @@ export default function BannettesPage() {
   }
 
   const columns = [
-    { title: t('mail.number'), dataIndex: 'number', key: 'number', render: (n: string, m: Mail) => (
+    { title: t('mail.number'), dataIndex: 'number', key: 'number', ...sorterProps('number', params), render: (n: string, m: Mail) => (
       <span style={{ whiteSpace: 'nowrap' }}>
         <span style={{ fontWeight: 600 }}>{n}</span><LevelTag level={m.confidentiality} />
         {m.files_count ? <span style={{ marginLeft: 6 }}><PaperClipOutlined aria-label={`${t('piece.files')} : ${m.files_count}`} /> {m.files_count}</span> : null}
       </span>
     ) },
-    { title: t('mail.received_date'), dataIndex: 'received_date', key: 'received_date', render: (d: string) => dayjs(d).format('L') },
-    { title: t('mail.sender'), key: 'sender', render: (_: unknown, m: Mail) => contactLabel({ kind: m.sender_kind, name: m.sender_name, first_name: m.sender_first_name, organisation: m.sender_organisation }) },
-    { title: t('mail.subject'), dataIndex: 'subject', key: 'subject', ellipsis: true, render: (_: string, m: Mail) => displaySubject(m, t) },
-    { title: t('mail.type'), key: 'type', render: (_: unknown, m: Mail) => pick(m, 'type_label', lang) },
+    { title: t('mail.received_date'), dataIndex: 'received_date', key: 'received_date', ...sorterProps('received_date', params), render: (d: string) => dayjs(d).format('L') },
+    { title: t('mail.sender'), key: 'sender', ...sorterProps('sender', params), render: (_: unknown, m: Mail) => contactLabel({ kind: m.sender_kind, name: m.sender_name, first_name: m.sender_first_name, organisation: m.sender_organisation }) },
+    { title: t('mail.subject'), dataIndex: 'subject', key: 'subject', ellipsis: true, ...sorterProps('subject', params), render: (_: string, m: Mail) => displaySubject(m, t) },
+    { title: t('mail.type'), key: 'type', ...sorterProps('type', params), render: (_: unknown, m: Mail) => pick(m, 'type_label', lang) },
+    { title: t('mail.due'), key: 'due', ...sorterProps('due', params), render: (_: unknown, m: Mail) => <DueTag m={m} /> },
     { title: t('mail.urgency'), dataIndex: 'urgency', key: 'urgency', render: (u: Mail['urgency']) => (u === 'urgente' ? <Tag color="red">{t('mail.urgency.urgente')}</Tag> : null) },
     ...(box === 'a_attribuer' ? [
       { title: t('attr.returned.title'), key: 'returned', render: (_: unknown, m: Mail) => (m.return_reason ? <Space size={4} wrap><Tag color="orange">{t('box.returned')}</Tag><span>{m.return_reason}</span></Space> : null) },
     ] : [
-      { title: t('box.service'), key: 'service', render: (_: unknown, m: Mail) => (m.service_id ? pick({ x_fr: m.service_name_fr, x_nl: m.service_name_nl }, 'x', lang) : t('box.unassigned')) },
+      { title: t('box.service'), key: 'service', ...sorterProps('service', params), render: (_: unknown, m: Mail) => (m.service_id ? pick({ x_fr: m.service_name_fr, x_nl: m.service_name_nl }, 'x', lang) : t('box.unassigned')) },
       { title: t('box.agent'), key: 'agent', render: (_: unknown, m: Mail) => [m.agent_first_name, m.agent_last_name].filter(Boolean).join(' ') },
     ]),
     ...(simple ? [] : [
-      { title: t('mail.registered_at'), dataIndex: 'registered_at', key: 'registered_at', render: (d: string) => dayjs.utc(d).local().format('L LT') },
+      { title: t('mail.registered_at'), dataIndex: 'registered_at', key: 'registered_at', ...sorterProps('registered_at', params), render: (d: string) => dayjs.utc(d).local().format('L LT') },
     ]),
   ];
 
@@ -114,21 +137,24 @@ export default function BannettesPage() {
 
   return (
     <div>
-      <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
+      <div className="page-header no-print" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
         <Typography.Title level={1} style={{ fontSize: 22, margin: 0, minWidth: 0 }}>{t('bannettes.title')}{entity ? ` · ${entity.code}` : ''}</Typography.Title>
-        <Space wrap><EntityChoice allowed={allowed} value={entity} /></Space>
+        <Space wrap><EntityChoice allowed={allowed} value={entity} /><ExportMenu query={{ box, entity_id: entity?.id, ...JSON.parse(listKey) }} onPrint={print} /></Space>
       </div>
       {noService && <Alert type="warning" showIcon style={{ marginBottom: 16 }} message={t('bannettes.noservice')} />}
-      <Card>
+      <Card className="no-print">
         <Tabs activeKey={box} onChange={changeTab} aria-label={t('bannettes.tabs')}
           items={boxes.map((b) => ({ key: b, label: `${t(`box.${b}`)} (${counts[b]})` }))} />
+        <ListFilters entityId={entity?.id} params={params} setParams={setParams} />
         <Table<Mail> rowKey="id" size="middle" loading={loading} dataSource={rows} columns={columns}
           locale={{ emptyText: t(`box.empty.${box}`) }} scroll={{ x: 'max-content' }}
           onRow={(r) => ({ onClick: () => setCurrent(r), style: { cursor: 'pointer' } })}
+          onChange={(_p, _f, sorter, extra) => { if (extra.action === 'sort') setParams(applySort(params, sorter as never)); }}
           pagination={{ current: page, pageSize: PAGE_SIZE, total, showSizeChanger: false,
             onChange: (p) => { const n = new URLSearchParams(params); n.set('page', String(p)); setParams(n); } }} />
       </Card>
       <MailDrawer mail={current} onClose={closeDrawer} onChanged={(m) => { setCurrent(m); load(); }} onReturned={() => { load(); }} />
+      {printRows && <PrintableList rows={printRows} title={`${t('bannettes.title')}${entity ? ` · ${entity.code}` : ''} · ${t(`box.${box}`)}`} filters={[]} />}
     </div>
   );
 }

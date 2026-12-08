@@ -7,7 +7,8 @@ const topic: HelpTopic = {
     { fr: "[[1]] Le bouton {{mail.register}}, en haut à droite, ouvre le formulaire d'enregistrement.", nl: "[[1]] De knop {{mail.register}} rechtsboven opent het inschrijvingsformulier." },
     { fr: "Si vous avez un rôle dans les deux entités, des boutons au-dessus de la liste choisissent l'entité dont vous voyez le registre.", nl: "Als u een rol in beide entiteiten hebt, kiezen knoppen boven de lijst van welke entiteit u het register ziet." },
     { fr: "[[2]] La recherche {{common.search}} et les filtres de statut ({{common.all}}, {{mail.status.enregistre}}, {{mail.status.annule}}) et d'année ({{common.year.current}}, {{common.year.previous}}, {{common.year.all}}) limitent la liste.", nl: "[[2]] De zoekfunctie {{common.search}} en de filters op status ({{common.all}}, {{mail.status.enregistre}}, {{mail.status.annule}}) en jaar ({{common.year.current}}, {{common.year.previous}}, {{common.year.all}}) beperken de lijst." },
-    { fr: "[[3]] La liste donne le numéro, la date de réception, l'expéditeur, l'objet, le type et le statut. Un clic sur une ligne ouvre la fiche du courrier.", nl: "[[3]] De lijst geeft het nummer, de ontvangstdatum, de afzender, het onderwerp, het soort en de status. Een klik op een rij opent de fiche van de brief." },
+    { fr: "Le bouton {{filters.title}} ouvre d'autres filtres, et le bouton {{export.menu}} exporte ou imprime la liste affichée avec ses filtres. Un clic sur un titre de colonne trie la liste.", nl: "De knop {{filters.title}} opent andere filters en de knop {{export.menu}} exporteert of drukt de getoonde lijst af met haar filters. Een klik op een kolomtitel sorteert de lijst." },
+    { fr: "[[3]] La liste donne le numéro, la date de réception, l'expéditeur, l'objet, le type, l'{{mail.due}} et le statut. Un clic sur une ligne ouvre la fiche du courrier.", nl: "[[3]] De lijst geeft het nummer, de ontvangstdatum, de afzender, het onderwerp, het soort, de {{mail.due}} en de status. Een klik op een rij opent de fiche van de brief." },
   ],
   overviewShot: "register-overview",
   procedures: [
@@ -92,6 +93,65 @@ const topic: HelpTopic = {
       result: { fr: "Le courrier revient en traitement chez la personne qui l'avait pris en charge, qui reçoit une notification. Le motif de la réouverture reste dans l'historique complet.", nl: "De brief gaat terug in behandeling bij de persoon die hem had genomen, die een melding ontvangt. De reden van de heropening blijft in de volledige geschiedenis." },
       errors: [
         { problem: { fr: "Le bouton de réouverture n'apparaît pas.", nl: "De knop om te heropenen verschijnt niet." }, solution: { fr: "Seul un courrier clos se rouvre, et seulement par le secrétariat ou le gestionnaire du registre de l'entité du courrier.", nl: "Enkel een afgesloten brief wordt heropend, en enkel door het secretariaat of de beheerder van het register van de entiteit van de brief." } },
+      ],
+    },
+    {
+      title: { fr: "Retrouver les courriers en retard", nl: "De brieven die te laat zijn terugvinden" },
+      when: { fr: "Quand vous voulez savoir quels courriers ont dépassé leur échéance.", nl: "Wanneer u wilt weten welke brieven hun vervaldatum overschreden hebben." },
+      steps: [
+        { fr: "Ouvrez {{nav.register}} dans le menu et cliquez sur {{filters.title}}.", nl: "Open {{nav.register}} in het menu en klik op {{filters.title}}." },
+        { fr: "Cochez {{filters.late}}. Un compteur sur le bouton rappelle que le filtre est actif.", nl: "Vink {{filters.late}} aan. Een teller op de knop herinnert eraan dat het filter actief is." },
+        { fr: "Cliquez sur le titre {{mail.due}} de la liste pour mettre les échéances les plus anciennes en premier.", nl: "Klik op de kolomtitel {{mail.due}} van de lijst om de oudste vervaldatums bovenaan te zetten." },
+      ],
+      result: { fr: "La liste ne montre que les courriers en retard, marqués {{due.late}}. Un courrier clos ou annulé n'est jamais en retard. Pour tout voir à nouveau, cliquez sur {{filters.reset}}.", nl: "De lijst toont enkel de brieven die te laat zijn, gemarkeerd {{due.late}}. Een afgesloten of geannuleerde brief is nooit te laat. Om alles opnieuw te zien, klikt u op {{filters.reset}}." },
+    },
+    {
+      title: { fr: "Prolonger une échéance", nl: "Een vervaldatum verlengen" },
+      when: { fr: "Quand le service a besoin de plus de temps et que la date limite doit être repoussée.", nl: "Wanneer de dienst meer tijd nodig heeft en de uiterste datum verschoven moet worden." },
+      steps: [
+        { fr: "Cliquez sur la ligne du courrier pour ouvrir sa fiche.", nl: "Klik op de rij van de brief om zijn fiche te openen." },
+        { fr: "Dans le cadre {{due.card}}, choisissez la {{due.new_date}}, postérieure à l'échéance actuelle, et écrivez le {{due.reason}}.", nl: "Kies in het kader {{due.card}} de {{due.new_date}}, na de huidige vervaldatum, en schrijf de {{due.reason}}." },
+        { fr: "Cliquez sur {{due.extend}}.", nl: "Klik op {{due.extend}}." },
+      ],
+      result: { fr: "La nouvelle échéance remplace l'ancienne, marquée {{due.extended}} ; la date d'origine reste visible et le motif se lit dans l'historique. Les rappels repartent pour la nouvelle date.", nl: "De nieuwe vervaldatum vervangt de oude, gemarkeerd {{due.extended}}; de oorspronkelijke datum blijft zichtbaar en de reden staat in de geschiedenis. De herinneringen starten opnieuw voor de nieuwe datum." },
+      errors: [
+        { problem: { fr: "Le cadre {{due.card}} n'a pas de formulaire.", nl: "Het kader {{due.card}} heeft geen formulier." }, solution: { fr: "Seuls le secrétariat, le gestionnaire du registre et le responsable du service traitant prolongent une échéance, et jamais celle d'un courrier clos ou annulé.", nl: "Enkel het secretariaat, de registerbeheerder en de verantwoordelijke van de behandelende dienst verlengen een vervaldatum, en nooit die van een afgesloten of geannuleerde brief." } },
+      ],
+    },
+    {
+      title: { fr: "Envoyer l'accusé de réception", nl: "De ontvangstbevestiging verzenden" },
+      when: { fr: "Quand le type du courrier prévoit un accusé de réception et que vous voulez le faire partir.", nl: "Wanneer het soort brief een ontvangstbevestiging voorziet en u ze wilt laten vertrekken." },
+      steps: [
+        { fr: "Cliquez sur la ligne du courrier pour ouvrir sa fiche et regardez le cadre {{ack.title}} : l'état dit si l'accusé est {{ack.status.a_envoyer}}.", nl: "Klik op de rij van de brief om zijn fiche te openen en kijk naar het kader {{ack.title}}: de status zegt of de bevestiging {{ack.status.a_envoyer}} is." },
+        { fr: "Cliquez sur {{ack.open}}. Le texte est celui du modèle de votre entité, dans la langue de l'expéditeur ; vous pouvez changer de langue.", nl: "Klik op {{ack.open}}. De tekst is die van het model van uw entiteit, in de taal van de afzender; u kunt van taal veranderen." },
+        { fr: "Si l'expéditeur a une adresse, cliquez sur {{ack.send_email}}. Sinon, cliquez sur {{ack.pdf}}, imprimez la lettre, postez-la, puis cliquez sur {{ack.posted.button}}.", nl: "Als de afzender een adres heeft, klik dan op {{ack.send_email}}. Zo niet, klik op {{ack.pdf}}, druk de brief af, post hem en klik op {{ack.posted.button}}." },
+      ],
+      result: { fr: "L'état passe à {{ack.status.envoye}} ou {{ack.status.pdf}}, avec la date. Un accusé ne part qu'une fois par courrier.", nl: "De status gaat naar {{ack.status.envoye}} of {{ack.status.pdf}}, met de datum. Een bevestiging vertrekt maar één keer per brief." },
+      errors: [
+        { problem: { fr: "Le bouton {{ack.send_email}} est grisé.", nl: "De knop {{ack.send_email}} is grijs." }, solution: { fr: "Soit l'expéditeur n'a pas d'adresse de messagerie, soit l'administrateur n'a pas encore réglé la messagerie dans {{nav.settings}}. Dans les deux cas, la lettre PDF reste possible.", nl: "Ofwel heeft de afzender geen e-mailadres, ofwel heeft de beheerder de mail nog niet ingesteld in {{nav.settings}}. In beide gevallen blijft de PDF-brief mogelijk." } },
+      ],
+    },
+    {
+      title: { fr: "Préparer un transfert, une transmission ou une demande de pièces", nl: "Een doorsturing, een overdracht of een vraag om stukken voorbereiden" },
+      when: { fr: "Quand un courrier doit partir vers un autre service, une autre administration ou son expéditeur pour compléter le dossier.", nl: "Wanneer een brief naar een andere dienst, een ander bestuur of zijn afzender moet vertrekken om het dossier aan te vullen." },
+      steps: [
+        { fr: "Ouvrez la fiche du courrier. Dans le cadre {{ack.title}}, choisissez le message voulu dans {{msg.prepare}}.", nl: "Open de fiche van de brief. Kies in het kader {{ack.title}} het gewenste bericht in {{msg.prepare}}." },
+        { fr: "Écrivez le champ propre au message, par exemple les {{msg.field.pieces}}. Le texte se met à jour.", nl: "Schrijf het veld dat bij het bericht hoort, bijvoorbeeld de {{msg.field.pieces}}. De tekst wordt bijgewerkt." },
+        { fr: "Cliquez sur {{ack.copy}} pour le coller où vous voulez, ou sur {{ack.open_mail}} pour l'ouvrir dans votre messagerie.", nl: "Klik op {{ack.copy}} om hem te plakken waar u wilt, of op {{ack.open_mail}} om hem in uw mailtoepassing te openen." },
+      ],
+      result: { fr: "Le message est prêt, avec le numéro du courrier. Rien n'est envoyé par l'application : vous gardez la main.", nl: "Het bericht is klaar, met het nummer van de brief. De toepassing verzendt niets: u houdt de controle." },
+    },
+    {
+      title: { fr: "Corriger la date de réception", nl: "De ontvangstdatum corrigeren" },
+      when: { fr: "Quand la date de réception encodée n'est pas la bonne, par exemple d'après le cachet de la poste.", nl: "Wanneer de ingevoerde ontvangstdatum niet de juiste is, bijvoorbeeld volgens het poststempel." },
+      steps: [
+        { fr: "Cliquez sur la ligne du courrier pour ouvrir sa fiche et descendez au cadre {{rdate.title}}.", nl: "Klik op de rij van de brief om zijn fiche te openen en ga naar het kader {{rdate.title}}." },
+        { fr: "Choisissez la {{rdate.new}} : pas dans le futur, et dans l'année du numéro du courrier, car le numéro ne change jamais.", nl: "Kies de {{rdate.new}}: niet in de toekomst, en binnen het jaar van het nummer van de brief, want het nummer verandert nooit." },
+        { fr: "Écrivez le {{rdate.reason}}, puis cliquez sur {{rdate.save}}.", nl: "Schrijf de {{rdate.reason}} en klik daarna op {{rdate.save}}." },
+      ],
+      result: { fr: "La date de réception change, l'échéance se recalcule si elle n'avait pas été prolongée, et l'historique garde l'ancienne date, la nouvelle et le motif. La date d'enregistrement posée par le serveur ne change jamais.", nl: "De ontvangstdatum verandert, de vervaldatum wordt herberekend als ze niet verlengd was, en de geschiedenis bewaart de oude datum, de nieuwe en de reden. De registratiedatum die door de server is vastgelegd, verandert nooit." },
+      errors: [
+        { problem: { fr: "La date est refusée parce qu'elle sort de l'année du numéro.", nl: "De datum wordt geweigerd omdat ze buiten het jaar van het nummer valt." }, solution: { fr: "Un numéro garde toujours son année. Annulez le courrier avec un motif et enregistrez-le à nouveau : il recevra le numéro de la bonne année.", nl: "Een nummer behoudt altijd zijn jaar. Annuleer de brief met een reden en registreer hem opnieuw: hij krijgt het nummer van het juiste jaar." } },
       ],
     },
   ],

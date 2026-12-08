@@ -21,6 +21,11 @@ import { loadSettings, applyThemeVariables } from './settings';
 
 const BannettesPage = React.lazy(() => import('./pages/BannettesPage'));
 const RegisterPage = React.lazy(() => import('./pages/RegisterPage'));
+const SearchPage = React.lazy(() => import('./pages/SearchPage'));
+const DashboardPage = React.lazy(() => import('./pages/DashboardPage'));
+const SubstitutionsPage = React.lazy(() => import('./pages/SubstitutionsPage'));
+const OutgoingPage = React.lazy(() => import('./pages/OutgoingPage'));
+const TasksPage = React.lazy(() => import('./pages/TasksPage'));
 const RegistrationPage = React.lazy(() => import('./pages/RegistrationPage'));
 const InboxPage = React.lazy(() => import('./pages/InboxPage'));
 const ConsultationsPage = React.lazy(() => import('./pages/ConsultationsPage'));
@@ -99,6 +104,11 @@ function AppRoutes() {
           <Route path="accueil" element={<HomePage />} />
           <Route path="bannettes" element={<BannettesPage />} />
           <Route path="registre" element={<RegisterPage />} />
+          <Route path="tableau-de-bord" element={<DashboardPage />} />
+          <Route path="suppleances" element={<SubstitutionsPage />} />
+          <Route path="sortant" element={<OutgoingPage />} />
+          <Route path="recherche" element={<SearchPage />} />
+          <Route path="taches" element={<TasksPage />} />
           <Route path="enregistrer" element={<RegistrationPage />} />
           <Route path="a-enregistrer" element={<InboxPage />} />
           <Route path="consultations" element={<ConsultationsPage />} />

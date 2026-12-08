@@ -111,6 +111,8 @@ function client(base) {
   await mail('Contestation d\'une taxe, lettre recommandée (exemple)', 'recommande', { contact: 1, type: 1, fields: { tracking_number: 'RR123456789BE', urgency: 'urgente' } });
   await mail('Candidature spontanée pour un emploi administratif (exemple)', 'guichet', { contact: 1 });
   await c.get(`/api/mails/${m1.body.data.id}`);
+  const inThreeDays = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+  await c.post(`/api/mails/${m1.body.data.id}/tasks`, { assignee_id: 1, instruction: 'Vérifier le montant de la prime demandée (exemple)', due_date: inThreeDays });
   const dep = await c.upload('/api/pieces', { entity_id: id('AC') }, fakeScan(), 'Scan fictif (exemple).png');
   if (dep.status !== 201) console.error('Dépôt du fichier fictif refusé :', dep.status, JSON.stringify(dep.body));
   await c.post('/api/tickets', { type: 'question', title: 'Comment annuler un courrier enregistré deux fois ? (exemple)', impact: 'service', urgency: 'annoying', screen: 'register' });

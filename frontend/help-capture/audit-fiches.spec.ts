@@ -30,6 +30,17 @@ const KNOWN_ABSENT: Record<string, string> = {
   'bannettes:box.en_copie': 'onglet des agents et responsables : le compte de démonstration tient le registre',
   'bannettes:box.clos': 'onglet des agents et responsables : le compte de démonstration tient le registre',
   'accessibility:layout.skip': 'lien visible seulement au focus clavier',
+  'tasks:due.late': 'étiquette visible seulement pour une tâche dont la date est passée',
+  'substitutions:subst.status.en_cours': 'étiquette visible seulement quand une suppléance existe dans cet état',
+  'substitutions:subst.status.a_venir': 'étiquette visible seulement quand une suppléance existe dans cet état',
+  'substitutions:subst.status.passee': 'étiquette visible seulement quand une suppléance existe dans cet état',
+  'substitutions:subst.status.annulee': 'étiquette visible seulement quand une suppléance existe dans cet état',
+  'outgoing:out.status.brouillon': 'étiquette visible seulement pour un courrier sortant dans ce statut (ou dans la liste déroulante ouverte)',
+  'outgoing:out.status.en_validation': 'étiquette visible seulement pour un courrier sortant dans ce statut (ou dans la liste déroulante ouverte)',
+  'outgoing:out.status.valide': 'étiquette visible seulement pour un courrier sortant dans ce statut (ou dans la liste déroulante ouverte)',
+  'outgoing:out.status.envoye': 'étiquette visible seulement pour un courrier sortant dans ce statut (ou dans la liste déroulante ouverte)',
+  'outgoing:out.status.abandonne': 'étiquette visible seulement pour un courrier sortant dans ce statut (ou dans la liste déroulante ouverte)',
+  'outgoing:out.no_number': 'texte visible seulement quand un brouillon existe dans la liste',
 };
 
 test('fiches contre écrans réels', async ({ page }) => {

@@ -141,6 +141,9 @@ try {
     ok('3. Il devient l’agent nommé', t.body?.data?.agent_id === accounts.chefA.id);
     ok('3. Il clôt avec un motif de la liste : HTTP 200', (await C.api('POST', `/api/mails/${m.id}/close`, { close_reason_id: reasonId })).status === 200);
   });
+} catch (e) {
+  // Une interruption hors d'un contrôle (connexion refusée, limite de tentatives) est un échec, jamais un résultat conforme.
+  failed += 1; say(`ÉCHEC interruption avant la fin : ${String(e.message).split('\n')[0]}`);
 } finally {
   // Nettoyage : les courriers d'essai sont annulés avec motif, les comptes de test sont désactivés.
   try {

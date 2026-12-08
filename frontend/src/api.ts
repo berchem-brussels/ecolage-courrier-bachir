@@ -44,6 +44,17 @@ export const api = {
   post: <T>(path: string, body: unknown) => request<T>('POST', path, body).then((r) => r.data),
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body).then((r) => r.data),
   del: <T>(path: string, body?: unknown) => request<T>('DELETE', path, body ?? {}).then((r) => r.data),
+  /** Télécharge un fichier produit par le serveur (export) : cookie de session, jamais de jeton dans l'adresse ; une erreur garde son enveloppe. */
+  download: async (path: string): Promise<{ blob: Blob; name: string }> => {
+    const res = await fetch(`/api${path}`, { method: 'GET', credentials: 'same-origin' });
+    if (!res.ok) {
+      const json = await res.json().catch(() => null);
+      if (res.status === 401) window.dispatchEvent(new Event('app-unauthorized'));
+      throw new ApiError(res.status, json?.code || 'INTERNAL', json?.message || res.statusText, json?.details);
+    }
+    const name = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '')?.[1] || 'export';
+    return { blob: await res.blob(), name };
+  },
   /** Dépôt d'un fichier (champ « file ») avec des champs texte, en multipart/form-data. */
   upload: <T>(path: string, file: Blob, name: string, fields: Record<string, string | number> = {}) => {
     const fd = new FormData();

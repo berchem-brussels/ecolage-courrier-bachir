@@ -1,6 +1,11 @@
 /** Un schéma par corps ou requête (patron SAGA schemas.js). Sert aussi au contrat OpenAPI. */
 const { T, obj } = require('./validation');
 
+const DEADLINE_FIELDS = {
+  deadline_days: { type: ['integer', 'null'], minimum: 1, maximum: 3650 }, deadline_kind: T.en('calendrier', 'ouvrable'),
+  legal_ref: T.str(300), ack_required: T.bool(),
+};
+
 const listQuery = (extra = {}) => obj({
   limit: { ...T.int(1, 200), default: 50 },
   offset: { ...T.int(0), default: 0 },
@@ -69,7 +74,7 @@ module.exports = {
 
   entityList: listQuery({ is_active: { type: 'integer', enum: [0, 1] } }),
   entityCreate: obj({ code: { type: 'string', pattern: '^[A-Z0-9-]{1,20}$' }, name_fr: T.reqStr(200), name_nl: T.reqStr(200) }, ['code', 'name_fr', 'name_nl']),
-  entityUpdate: obj({ name_fr: T.reqStr(200), name_nl: T.reqStr(200), is_active: { type: 'integer', enum: [0, 1] } }),
+  entityUpdate: obj({ name_fr: T.reqStr(200), name_nl: T.reqStr(200), contact: T.str(300), is_active: { type: 'integer', enum: [0, 1] } }),
 
   registerList: listQuery({ entity_id: T.int(1), direction: T.en('entree', 'depart') }),
   registerCreate: obj({ entity_id: T.int(1), direction: T.en('entree', 'depart'), prefix: { type: 'string', pattern: '^[A-Z0-9-]{1,20}$' }, digits: T.int(3, 9) }, ['entity_id', 'direction', 'prefix']),
@@ -77,17 +82,23 @@ module.exports = {
 
   serviceList: listQuery({ entity_id: T.int(1), is_active: { type: 'integer', enum: [0, 1] } }),
   serviceCreate: obj({
-    name_fr: T.reqStr(200), name_nl: T.str(200), nl_to_validate: T.bool(), parent_id: { type: ['integer', 'null'], minimum: 1 },
+    name_fr: T.reqStr(200), name_nl: T.str(200), nl_to_validate: T.bool(), parent_id: { type: ['integer', 'null'], minimum: 1 }, contact: T.str(300),
     entity_ids: { type: 'array', items: T.int(1), minItems: 1, maxItems: 20 },
   }, ['name_fr', 'entity_ids']),
   serviceUpdate: obj({
-    name_fr: T.reqStr(200), name_nl: T.str(200), nl_to_validate: T.bool(), parent_id: { type: ['integer', 'null'], minimum: 1 },
+    name_fr: T.reqStr(200), name_nl: T.str(200), nl_to_validate: T.bool(), parent_id: { type: ['integer', 'null'], minimum: 1 }, contact: T.str(300),
     entity_ids: { type: 'array', items: T.int(1), minItems: 1, maxItems: 20 },
   }),
 
   typeList: listQuery({ entity_id: T.int(1), is_active: { type: 'integer', enum: [0, 1] } }),
-  typeCreate: obj({ entity_id: T.int(1), label_fr: T.reqStr(200), label_nl: T.str(200), nl_to_validate: T.bool() }, ['entity_id', 'label_fr']),
-  typeUpdate: obj({ label_fr: T.reqStr(200), label_nl: T.str(200), nl_to_validate: T.bool() }),
+  // Délai de réponse (CE-074) : jours calendrier ou ouvrables, avec sa référence légale ; accusé de réception (CE-090).
+  typeCreate: obj({ entity_id: T.int(1), label_fr: T.reqStr(200), label_nl: T.str(200), nl_to_validate: T.bool(), ...DEADLINE_FIELDS }, ['entity_id', 'label_fr']),
+  typeUpdate: obj({ label_fr: T.reqStr(200), label_nl: T.str(200), nl_to_validate: T.bool(), ...DEADLINE_FIELDS }),
+  holidayList: obj({ entity_id: T.int(1), year: T.int(2000, 2999) }, ['entity_id']),
+  holidayCreate: obj({ entity_id: T.int(1), day: T.date(), label_fr: T.reqStr(200), label_nl: T.str(200), kind: T.en('ferie', 'fermeture') }, ['entity_id', 'day', 'label_fr']),
+  deadlineSettingsGet: obj({ entity_id: T.int(1) }, ['entity_id']),
+  deadlineSettingsUpdate: obj({ reminder_days: T.int(0, 60), escalation_days: T.int(0, 60), escalation2_days: T.int(0, 120), rollover: T.bool() }),
+  mailDue: obj({ due_date: T.date(), reason: T.reqStr(500) }, ['due_date', 'reason']),
 
   contactList: listQuery({ is_active: { type: 'integer', enum: [0, 1] } }),
   contactCreate: obj({
@@ -107,7 +118,23 @@ module.exports = {
     entity_id: T.int(1), status: T.en('enregistre', 'en_traitement', 'clos', 'annule'), year: T.int(2000, 2999), channel: T.en('courrier', 'recommande', 'colis', 'guichet'),
     // Bannette (CE-120) : sans ce paramètre, le registre de l'entité.
     box: T.en('a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos'),
+    // Filtres et tri (CE-121) : gardés dans l'adresse de la page.
+    date_from: T.date(), date_to: T.date(), type_id: T.int(1), service_id: T.int(1), sender_contact_id: T.int(1),
+    urgency: T.en('normale', 'urgente'), confidentiality: T.en('normal', 'restreint', 'confidentiel'),
+    late: T.en('1'), due_from: T.date(), due_to: T.date(),
+    sort: T.en('number', 'received_date', 'registered_at', 'sender', 'subject', 'type', 'status', 'service', 'due'), order: T.en('asc', 'desc'),
   }),
+  // Export de toute liste avec ses filtres (CE-127) : mêmes paramètres que la liste, sans page.
+  mailExport: obj({
+    format: T.en('csv', 'xlsx'), lang: T.en('fr', 'nl'), q: T.str(100), entity_id: T.int(1), status: T.en('enregistre', 'en_traitement', 'clos', 'annule'), year: T.int(2000, 2999),
+    channel: T.en('courrier', 'recommande', 'colis', 'guichet'), box: T.en('a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos'),
+    date_from: T.date(), date_to: T.date(), type_id: T.int(1), service_id: T.int(1), sender_contact_id: T.int(1),
+    urgency: T.en('normale', 'urgente'), confidentiality: T.en('normal', 'restreint', 'confidentiel'),
+    late: T.en('1'), due_from: T.date(), due_to: T.date(),
+    sort: T.en('number', 'received_date', 'registered_at', 'sender', 'subject', 'type', 'status', 'service', 'due'), order: T.en('asc', 'desc'),
+  }),
+  // Recherche globale de l'en-tête (CE-122) : numéro, objet, expéditeur, référence, commentaires ; courriers lisibles seulement.
+  searchQuery: obj({ q: T.reqStr(100), limit: { ...T.int(1, 50), default: 20 } }, ['q']),
   mailCounts: obj({ entity_id: T.int(1) }),
   // Attribution (CE-060, CE-061) : service traitant, agent nommé facultatif, services en copie facultatifs ; motif si le service change.
   mailAttribution: obj({
@@ -120,7 +147,31 @@ module.exports = {
   // réouverture avec motif ; commentaire visible du service traitant ou de toute l'entité.
   mailClose: obj({ close_reason_id: T.int(1), note: T.str(1000) }, ['close_reason_id']),
   mailReopen: obj({ reason: T.reqStr(500) }, ['reason']),
-  mailComment: obj({ scope: T.en('service', 'entity'), body: T.reqStr(2000) }, ['scope', 'body']),
+  mailComment: obj({ scope: T.en('service', 'entity'), body: T.reqStr(2000), mention_ids: { type: 'array', items: T.int(1), maxItems: 10, uniqueItems: true } }, ['scope', 'body']),
+  templateList: obj({ entity_id: T.int(1) }, ['entity_id']),
+  templateUpdate: obj({ subject: T.reqStr(300), body: T.reqStr(5000) }),
+  mailMessage: obj({ code: T.en('accuse', 'transfert', 'transmission', 'pieces'), lang: T.en('fr', 'nl'), destinataire: T.str(300), administration: T.str(300), pieces: T.str(500) }),
+  mailAckPdf: obj({ lang: T.en('fr', 'nl') }),
+  mailAckSend: obj({ channel: T.en('email', 'poste'), lang: T.en('fr', 'nl') }, ['channel']),
+  mailSettings: obj({ transport: T.en('aucun', 'smtp'), smtp_host: T.str(200), smtp_port: T.int(1, 65535), smtp_secure: T.en('starttls', 'tls', 'aucun'), smtp_user: T.str(200), smtp_password: T.str(500), from_address: T.str(200), from_name: T.str(200) }),
+  mailSettingsTest: obj({ to: T.str(200) }),
+  dashboardQuery: obj({ entity_id: T.int(1) }),
+  mailReceivedDate: obj({ received_date: T.date(), reason: T.reqStr(500) }, ['received_date', 'reason']),
+  substitutionList: obj({ entity_id: T.int(1), scope: T.en('mine', 'entity') }),
+  substitutionCandidates: obj({ entity_id: T.int(1) }, ['entity_id']),
+  substitutionCreate: obj({ entity_id: T.int(1), absent_id: T.int(1), substitute_id: T.int(1), starts_on: T.date(), ends_on: T.date() }, ['entity_id', 'substitute_id', 'starts_on', 'ends_on']),
+  outgoingList: listQuery({ entity_id: T.int(1), status: T.en('brouillon', 'en_validation', 'valide', 'envoye', 'abandonne'), q: T.str(100) }),
+  outgoingCreate: obj({ entity_id: T.int(1), in_reply_to: T.int(1), service_id: { type: ['integer', 'null'], minimum: 1 }, recipient_contact_id: T.int(1), lang: T.en('fr', 'nl'),
+    subject: T.str(500), your_reference: T.str(200), body: T.str(20000), signer: T.str(200) }),
+  outgoingUpdate: obj({ service_id: { type: ['integer', 'null'], minimum: 1 }, recipient_contact_id: T.int(1), lang: T.en('fr', 'nl'), subject: T.str(500), your_reference: T.str(200), body: T.str(20000), signer: T.str(200) }),
+  outgoingReason: obj({ reason: T.reqStr(500) }, ['reason']),
+  outgoingSend: obj({ mode: T.en('courriel', 'poste', 'recommande', 'main', 'ebox'), tracking_number: T.str(100) }, ['mode']),
+  letterTemplateList: obj({ entity_id: T.int(1) }, ['entity_id']),
+  letterTemplateUpdate: obj({ header: T.str(500), footer: T.str(500), closing: T.str(300), signature: T.str(500) }),
+  outgoingSettingsUpdate: obj({ validation_required: T.bool() }, ['validation_required']),
+  taskCreate: obj({ assignee_id: T.int(1), instruction: T.reqStr(1000), due_date: T.nullDate() }, ['assignee_id', 'instruction']),
+  taskMine: obj({ status: T.en('ouverte', 'faite', 'annulee', 'toutes'), scope: T.en('assigned', 'created'), limit: { ...T.int(1, 200), default: 50 }, offset: { ...T.int(0), default: 0 } }),
+  mailPeople: obj({ scope: T.en('service', 'entity') }),
   closeReasonList: listQuery({ entity_id: T.int(1), is_active: { type: 'integer', enum: [0, 1] } }),
   closeReasonCreate: obj({ entity_id: T.int(1), label_fr: T.reqStr(200), label_nl: T.str(200), sort_order: T.int(0, 999) }, ['entity_id', 'label_fr']),
   closeReasonUpdate: obj({ label_fr: T.reqStr(200), label_nl: T.str(200), sort_order: T.int(0, 999) }),

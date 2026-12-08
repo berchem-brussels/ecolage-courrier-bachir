@@ -10,6 +10,7 @@ import { useI18n } from '../contexts/I18nContext';
 import { useSettings } from '../contexts/SettingsContext';
 import AuthSettingsCard from '../components/AuthSettingsCard';
 import TicketSettingsCard from '../components/TicketSettingsCard';
+import MailSettingsCard from '../components/MailSettingsCard';
 
 interface Settings { pieces_max_mb: number; pieces_mcp_read_max_mb: number; defaults?: { pieces_max_mb: number; pieces_mcp_read_max_mb: number } }
 
@@ -48,6 +49,7 @@ export default function SettingsPage() {
           <Button type="primary" htmlType="submit">{t('common.save')}</Button>
         </Form>
       </Card>
+      <MailSettingsCard />
       <TicketSettingsCard />
       <AuthSettingsCard />
     </div>
