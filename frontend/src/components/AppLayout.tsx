@@ -10,7 +10,7 @@ import SubstitutionBanner from './SubstitutionBanner';
 import {
   TeamOutlined, QuestionCircleOutlined, EyeOutlined, MenuFoldOutlined, MenuUnfoldOutlined, LogoutOutlined, LockOutlined, SunOutlined, MoonOutlined,
   BookOutlined, FormOutlined, ContactsOutlined, ApartmentOutlined, TagsOutlined, NumberOutlined, HomeOutlined,
-  InboxOutlined, AuditOutlined, FolderOpenOutlined, SettingOutlined, FlagOutlined, CustomerServiceOutlined, CheckSquareOutlined, DashboardOutlined, SwapOutlined, SendOutlined,
+  InboxOutlined, AuditOutlined, FolderOpenOutlined, SettingOutlined, FlagOutlined, CustomerServiceOutlined, CheckSquareOutlined, DashboardOutlined, SwapOutlined, SendOutlined, CompassOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { agentRoles, auditRoles, registerRoles, useAuth } from '../contexts/AuthContext';
@@ -22,6 +22,9 @@ import PasswordModal from './PasswordModal';
 import ReportTicketModal from './ReportTicketModal';
 import HelpButton from '../help/HelpButton';
 import NotificationBell from './NotificationBell';
+import HeaderEntity from './HeaderEntity';
+import Shortcuts from './Shortcuts';
+import GuidedTour from './GuidedTour';
 
 const { Header, Sider, Content } = Layout;
 
@@ -96,11 +99,15 @@ export default function AppLayout() {
   const userMenu: MenuProps = {
     items: [
       ...(compact ? [{ key: 'theme', icon: dark ? <SunOutlined /> : <MoonOutlined />, label: dark ? t('layout.theme.light') : t('layout.theme.dark') }] : []),
+      { key: 'tour', icon: <CompassOutlined />, label: t('tour.replay') },
+      { key: 'shortcuts', icon: <QuestionCircleOutlined />, label: t('shortcut.title') },
       { key: 'password', icon: <LockOutlined />, label: t('layout.password') },
       { key: 'logout', icon: <LogoutOutlined />, label: t('layout.logout') },
     ],
     onClick: ({ key }) => {
       if (key === 'theme') savePreferences({ theme: dark ? 'clair' : 'sombre' });
+      else if (key === 'tour') window.dispatchEvent(new Event('courrier:tour'));
+      else if (key === 'shortcuts') window.dispatchEvent(new Event('courrier:shortcuts'));
       else if (key === 'password') setPwdOpen(true);
       else logout();
     },
@@ -133,6 +140,7 @@ export default function AppLayout() {
             {settings.environment && settings.environment !== 'production' && !isMobile && <Tag color="orange">{t(`env.${settings.environment}`)}</Tag>}
             {treats && <Input.Search size="small" allowClear name="q-global" aria-label={t('search.global')} placeholder={t('search.global.placeholder')} style={{ width: isMobile ? 110 : 210 }}
               onSearch={(v) => { const q = v.trim(); if (q) navigate(`/recherche?q=${encodeURIComponent(q)}`); }} />}
+            <HeaderEntity compact={isMobile} />
             <HelpButton compact={isMobile} />
             <Button size="small" aria-label={t('tickets.report')} icon={<FlagOutlined />} onClick={() => setReportOpen(true)}>{isMobile ? null : t('tickets.report')}</Button>
             <Segmented size="small" aria-label={t('layout.mode')} value={user?.ui_mode || 'simple'}
@@ -157,6 +165,8 @@ export default function AppLayout() {
           <SubstitutionBanner />
           <Outlet />
           <Chatbot />
+          <Shortcuts />
+          <GuidedTour />
         </Content>
       </Layout>
     </Layout>

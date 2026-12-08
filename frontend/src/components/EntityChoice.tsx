@@ -1,22 +1,29 @@
-/** Choix exclusif de l'entité en boutons (standard v3.2, section 12.4), mémorisé dans l'adresse de la page (?entite=CODE). */
-import { Radio } from 'antd';
+/**
+ * Entité active (CE-002, E3, version 0.6.2). Le choix se fait une seule fois, dans l'en-tête (`HeaderEntity`), et vaut pour
+ * tous les écrans. Il est gardé dans l'adresse (`?entite=CODE`, pour qu'un lien reste exact) et retenu dans le navigateur
+ * (commodité seulement : sans stockage, l'application prend la première entité permise). Chaque écran ne propose que les
+ * entités où la personne a le rôle voulu : si l'entité active n'en fait pas partie, l'écran prend la première permise.
+ */
 import { useSearchParams } from 'react-router-dom';
-import { useI18n } from '../contexts/I18nContext';
-import { pick, type Entity } from '../labels';
+import type { Entity } from '../labels';
+
+const KEY = 'courrier.entite';
+
+export function readStoredEntity(): string | null {
+  try { return window.localStorage.getItem(KEY); } catch { return null; }
+}
+
+export function storeEntity(code: string): void {
+  try { window.localStorage.setItem(KEY, code); } catch { /* stockage indisponible : le choix reste dans l'adresse */ }
+}
 
 export function useEntityParam(allowed: Entity[]): Entity | undefined {
   const [params] = useSearchParams();
-  const code = params.get('entite');
+  const code = params.get('entite') || readStoredEntity();
   return allowed.find((e) => e.code === code) || allowed[0];
 }
 
-export default function EntityChoice({ allowed, value }: { allowed: Entity[]; value?: Entity }) {
-  const { t, lang } = useI18n();
-  const [params, setParams] = useSearchParams();
-  if (allowed.length < 2) return null;
-  return (
-    <Radio.Group optionType="button" buttonStyle="solid" aria-label={t('common.entity')} value={value?.code}
-      onChange={(e) => { const p = new URLSearchParams(params); p.set('entite', e.target.value); p.delete('page'); setParams(p); }}
-      options={allowed.map((e) => ({ value: e.code, label: `${e.code} · ${pick(e, 'name', lang)}` }))} />
-  );
+/** Gardé pour les écrans : le choix est désormais dans l'en-tête, ce composant n'affiche plus rien. */
+export default function EntityChoice(_props: { allowed: Entity[]; value?: Entity }) {
+  return null;
 }

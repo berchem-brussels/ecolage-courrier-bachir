@@ -11,6 +11,7 @@
  * Résultat : une ligne OK ou ÉCHEC par contrôle et un rapport rapport-agent.txt.
  */
 import { chromium } from 'playwright';
+import { reuseSession } from './session.mjs';
 import crypto from 'crypto';
 import fs from 'fs';
 
@@ -35,8 +36,9 @@ try { browser = await chromium.launch({ channel: 'chrome', headless }); } catch 
 async function identity(email, password) {
   const ctx = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1440, height: 900 }, locale: 'fr-BE' });
   const page = await ctx.newPage();
+  const shared = await reuseSession(ctx, BASE, email);
   await page.goto(`${BASE}/login`);
-  const login = await page.evaluate(async ({ email, password }) => {
+  const login = shared ? 200 : await page.evaluate(async ({ email, password }) => {
     const r = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
     return r.status;
   }, { email, password });

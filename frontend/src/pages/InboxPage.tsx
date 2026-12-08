@@ -77,9 +77,9 @@ export default function InboxPage() {
         <Row gutter={[16, 16]}>
           <Col xs={24} lg={14}>
             <Card size="small" title={<Space wrap={false} size={8}>
-              <Button aria-label={t('inbox.previous')} icon={<LeftOutlined />} disabled={index === 0} onClick={() => setIndex(index - 1)} />
+              <Button data-shortcut="prev" aria-label={t('inbox.previous')} icon={<LeftOutlined />} disabled={index === 0} onClick={() => setIndex(index - 1)} />
               <span>{t('inbox.position')} {index + 1} / {queue.length}</span>
-              <Button aria-label={t('inbox.next')} icon={<RightOutlined />} disabled={index >= queue.length - 1} onClick={() => setIndex(index + 1)} />
+              <Button data-shortcut="next" aria-label={t('inbox.next')} icon={<RightOutlined />} disabled={index >= queue.length - 1} onClick={() => setIndex(index + 1)} />
             </Space>} extra={<Button danger icon={<StopOutlined />} aria-label={t('piece.reject')} title={t('piece.reject')} onClick={() => setRejectOpen(true)}>{narrow ? null : t('piece.reject')}</Button>}>
               <PieceViewer piece={current} />
             </Card>

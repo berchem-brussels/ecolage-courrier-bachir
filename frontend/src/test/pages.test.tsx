@@ -175,10 +175,10 @@ describe('écrans', () => {
     expect(await screen.findByRole('heading', { name: /Register van inkomende post/ })).toBeInTheDocument();
   });
 
-  it('enregistrement : le choix de l’entité et les types de l’entité sont proposés en boutons', async () => {
+  it('enregistrement : les types de l’entité active sont proposés en boutons ; l’entité se choisit dans l’en-tête, plus dans le formulaire (E3)', async () => {
     render(wrap(RegistrationPage, 'fr'));
-    expect(await screen.findByText(/AC · Administration communale/)).toBeInTheDocument();
     expect(await screen.findByText('Demande')).toBeInTheDocument();
+    expect(screen.queryByText(/AC · Administration communale/)).toBeNull();
     expect(screen.getByText('Recommandé')).toBeInTheDocument();
   });
 

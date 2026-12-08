@@ -111,7 +111,7 @@ function canSeeMail(user, m) {
 
 /** Courrier (colonnes utiles aux droits) par identifiant ; undefined s'il n'existe pas. */
 function mailForAccess(mailId) {
-  return getDb().prepare(`SELECT m.id, m.entity_id, ${STATUS_SQL} AS status, m.service_id, m.agent_id, m.handed_at FROM mails m WHERE m.id = ?`).get(mailId);
+  return getDb().prepare(`SELECT m.id, m.entity_id, ${STATUS_SQL} AS status, m.service_id, m.agent_id, m.handed_at, m.handed_to, m.full_request_at FROM mails m WHERE m.id = ?`).get(mailId);
 }
 
 /**
@@ -135,6 +135,7 @@ function mailRights(user, m) {
     cancel: register && open,
     change_level: register && open,
     handover: register && open && level === 'confidentiel' && !m.handed_at,
+    full_request: open && level === 'confidentiel' && !!m.handed_at && m.handed_to === user.id && !m.full_request_at,
     attribute: register && open && !closed && level !== 'confidentiel',
     set_agent: open && !closed && !!m.service_id && (register || manager),
     return_to_secretariat: open && !closed && !!m.service_id && member,

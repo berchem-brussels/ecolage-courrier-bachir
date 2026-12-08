@@ -21,7 +21,7 @@ export default function HelpButton({ compact = false }: { compact?: boolean }) {
   if (!topic) return null;
   return (
     <>
-      <Button size="small" aria-label={t('help.button')} icon={<QuestionCircleOutlined />} onClick={() => setOpen(true)}>{compact ? null : t('help.button')}</Button>
+      <Button size="small" data-tour="help" aria-label={t('help.button')} icon={<QuestionCircleOutlined />} onClick={() => setOpen(true)}>{compact ? null : t('help.button')}</Button>
       <Drawer destroyOnClose open={open} onClose={() => setOpen(false)} width={screens.md === false ? '100%' : 760} title={t('help.title')}
         extra={<Link to={`/help#help-${topic.id}`} onClick={() => setOpen(false)}>{t('help.full')}</Link>}>
         <TopicView topic={topic} anchor={false} localFaq={faq} />

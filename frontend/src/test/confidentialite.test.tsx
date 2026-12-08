@@ -40,7 +40,7 @@ beforeEach(() => {
     calls.push({ method, url, body: typeof init?.body === 'string' ? JSON.parse(init.body) : undefined });
     const reply = (data: unknown, meta: Record<string, unknown> = {}) => ({ ok: true, status: 200, statusText: 'OK', json: async () => ({ data, meta: { envelope: 1, ...meta } }) });
     if (url.startsWith('/api/mails/designable-users')) return reply(people);
-    if (/^\/api\/mails\/\d+\/(confidentiality|handover)$/.test(url)) return reply(answer);
+    if (/^\/api\/mails\/\d+\/(confidentiality|handover|full-request)$/.test(url)) return reply(answer);
     if (/^\/api\/mails\/\d+$/.test(url) && method === 'GET') return reply(answer);
     if (url.startsWith('/api/mail-types')) return { ok: true, status: 200, statusText: 'OK', json: async () => ({ data: [{ id: 1, label_fr: 'Demande', label_nl: 'Aanvraag', is_demo: 0 }], meta: { envelope: 1 }, pagination: { total: 1, limit: 200, offset: 0 } }) };
     if (url.startsWith('/api/contacts')) return { ok: true, status: 200, statusText: 'OK', json: async () => ({ data: [], meta: { envelope: 1 }, pagination: { total: 0, limit: 20, offset: 0 } }) };
@@ -191,6 +191,37 @@ describe('remise du pli fermé', () => {
     render(wrap(<ConfidentialityCard mail={{ ...sealed, rights: { change_level: true, handover: false } } as never} onChanged={() => {}} />));
     await settle();
     expect(screen.queryByRole('button', { name: 'Enregistrer la remise du pli' })).toBeNull();
+  });
+});
+
+describe('demande d’enregistrement complet (E60)', () => {
+  const opened = { ...base, confidentiality: 'confidentiel', designated: true, handed_at: '2026-12-08 10:00:00', handed_to_first_name: 'Agnès', handed_to_last_name: 'Fictive', rights: { full_request: true } };
+  it('le destinataire demande, avec une note facultative ; le bouton disparaît et la demande se lit', async () => {
+    const onChanged = vi.fn();
+    answer = { ...opened, rights: { full_request: false }, full_request_at: '2026-12-08 10:05:00', full_request_by_first_name: 'Agnès', full_request_by_last_name: 'Fictive', full_request_note: 'Subside fictif' };
+    const { rerender } = render(wrap(<ConfidentialityCard mail={opened as never} onChanged={onChanged} />));
+    fireEvent.change(screen.getByLabelText('Note pour le registre'), { target: { value: '  Subside fictif  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Demander l’enregistrement complet' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url === '/api/mails/1/full-request')).toBe(true));
+    expect(calls.find((c) => c.url === '/api/mails/1/full-request')?.body).toEqual({ note: 'Subside fictif' });
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    rerender(wrap(<ConfidentialityCard mail={answer as never} onChanged={onChanged} />));
+    expect(screen.queryByRole('button', { name: 'Demander l’enregistrement complet' })).toBeNull();
+    expect(screen.getByText(/Votre demande a été transmise au registre/)).toBeTruthy();
+  });
+  it('sans note, rien d’autre que la demande ne part', async () => {
+    render(wrap(<ConfidentialityCard mail={opened as never} onChanged={() => {}} />));
+    fireEvent.click(screen.getByRole('button', { name: 'Demander l’enregistrement complet' }));
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/mails/1/full-request')).toBe(true));
+    expect(calls.find((c) => c.url === '/api/mails/1/full-request')?.body).toEqual({});
+  });
+  it('le registre voit la demande, sa note et ce qu’il doit faire ; sans le droit, aucun bouton de demande', async () => {
+    render(wrap(<ConfidentialityCard mail={{ ...opened, designated: false, full_request_at: '2026-12-08 10:05:00', full_request_by_first_name: 'Agnès', full_request_by_last_name: 'Fictive', full_request_note: 'Subside fictif', rights: { change_level: true } } as never} onChanged={() => {}} />));
+    await settle();
+    expect(screen.getByTestId('full-request').textContent).toContain('Enregistrement complet demandé');
+    expect(screen.getByText(/changez le niveau ci-dessous/)).toBeTruthy();
+    expect(screen.getByText('Subside fictif')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Demander l’enregistrement complet' })).toBeNull();
   });
 });
 

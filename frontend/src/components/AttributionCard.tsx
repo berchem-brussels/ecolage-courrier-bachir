@@ -110,7 +110,7 @@ export default function AttributionCard<M extends MailAttribution>({ mail, onCha
       </Descriptions>
 
       {rights?.attribute && (
-        <Form form={form} layout="vertical" onFinish={attribute}>
+        <Form form={form} layout="vertical" onFinish={attribute} data-shortcut="attribute">
           <Form.Item name="service_id" tooltip={hint('attr.service')} label={t('attr.service')} rules={[{ required: true }]}>
             <Select showSearch optionFilterProp="label" aria-label={t('attr.service')} placeholder={t('attr.service.placeholder')} options={serviceOptions} onChange={() => form.setFieldValue('agent_id', undefined)} />
           </Form.Item>

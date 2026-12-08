@@ -189,6 +189,7 @@ module.exports = {
   mailConfidentiality: obj({
     level: T.en('normal', 'restreint', 'confidentiel'), reason: T.reqStr(500), designee_ids: { type: 'array', items: T.int(1), maxItems: 50, uniqueItems: true },
   }, ['level', 'reason']),
+  mailFullRequest: obj({ note: T.str(1000) }),
   designableList: obj({ entity_id: T.int(1) }, ['entity_id']),
   mailUpdate: obj({
     channel: T.en('courrier', 'recommande', 'colis', 'guichet'), tracking_number: T.str(50), sender_contact_id: T.int(1),

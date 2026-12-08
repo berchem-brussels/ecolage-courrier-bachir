@@ -135,7 +135,7 @@ export default function RegistrationForm({ entity, pieceIds, onSaved, saveLabel 
         )}
         <div>
           <Space wrap>
-            <Button type="primary" htmlType="submit" icon={<SaveOutlined />} loading={saving} size="large">{saveLabel || t('common.save')}</Button>
+            <Button type="primary" htmlType="submit" icon={<SaveOutlined />} loading={saving} size="large" data-shortcut="save">{saveLabel || t('common.save')}</Button>
             <Typography.Text type="secondary">{t('mail.number.help')}</Typography.Text>
           </Space>
         </div>

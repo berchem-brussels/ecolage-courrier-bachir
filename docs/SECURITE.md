@@ -1,4 +1,4 @@
-# Grille de sécurité, version 0.6.1 du 08/12/2026
+# Grille de sécurité, version 0.6.2 du 08/12/2026
 
 Résultat de la grille de la section 10.2 du standard. « Automatisé » : test qui tourne à chaque `npm test`. « Non joué » : contrôle qui n'a pas pu tourner dans le bac à sable ; il se joue à la recette sur NIXUS. Décomptes relevés sous Node 22.22.2 dans le bac à sable de Claude ; les images utilisent Node 20.19.5.
 
@@ -411,3 +411,30 @@ Limite des connexions (E96) : 15 par quart d'heure et par adresse, inchangée en
 Dépendances : `npm audit --omit=dev` signalait le 08/12/2026 sept alertes côté serveur (deux hautes : `unzipper`, écriture de fichiers hors dossier à la lecture d'une archive ; `glob`), toutes tirées par `exceljs` 4.4.0, sans correctif, et deux alertes hautes côté interface (`react-router` avant 7.18.5, rendu côté serveur). Non exploitables ici (l'application n'ouvre aucune archive et ne fait pas de rendu côté serveur). Corrigé à la racine : `exceljs` sort de l'image de production (écrivain Excel maison, `xlsx-writer.js`, huit tests ; toutes les cellules sont du texte littéral, jamais une formule) ; `react-router-dom` 7.18.7. Audits à 0.
 
 Scripts de recette : une interruption hors d'un contrôle est comptée en échec (un passage interrompu par la limite de connexion s'était dit « conforme ») ; preuve : un mauvais mot de passe donne un code de sortie 1 et « ÉCHEC interruption avant la fin » dans `recette-confidentialite.mjs`, `recette-e55.mjs` et `recette-v060.mjs`.
+
+## Version 0.6.2
+
+Contrôle d'adresse des réglages de messagerie (E98) : l'expression `/^[^\s@]+@[^\s@]+\.[^\s@]+$/` prenait un temps quadratique sur « !@! » suivi de nombreux « !. » (deux alertes CodeQL hautes à la demande de fusion n° 13). Remplacée par un contrôle sans expression ambiguë, en temps linéaire (`isEmail`, 254 caractères au plus). Test `adresse-email.test.js` : adresses valides et invalides, 50 contrôles d'un texte piégé de 100 000 caractères en moins de 200 ms, et le nouveau contrôle au moins dix fois plus rapide que l'ancien sur le même texte. Preuve d'échec : l'ancienne expression remise en place fait échouer deux tests sur trois. Les deux alertes CodeQL sont à revoir fermées après la fusion.
+
+Demande d'enregistrement complet d'un pli (E60, CR-006) : seul le destinataire nommé d'un pli confidentiel **déjà remis** demande ; une seule demande en cours ; refusée sur un courrier annulé ou qui n'est plus confidentiel ; le registre de l'entité est notifié, personne d'autre ; le journal d'audit note la demande sans le texte de la note ; un assistant (MCP) ne lit jamais la note d'un pli confidentiel. Test `demande-enregistrement.test.js` (9 tests), joué sur sql.js et sur PostgreSQL 16.15.
+
+Interface : la liste de l'entité active ne propose que les entités où la personne a un rôle ; le serveur recontrôle l'entité à chaque appel, comme avant. Les raccourcis clavier ne font que cliquer un bouton visible : sans bouton ou sans droit, rien.
+
+Scripts de recette : `recette-tout.mjs` n'ouvre qu'une session du compte de recette et la passe aux six scripts par la variable `RECETTE_SESSION` de leur processus (jamais dans un fichier), puis se déconnecte. Preuve : avec un mauvais mot de passe et la session partagée, `recette-faq.mjs` passe (5 contrôles) ; sans la session, il échoue à la connexion (code 1).
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| Adresse : ancienne expression régulière | `services/mail-settings.js` | Détecté (2 en échec) |
+| Demande : sans contrôle du destinataire | `services/confidentiality.js` | Détecté |
+| Demande : sans exiger la remise | `services/confidentiality.js` | Détecté |
+| Demande : plusieurs demandes en cours | `services/confidentiality.js` | Détecté |
+| Demande : note lue par l'assistant | `mcp.js` | Détecté |
+| Demande : note écrite au journal d'audit | `services/confidentiality.js` | Détecté |
+| Demande : droit annoncé à d'autres que le destinataire | `services/access.js` | Détecté |
+| Interface : bouton de demande sans le droit | `src/components/ConfidentialityCard.tsx` | Détecté |
+| Entité : choix retenu ignoré | `src/components/EntityChoice.tsx` | Détecté |
+| Entité : liste affichée avec une seule entité | `src/components/HeaderEntity.tsx` | Détecté |
+| Raccourcis : « ? » pris dans un champ | `src/components/Shortcuts.tsx` | Détecté |
+| Raccourcis : bouton désactivé visé | `src/components/Shortcuts.tsx` | Mutant équivalent dans les tests : un bouton désactivé ne réagit pas au clic dans le navigateur ; le contrôle reste une seconde barrière |
+| Visite : ouverte sous un outil d'essai | `src/components/GuidedTour.tsx` | Détecté |
+| Visite : ouverte à chaque fois | `src/components/GuidedTour.tsx` | Détecté |

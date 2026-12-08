@@ -18,6 +18,7 @@ vi.mock('../contexts/AuthContext', async (importOriginal) => ({
 }));
 
 import DashboardPage from '../pages/DashboardPage';
+import HeaderEntity from '../components/HeaderEntity';
 
 const calls: { method: string; url: string }[] = [];
 let dash: Record<string, unknown> = {};
@@ -128,13 +129,32 @@ describe('tableau de bord', () => {
     await waitFor(() => expect(calls.some((c) => c.url === '/api/mails/1')).toBe(true));
   });
 
-  it('deux entités : des boutons choisissent celle du tableau, qui se recharge', async () => {
+  it('deux entités : la liste « Entité active » de l’en-tête choisit celle du tableau, qui se recharge (E3)', async () => {
     state.user = { ...state.user, entity_roles: [{ entity_id: 1, entity_code: 'AC', role: 'secretariat', service_ids: [] }, { entity_id: 2, entity_code: 'CPAS', role: 'agent', service_ids: [4] }] };
-    render(wrap(<DashboardPage />));
+    window.localStorage.clear();
+    render(wrap(<><HeaderEntity /><DashboardPage /></>));
     await screen.findByText('À traiter');
-    fireEvent.click(screen.getByLabelText(/CPAS/));
+    expect(screen.queryByRole('radio', { name: /CPAS/ })).toBeNull();
+    const select = await screen.findByRole('combobox', { name: 'Entité active' });
+    fireEvent.mouseDown(select);
+    fireEvent.click(await screen.findByTitle('CPAS · CPAS'));
     await waitFor(() => expect(calls.some((c) => c.url.startsWith('/api/dashboard') && c.url.includes('entity_id=2'))).toBe(true));
     expect(screen.getByTestId('where').textContent).toContain('entite=CPAS');
+    expect(window.localStorage.getItem('courrier.entite')).toBe('CPAS');
+  });
+
+  it('entité retenue : sans paramètre dans l’adresse, l’écran reprend l’entité choisie la dernière fois', async () => {
+    state.user = { ...state.user, entity_roles: [{ entity_id: 1, entity_code: 'AC', role: 'secretariat', service_ids: [] }, { entity_id: 2, entity_code: 'CPAS', role: 'agent', service_ids: [4] }] };
+    window.localStorage.setItem('courrier.entite', 'CPAS');
+    render(wrap(<DashboardPage />));
+    await waitFor(() => expect(calls.some((c) => c.url.startsWith('/api/dashboard') && c.url.includes('entity_id=2'))).toBe(true));
+    window.localStorage.clear();
+  });
+
+  it('une seule entité : la liste de l’en-tête n’est pas affichée', async () => {
+    render(wrap(<><HeaderEntity /><DashboardPage /></>));
+    await screen.findByText('À traiter');
+    expect(screen.queryByRole('combobox', { name: 'Entité active' })).toBeNull();
   });
 
   it('un refus du serveur s’affiche et ne montre aucun chiffre', async () => {

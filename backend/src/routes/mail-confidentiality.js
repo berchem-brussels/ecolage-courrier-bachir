@@ -23,4 +23,8 @@ router.post('/:id/handover', validateParams(idParam), handle((req, res) => {
   ok(res, conf.handover(req.user, Number(req.params.id)), { resource: 'mails' });
 }));
 
+router.post('/:id/full-request', validateParams(idParam), validate(S.mailFullRequest), handle((req, res) => {
+  ok(res, conf.requestFull(req.user, Number(req.params.id), req.body), { resource: 'mails' });
+}));
+
 module.exports = router;

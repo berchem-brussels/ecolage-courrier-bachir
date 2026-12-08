@@ -5,7 +5,7 @@ const topic: HelpTopic = {
   purpose: { fr: "Cet écran liste les courriers enregistrés dans le registre d'une entité, du plus récent au plus ancien. Vous y retrouvez un courrier, ouvrez sa fiche pour la corriger, lisez ses fichiers ou annulez son enregistrement.", nl: "Dit scherm toont de ingeschreven brieven in het register van een entiteit, van de nieuwste naar de oudste. U vindt er een brief terug, opent zijn fiche om ze te corrigeren, leest zijn bestanden of annuleert zijn inschrijving." },
   layout: [
     { fr: "[[1]] Le bouton {{mail.register}}, en haut à droite, ouvre le formulaire d'enregistrement.", nl: "[[1]] De knop {{mail.register}} rechtsboven opent het inschrijvingsformulier." },
-    { fr: "Si vous avez un rôle dans les deux entités, des boutons au-dessus de la liste choisissent l'entité dont vous voyez le registre.", nl: "Als u een rol in beide entiteiten hebt, kiezen knoppen boven de lijst van welke entiteit u het register ziet." },
+    { fr: "Si vous avez un rôle dans les deux entités, la liste {{layout.entity}} de l'en-tête choisit l'entité dont vous voyez le registre.", nl: "Als u een rol in beide entiteiten hebt, kiest de lijst {{layout.entity}} in de kop van welke entiteit u het register ziet." },
     { fr: "[[2]] La recherche {{common.search}} et les filtres de statut ({{common.all}}, {{mail.status.enregistre}}, {{mail.status.annule}}) et d'année ({{common.year.current}}, {{common.year.previous}}, {{common.year.all}}) limitent la liste.", nl: "[[2]] De zoekfunctie {{common.search}} en de filters op status ({{common.all}}, {{mail.status.enregistre}}, {{mail.status.annule}}) en jaar ({{common.year.current}}, {{common.year.previous}}, {{common.year.all}}) beperken de lijst." },
     { fr: "Le bouton {{filters.title}} ouvre d'autres filtres, et le bouton {{export.menu}} exporte ou imprime la liste affichée avec ses filtres. Un clic sur un titre de colonne trie la liste.", nl: "De knop {{filters.title}} opent andere filters en de knop {{export.menu}} exporteert of drukt de getoonde lijst af met haar filters. Een klik op een kolomtitel sorteert de lijst." },
     { fr: "[[3]] La liste donne le numéro, la date de réception, l'expéditeur, l'objet, le type, l'{{mail.due}} et le statut. Un clic sur une ligne ouvre la fiche du courrier.", nl: "[[3]] De lijst geeft het nummer, de ontvangstdatum, de afzender, het onderwerp, het soort, de {{mail.due}} en de status. Een klik op een rij opent de fiche van de brief." },
@@ -27,11 +27,24 @@ const topic: HelpTopic = {
       ],
     },
     {
+      title: { fr: "Répondre à une demande d'enregistrement complet d'un pli", nl: "Op een aanvraag tot volledige registratie van een omslag antwoorden" },
+      when: { fr: "Quand la cloche annonce {{notif.kind.demande_enregistrement}} : le destinataire a ouvert le pli et demande qu'il soit enregistré comme un courrier ordinaire.", nl: "Wanneer de bel {{notif.kind.demande_enregistrement}} meldt: de bestemmeling heeft de omslag geopend en vraagt hem als een gewone brief te registreren." },
+      steps: [
+        { fr: "Ouvrez la fiche du pli depuis la notification ; le cadre {{conf.title}} affiche {{conf.full_request.pending}}, la date, l'auteur et sa note.", nl: "Open de fiche van de omslag via de melding; het kader {{conf.title}} toont {{conf.full_request.pending}}, de datum, de auteur en zijn nota." },
+        { fr: "Dans {{conf.new_level}}, choisissez {{mail.level.normal}} ou {{mail.level.restreint}}, écrivez le {{conf.reason}} et cliquez sur {{conf.change}}.", nl: "Kies in {{conf.new_level}} {{mail.level.normal}} of {{mail.level.restreint}}, schrijf de {{conf.reason}} en klik op {{conf.change}}." },
+        { fr: "Corrigez ensuite l'objet du courrier et ajoutez le scan, comme pour un courrier ordinaire.", nl: "Verbeter daarna het onderwerp van de brief en voeg de scan toe, zoals voor een gewone brief." },
+      ],
+      result: { fr: "Le courrier n'est plus confidentiel : il s'attribue et se traite comme les autres. Le changement de niveau est gardé à l'historique avec son motif.", nl: "De brief is niet meer vertrouwelijk: hij wordt toegewezen en behandeld zoals de andere. De niveauwijziging wordt met haar reden in de geschiedenis bewaard." },
+      errors: [
+        { problem: { fr: "Je ne veux pas lever la confidentialité.", nl: "Ik wil de vertrouwelijkheid niet opheffen." }, solution: { fr: "Gardez le niveau confidentiel et prévenez le destinataire : la demande reste affichée sur la fiche.", nl: "Behoud het vertrouwelijke niveau en verwittig de bestemmeling: de aanvraag blijft op de fiche zichtbaar." } },
+      ],
+    },
+    {
       title: { fr: "Retrouver un courrier", nl: "Een brief terugvinden" },
       when: { fr: "Quand vous cherchez un courrier déjà enregistré.", nl: "Wanneer u een reeds ingeschreven brief zoekt." },
       steps: [
         { fr: "Ouvrez {{nav.register}} dans le menu.", nl: "Open {{nav.register}} in het menu." },
-        { fr: "Si deux boutons d'entité sont affichés, choisissez l'entité du courrier.", nl: "Als twee entiteitsknoppen staan, kies de entiteit van de brief." },
+        { fr: "Si la liste {{layout.entity}} de l'en-tête est affichée, choisissez l'entité du courrier.", nl: "Als de lijst {{layout.entity}} in de kop staat, kies de entiteit van de brief." },
         { fr: "Tapez dans {{common.search}} le numéro, un mot de l'objet, le nom de l'expéditeur ou sa référence.", nl: "Typ in {{common.search}} het nummer, een woord uit het onderwerp, de naam van de afzender of zijn referentie." },
         { fr: "Affinez avec les filtres de statut et d'année. Par défaut, seule l'année en cours est affichée : choisissez {{common.year.all}} pour chercher plus loin.", nl: "Verfijn met de filters op status en jaar. Standaard wordt enkel het lopende jaar getoond: kies {{common.year.all}} om verder te zoeken." },
       ],
