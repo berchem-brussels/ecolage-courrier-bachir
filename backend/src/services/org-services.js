@@ -9,7 +9,7 @@ const { AppError } = require('../envelope');
 const { logAudit } = require('../audit');
 const { assertAdmin } = require('../rights');
 
-const COLUMNS = 's.id, s.name_fr, s.name_nl, s.nl_to_validate, s.parent_id, p.name_fr AS parent_name_fr, p.name_nl AS parent_name_nl, s.is_active, s.cancel_reason, s.created_at, s.updated_at';
+const COLUMNS = 's.id, s.name_fr, s.name_nl, s.nl_to_validate, s.parent_id, s.contact, p.name_fr AS parent_name_fr, p.name_nl AS parent_name_nl, s.is_active, s.cancel_reason, s.created_at, s.updated_at';
 
 function withEntities(rows) {
   const stmt = getDb().prepare('SELECT entity_id FROM org_service_entities WHERE service_id = ? ORDER BY entity_id');
@@ -67,8 +67,8 @@ function create(user, data, channel = 'api') {
   checkParent(null, data.parent_id);
   const db = getDb();
   const id = db.transaction(() => {
-    const r = db.prepare(`INSERT INTO org_services (name_fr, name_nl, nl_to_validate, parent_id, created_by, updated_by)
-      VALUES (?, ?, ?, ?, ?, ?)`).run(data.name_fr, data.name_nl || null, data.nl_to_validate ? 1 : 0, data.parent_id || null, user.id, user.id);
+    const r = db.prepare(`INSERT INTO org_services (name_fr, name_nl, nl_to_validate, parent_id, contact, created_by, updated_by)
+      VALUES (?, ?, ?, ?, ?, ?, ?)`).run(data.name_fr, data.name_nl || null, data.nl_to_validate ? 1 : 0, data.parent_id || null, data.contact || null, user.id, user.id);
     setEntities(r.lastInsertRowid, data.entity_ids);
     return r.lastInsertRowid;
   })();

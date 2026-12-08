@@ -13,12 +13,20 @@ const DEFAULTS = {
   'auth.client_secret': '',
   'auth.public_url': '',
   'auth.domains': '',
+  'mail.transport': 'aucun',
+  'mail.smtp_host': '',
+  'mail.smtp_port': '587',
+  'mail.smtp_secure': 'starttls',
+  'mail.smtp_user': '',
+  'mail.smtp_password': '',
+  'mail.from_address': '',
+  'mail.from_name': '',
   'tickets.sla_json': '{"P1":[1,8],"P2":[4,24],"P3":[8,72],"P4":[24,240]}',
   'tickets.reopen_days': '14',
   'tickets.business_roles': 'gestionnaire',
   'tickets.it_roles': 'admin',
 };
-const SECRETS = new Set(['auth.client_secret']);
+const SECRETS = new Set(['auth.client_secret', 'mail.smtp_password']);
 
 function getSetting(key) {
   const row = getDb().prepare('SELECT value FROM app_settings WHERE key = ?').get(key);

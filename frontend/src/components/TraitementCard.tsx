@@ -4,6 +4,7 @@
  * L'écran n'affiche que les actions que le serveur permet (champ « rights » de la fiche) ; le serveur recontrôle chaque appel.
  */
 import { useEffect, useState } from 'react';
+import { useAuth } from '../contexts/AuthContext';
 import { Alert, Button, Card, Descriptions, Form, Input, List, Radio, Select, Tag, Typography, message } from 'antd';
 import dayjs from 'dayjs';
 import api, { ApiError, qs } from '../api';
@@ -12,14 +13,14 @@ import { pick, RADIOGROUP } from '../labels';
 import GroupItem from './GroupItem';
 
 export interface TimelineItem {
-  type: 'enregistrement' | 'attribution' | 'prise_en_charge' | 'commentaire' | 'cloture' | 'reouverture' | 'consultation' | 'confidentialite' | 'remise';
+  type: 'enregistrement' | 'attribution' | 'prise_en_charge' | 'commentaire' | 'cloture' | 'reouverture' | 'consultation' | 'confidentialite' | 'remise' | 'echeance' | 'date_reception' | 'suppleance' | 'reponse';
   id: number; at: string; author_first_name: string | null; author_last_name: string | null;
   kind?: 'attribution' | 'reattribution' | 'agent' | 'copies' | 'renvoi';
   service_name_fr?: string | null; service_name_nl?: string | null; from_service_name_fr?: string | null; from_service_name_nl?: string | null;
   agent_first_name?: string | null; agent_last_name?: string | null;
   reason?: string | null; note?: string | null; scope?: 'service' | 'entity'; body?: string;
   close_reason_label_fr?: string | null; close_reason_label_nl?: string | null;
-  from_level?: string; to_level?: string; to_first_name?: string | null; to_last_name?: string | null;
+  from_level?: string; to_level?: string; from_date?: string; to_date?: string; action?: string; absent_first_name?: string; absent_last_name?: string; number?: string; send_mode?: string; to_first_name?: string | null; to_last_name?: string | null;
 }
 export interface MailTreatment {
   id: number; entity_id: number; status: 'enregistre' | 'en_traitement' | 'clos' | 'annule';
@@ -27,7 +28,7 @@ export interface MailTreatment {
   closed_by_first_name?: string | null; closed_by_last_name?: string | null; closed_at?: string | null;
   close_reason_label_fr?: string | null; close_reason_label_nl?: string | null; close_note?: string | null;
   rights?: { take?: boolean; close?: boolean; reopen?: boolean; comment?: boolean };
-  timeline?: TimelineItem[];
+  timeline?: TimelineItem[]; confidentiality?: string;
 }
 interface CloseReason { id: number; label_fr: string; label_nl: string | null }
 
@@ -38,6 +39,9 @@ export default function TraitementCard<M extends MailTreatment>({ mail, onChange
   const [closeForm] = Form.useForm();
   const [reopenForm] = Form.useForm();
   const [commentForm] = Form.useForm();
+  const { user } = useAuth();
+  const commentScope = Form.useWatch('scope', commentForm);
+  const [people, setPeople] = useState<{ id: number; first_name: string; last_name: string }[]>([]);
   const [reasons, setReasons] = useState<CloseReason[]>([]);
   const [busy, setBusy] = useState(false);
   const rights = mail.rights;
@@ -63,10 +67,17 @@ export default function TraitementCard<M extends MailTreatment>({ mail, onChange
   const close = (v: { close_reason_id: number; note?: string }) => run(
     () => api.post<M>(`/mails/${mail.id}/close`, { close_reason_id: v.close_reason_id, ...(v.note && v.note.trim() ? { note: v.note.trim() } : {}) }), t('treat.close.done'));
   const reopen = (v: { reason: string }) => run(() => api.post<M>(`/mails/${mail.id}/reopen`, { reason: v.reason.trim() }), t('treat.reopen.done'));
-  const comment = async (v: { scope: 'service' | 'entity'; body: string }) => {
+  // Personnes que le commentaire peut mentionner : celles qui le liront ; elles changent avec la portée choisie.
+  useEffect(() => {
+    if (!rights?.comment || !commentScope) { setPeople([]); return; }
+    commentForm.setFieldValue('mention_ids', []);
+    api.get<{ id: number; first_name: string; last_name: string }[]>(`/mails/${mail.id}/people${qs({ scope: commentScope })}`).then((r) => setPeople(Array.isArray(r) ? r : [])).catch(() => setPeople([]));
+  }, [mail.id, commentScope, rights?.comment, commentForm]);
+
+  const comment = async (v: { scope: 'service' | 'entity'; body: string; mention_ids?: number[] }) => {
     setBusy(true);
     try {
-      await api.post(`/mails/${mail.id}/comments`, { scope: v.scope, body: v.body.trim() });
+      await api.post(`/mails/${mail.id}/comments`, { scope: v.scope, body: v.body.trim(), ...(v.mention_ids && v.mention_ids.length > 0 ? { mention_ids: v.mention_ids } : {}) });
       // La fiche se relit pour montrer le commentaire dans la liste et dans l'historique.
       onChanged(await api.get<M>(`/mails/${mail.id}`));
       commentForm.resetFields();
@@ -76,6 +87,8 @@ export default function TraitementCard<M extends MailTreatment>({ mail, onChange
 
   const when = (d: string) => dayjs.utc(d).local().format('L LT');
   const svc = (x: { service_name_fr?: string | null; service_name_nl?: string | null }) => pick({ x_fr: x.service_name_fr, x_nl: x.service_name_nl }, 'x', lang);
+  // Un pli confidentiel ne se traite pas (E83) : la carte n'est alors que son historique.
+  const sealed = mail.confidentiality === 'confidentiel';
   const timeline = mail.timeline || [];
   const comments = timeline.filter((e) => e.type === 'commentaire').slice().reverse();
 
@@ -91,13 +104,16 @@ export default function TraitementCard<M extends MailTreatment>({ mail, onChange
     }
     if (e.type === 'confidentialite') return `${t(`mail.level.${e.from_level}`)} → ${t(`mail.level.${e.to_level}`)}`;
     if (e.type === 'remise') return fullName(e.to_first_name, e.to_last_name);
+    if (e.type === 'reponse') return `${e.number} · ${t(`out.mode.${e.send_mode}`)}`;
+    if (e.type === 'suppleance') return `${t('subst.event.for')} ${fullName(e.absent_first_name, e.absent_last_name)} : ${t(`subst.action.${e.action}`)}`;
+    if (e.type === 'echeance' || e.type === 'date_reception') return `${dayjs(e.from_date).format('L')} → ${dayjs(e.to_date).format('L')}`;
     if (e.type === 'cloture') return pick({ x_fr: e.close_reason_label_fr, x_nl: e.close_reason_label_nl || e.close_reason_label_fr }, 'x', lang);
     return '';
   };
 
   return (
-    <Card size="small" title={t('treat.title')} style={{ marginBottom: 16 }}>
-      {mail.status !== 'annule' && (
+    <Card size="small" title={sealed ? t('treat.history') : t('treat.title')} style={{ marginBottom: 16 }}>
+      {!sealed && mail.status !== 'annule' && (
         <Descriptions column={1} size="small" style={{ marginBottom: 12 }}>
           <Descriptions.Item label={t('treat.taken_by')}>
             {mail.taken_at
@@ -142,14 +158,14 @@ export default function TraitementCard<M extends MailTreatment>({ mail, onChange
         </Form>
       )}
 
-      <Typography.Text strong>{t('treat.comments')}</Typography.Text>
-      <List size="small" locale={{ emptyText: t('treat.comment.none') }} dataSource={comments} renderItem={(c) => (
+      {!sealed && <Typography.Text strong>{t('treat.comments')}</Typography.Text>}
+      {!sealed && <List size="small" locale={{ emptyText: t('treat.comment.none') }} dataSource={comments} renderItem={(c) => (
         <List.Item key={c.id} style={{ display: 'block' }}>
           <Typography.Text type="secondary">{when(c.at)} · {fullName(c.author_first_name, c.author_last_name)} · <Tag>{t(`treat.scope.${c.scope}`)}</Tag></Typography.Text>
           <div style={{ whiteSpace: 'pre-wrap' }}>{c.body}</div>
         </List.Item>
-      )} />
-      {rights?.comment && (
+      )} />}
+      {!sealed && rights?.comment && (
         <Form form={commentForm} layout="vertical" onFinish={comment} style={{ marginTop: 8 }}>
           <Typography.Paragraph type="secondary" style={{ marginBottom: 8 }}>{t('treat.comment.help')}</Typography.Paragraph>
           <GroupItem name="scope" tooltip={hint('treat.comment_scope')} label={t('treat.comment.scope')} rules={[{ required: true }]}>
@@ -157,12 +173,16 @@ export default function TraitementCard<M extends MailTreatment>({ mail, onChange
               options={(['service', 'entity'] as const).map((s) => ({ value: s, label: t(`treat.scope.${s}`) }))} />
           </GroupItem>
           <Form.Item name="body" tooltip={hint('treat.comment_body')} label={t('treat.comment.body')} rules={[{ required: true, whitespace: true }, { max: 2000 }]}><Input.TextArea autoComplete="off" rows={3} /></Form.Item>
+          <Form.Item name="mention_ids" tooltip={hint('treat.mentions')} label={t('treat.mentions')}>
+            <Select mode="multiple" allowClear showSearch optionFilterProp="label" disabled={!commentScope} placeholder={commentScope ? t('treat.mentions.placeholder') : t('treat.mentions.scope_first')}
+              options={people.filter((p) => p.id !== user?.id).map((p) => ({ value: p.id, label: `${p.first_name} ${p.last_name}` }))} />
+          </Form.Item>
           <Button type="primary" htmlType="submit" loading={busy}>{t('treat.comment.add')}</Button>
         </Form>
       )}
 
-      <div style={{ marginTop: 16 }}>
-        <Typography.Text strong>{t('treat.history')}</Typography.Text>
+      <div style={{ marginTop: sealed ? 0 : 16 }}>
+        {!sealed && <Typography.Text strong>{t('treat.history')}</Typography.Text>}
         <List size="small" locale={{ emptyText: t('treat.history.none') }} dataSource={timeline} renderItem={(e) => (
           <List.Item key={`${e.type}-${e.id}`} style={{ display: 'block' }}>
             <Typography.Text type="secondary">{when(e.at)} · {t('attr.event.by')} {fullName(e.author_first_name, e.author_last_name)}</Typography.Text>

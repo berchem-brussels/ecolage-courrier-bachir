@@ -82,7 +82,17 @@ function createWrapper(raw) {
   };
 }
 
+/** Moteur PostgreSQL 16 (production, standard 5) quand DB_ENGINE=postgres ; sinon sql.js (maquette et essais). */
+const USE_PG = () => process.env.DB_ENGINE === 'postgres';
+
 async function initDb() {
+  if (USE_PG()) {
+    const { createPgWrapper } = require('./pg-handle');
+    wrapped = createPgWrapper({ connectionString: process.env.DATABASE_URL, schema: process.env.PG_SCHEMA || null, dropSchemaOnClose: process.env.PG_DROP_SCHEMA_ON_CLOSE === '1' });
+    if (process.env.NODE_ENV !== 'test') console.log('[DB] Moteur : PostgreSQL');
+    migrate();
+    return wrapped;
+  }
   const SQL = await initSqlJs();
   const dir = path.dirname(DB_PATH);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
@@ -91,6 +101,13 @@ async function initDb() {
   wrapped = createWrapper(rawDb);
   migrate();
   return wrapped;
+}
+
+/** Ferme la base (moteur PostgreSQL : ferme la connexion ; maquette : enregistre le fichier). */
+function closeDb() {
+  if (wrapped && wrapped.close) wrapped.close();
+  else saveNow();
+  wrapped = null;
 }
 
 function getDb() {
@@ -554,6 +571,220 @@ const MIGRATIONS = [
     );
     CREATE INDEX idx_confidentiality_changes_mail ON mail_confidentiality_changes(mail_id)
   `],
+  // Version 0.6.0, partie délais (CDC CE-072 à CE-078, CE-090 à CE-095, CE-140, CP-004). Types : délai de réponse en jours calendrier ou
+  // ouvrables avec sa référence légale, accusé de réception oui ou non. Courrier : échéance calculée à l'enregistrement (`due_date`, valeur de
+  // l'époque : un changement ultérieur du délai du type ne touche pas les courriers déjà enregistrés) et sa valeur d'origine (`due_original`).
+  // `holidays` : jours fériés et de fermeture par entité (calendrier légal belge proposé, modifiable) ; `holiday_years` : années déjà proposées.
+  // `entity_deadline_settings` : rappel, escalades et report des échéances tombant un jour non ouvrable, par entité. `reminder_log` : un
+  // rappel ou une escalade ne part qu'une fois par courrier et par nature. `mail_tasks` : tâches liées à un courrier. `message_templates` :
+  // modèles de message par entité et par langue. Les natures de notification s'allongent : la table est reconstruite (aucune clé étrangère
+  // ne la référence).
+  ['012_delais', `
+    ALTER TABLE mail_types ADD COLUMN deadline_days INTEGER CHECK (deadline_days IS NULL OR deadline_days BETWEEN 1 AND 3650);
+    ALTER TABLE mail_types ADD COLUMN deadline_kind TEXT NOT NULL DEFAULT 'calendrier' CHECK (deadline_kind IN ('calendrier', 'ouvrable'));
+    ALTER TABLE mail_types ADD COLUMN legal_ref TEXT CHECK (legal_ref IS NULL OR length(legal_ref) <= 300);
+    ALTER TABLE mail_types ADD COLUMN ack_required INTEGER NOT NULL DEFAULT 0 CHECK (ack_required IN (0, 1));
+    ALTER TABLE mails ADD COLUMN due_date TEXT;
+    ALTER TABLE mails ADD COLUMN due_original TEXT;
+    ALTER TABLE mails ADD COLUMN ack_status TEXT CHECK (ack_status IS NULL OR ack_status IN ('a_envoyer', 'envoye', 'pdf', 'sans_adresse'));
+    ALTER TABLE mails ADD COLUMN ack_at TEXT;
+    CREATE INDEX idx_mails_due ON mails(due_date);
+    CREATE TABLE holidays (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entity_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE RESTRICT,
+      day TEXT NOT NULL CHECK (day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+      label_fr TEXT NOT NULL CHECK (length(label_fr) BETWEEN 1 AND 200),
+      label_nl TEXT CHECK (label_nl IS NULL OR length(label_nl) <= 200),
+      kind TEXT NOT NULL DEFAULT 'ferie' CHECK (kind IN ('ferie', 'fermeture')),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (entity_id, day)
+    );
+    CREATE TABLE holiday_years (
+      entity_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE RESTRICT,
+      year INTEGER NOT NULL,
+      PRIMARY KEY (entity_id, year)
+    );
+    CREATE TABLE entity_deadline_settings (
+      entity_id INTEGER PRIMARY KEY REFERENCES entities(id) ON DELETE RESTRICT,
+      reminder_days INTEGER NOT NULL DEFAULT 3 CHECK (reminder_days BETWEEN 0 AND 60),
+      escalation_days INTEGER NOT NULL DEFAULT 2 CHECK (escalation_days BETWEEN 0 AND 60),
+      escalation2_days INTEGER NOT NULL DEFAULT 0 CHECK (escalation2_days BETWEEN 0 AND 120),
+      rollover INTEGER NOT NULL DEFAULT 1 CHECK (rollover IN (0, 1)),
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE mail_due_changes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      mail_id INTEGER NOT NULL REFERENCES mails(id) ON DELETE RESTRICT,
+      from_date TEXT NOT NULL,
+      to_date TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_due_changes_mail ON mail_due_changes(mail_id);
+    CREATE TABLE reminder_log (
+      mail_id INTEGER NOT NULL REFERENCES mails(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL CHECK (kind IN ('rappel', 'echeance', 'escalade', 'escalade_secretariat')),
+      day TEXT NOT NULL,
+      PRIMARY KEY (mail_id, kind)
+    );
+    CREATE TABLE mail_tasks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      mail_id INTEGER NOT NULL REFERENCES mails(id) ON DELETE RESTRICT,
+      assignee_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      instruction TEXT NOT NULL CHECK (length(instruction) BETWEEN 1 AND 1000),
+      due_date TEXT,
+      status TEXT NOT NULL DEFAULT 'ouverte' CHECK (status IN ('ouverte', 'faite', 'annulee')),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      done_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      done_at TEXT
+    );
+    CREATE INDEX idx_mail_tasks_assignee ON mail_tasks(assignee_id, status);
+    CREATE INDEX idx_mail_tasks_mail ON mail_tasks(mail_id);
+    CREATE TABLE message_templates (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entity_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE RESTRICT,
+      code TEXT NOT NULL CHECK (code IN ('accuse', 'transfert', 'transmission', 'pieces')),
+      lang TEXT NOT NULL CHECK (lang IN ('fr', 'nl')),
+      subject TEXT NOT NULL CHECK (length(subject) BETWEEN 1 AND 300),
+      body TEXT NOT NULL CHECK (length(body) BETWEEN 1 AND 5000),
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (entity_id, code, lang)
+    );
+    CREATE TABLE notifications_v12 (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      mail_id INTEGER NOT NULL REFERENCES mails(id) ON DELETE RESTRICT,
+      kind TEXT NOT NULL CHECK (kind IN ('attribue', 'service', 'copie', 'renvoye', 'commente', 'clos', 'rouvert', 'rappel', 'echeance', 'escalade', 'escalade_secretariat', 'tache', 'tache_faite', 'mention')),
+      author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      read_at TEXT
+    );
+    INSERT INTO notifications_v12 (id, user_id, mail_id, kind, author_id, created_at, read_at) SELECT id, user_id, mail_id, kind, author_id, created_at, read_at FROM notifications;
+    DROP TABLE notifications;
+    ALTER TABLE notifications_v12 RENAME TO notifications;
+    CREATE INDEX idx_notifications_user ON notifications(user_id, read_at)
+  `],
+  // Version 0.6.0, accusés de réception (CDC CE-090, CE-091) : le contact d'un service ou d'une entité (téléphone, adresse de messagerie,
+  // horaires) que l'accusé de réception donne à l'expéditeur. Les modèles de message existent déjà (migration 012).
+  ['013_contact_accuse', `
+    ALTER TABLE org_services ADD COLUMN contact TEXT CHECK (contact IS NULL OR length(contact) <= 300);
+    ALTER TABLE entities ADD COLUMN contact TEXT CHECK (contact IS NULL OR length(contact) <= 300)
+  `],
+  // Version 0.6.0, correction de la date de réception (CDC CE-044) et suppléances (CE-003). `mail_date_changes` : chaque correction de
+  // la date de réception, avec son motif (la date d'enregistrement posée par le serveur ne se modifie jamais). `substitutions` : une
+  // personne absente, son suppléant, la période ; annulée plutôt qu'effacée. `mail_acting` : chaque action faite en suppléance, pour que
+  // l'historique du courrier le dise.
+  ['014_dates_suppleances', `
+    CREATE TABLE mail_date_changes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      mail_id INTEGER NOT NULL REFERENCES mails(id) ON DELETE RESTRICT,
+      from_date TEXT NOT NULL,
+      to_date TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_date_changes_mail ON mail_date_changes(mail_id);
+    CREATE TABLE substitutions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entity_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE RESTRICT,
+      absent_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      substitute_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      starts_on TEXT NOT NULL CHECK (starts_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+      ends_on TEXT NOT NULL CHECK (ends_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      cancelled_at TEXT,
+      cancelled_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      CHECK (starts_on <= ends_on),
+      CHECK (absent_id <> substitute_id)
+    );
+    CREATE INDEX idx_substitutions_substitute ON substitutions(substitute_id, starts_on, ends_on);
+    CREATE INDEX idx_substitutions_absent ON substitutions(absent_id);
+    CREATE TABLE mail_acting (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      mail_id INTEGER NOT NULL REFERENCES mails(id) ON DELETE RESTRICT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      absent_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      action TEXT NOT NULL CHECK (action IN ('prise_en_charge', 'commentaire', 'cloture', 'tache', 'prolongation')),
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_mail_acting_mail ON mail_acting(mail_id)
+  `],
+  // Version 0.6.0, courrier sortant (CDC CE-013, CE-014, CE-100 à CE-106). `outgoing_mails` : brouillon sans numéro, circuit simple de
+  // validation par le responsable du service (réglable par entité, vide par défaut), numéro de départ attribué à la validation seulement
+  // (registre sans trou), envoi daté avec son mode. `outgoing_events` : historique. `letter_templates` : en-tête, pied, formule finale et
+  // signature de la lettre par entité et par langue. `outgoing_settings` : la validation est-elle exigée ? `mails.answered_*` : le courrier
+  // d'entrée est « répondu » quand une réponse liée part.
+  ['015_sortant', `
+    CREATE TABLE outgoing_mails (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entity_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE RESTRICT,
+      service_id INTEGER REFERENCES org_services(id) ON DELETE RESTRICT,
+      register_id INTEGER REFERENCES registers(id) ON DELETE RESTRICT,
+      year INTEGER,
+      seq INTEGER,
+      number TEXT UNIQUE,
+      status TEXT NOT NULL DEFAULT 'brouillon' CHECK (status IN ('brouillon', 'en_validation', 'valide', 'envoye', 'abandonne')),
+      in_reply_to INTEGER REFERENCES mails(id) ON DELETE RESTRICT,
+      recipient_contact_id INTEGER NOT NULL REFERENCES contacts(id) ON DELETE RESTRICT,
+      lang TEXT NOT NULL DEFAULT 'fr' CHECK (lang IN ('fr', 'nl')),
+      subject TEXT NOT NULL CHECK (length(subject) BETWEEN 1 AND 500),
+      your_reference TEXT CHECK (your_reference IS NULL OR length(your_reference) <= 200),
+      body TEXT NOT NULL DEFAULT '' CHECK (length(body) <= 20000),
+      signer TEXT CHECK (signer IS NULL OR length(signer) <= 200),
+      author_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      submitted_at TEXT,
+      validated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      validated_at TEXT,
+      sent_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      sent_at TEXT,
+      send_mode TEXT CHECK (send_mode IS NULL OR send_mode IN ('courriel', 'poste', 'recommande', 'main', 'ebox')),
+      tracking_number TEXT CHECK (tracking_number IS NULL OR length(tracking_number) <= 100),
+      return_reason TEXT,
+      abandon_reason TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (register_id, year, seq)
+    );
+    CREATE INDEX idx_outgoing_entity ON outgoing_mails(entity_id, status);
+    CREATE INDEX idx_outgoing_author ON outgoing_mails(author_id);
+    CREATE INDEX idx_outgoing_reply ON outgoing_mails(in_reply_to);
+    CREATE TABLE outgoing_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      outgoing_id INTEGER NOT NULL REFERENCES outgoing_mails(id) ON DELETE RESTRICT,
+      kind TEXT NOT NULL CHECK (kind IN ('creation', 'soumission', 'renvoi', 'validation', 'envoi', 'abandon')),
+      author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      note TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_outgoing_events ON outgoing_events(outgoing_id);
+    CREATE TABLE letter_templates (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entity_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE RESTRICT,
+      lang TEXT NOT NULL CHECK (lang IN ('fr', 'nl')),
+      header TEXT NOT NULL DEFAULT '' CHECK (length(header) <= 500),
+      footer TEXT NOT NULL DEFAULT '' CHECK (length(footer) <= 500),
+      closing TEXT NOT NULL DEFAULT '' CHECK (length(closing) <= 300),
+      signature TEXT NOT NULL DEFAULT '' CHECK (length(signature) <= 500),
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (entity_id, lang)
+    );
+    CREATE TABLE outgoing_settings (
+      entity_id INTEGER PRIMARY KEY REFERENCES entities(id) ON DELETE RESTRICT,
+      validation_required INTEGER NOT NULL DEFAULT 0 CHECK (validation_required IN (0, 1)),
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    ALTER TABLE mails ADD COLUMN answered_at TEXT;
+    ALTER TABLE mails ADD COLUMN answered_by INTEGER REFERENCES outgoing_mails(id) ON DELETE SET NULL
+  `],
 ];
 
 function migrate() {
@@ -563,12 +794,13 @@ function migrate() {
   for (const [name, sql] of MIGRATIONS) {
     if (isApplied(name)) continue;
     db.transaction(() => {
-      for (const stmt of sql.split(';').map((s) => s.trim()).filter(Boolean)) rawDb.run(stmt);
+      for (const stmt of sql.split(';').map((s) => s.trim()).filter(Boolean)) db.exec(stmt);
       db.prepare('INSERT INTO schema_migrations (name) VALUES (?)').run(name);
     })();
     console.log(`[DB] Migration ${name} appliquée`);
   }
   seedReference(db);
+  if (db.refreshIds) db.refreshIds();
   saveNow();
 }
 
@@ -620,4 +852,4 @@ function safeBuildUpdate(body, excludeKeys = ['id']) {
   return { sets, params };
 }
 
-module.exports = { initDb, getDb, saveNow, safeBuildUpdate, seedCloseReasons, MIGRATIONS };
+module.exports = { initDb, getDb, closeDb, saveNow, safeBuildUpdate, seedCloseReasons, MIGRATIONS };

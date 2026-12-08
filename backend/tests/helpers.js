@@ -9,9 +9,15 @@ const fs = require('fs');
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gabarit-test-'));
 process.env.DB_PATH = path.join(dir, 'test.db');
 process.env.NODE_ENV = 'test';
+// Moteur d'essai : DB_ENGINE=postgres joue la même suite contre un vrai PostgreSQL 16 (un schéma neuf par processus d'essai, supprimé à la fin).
+if (process.env.DB_ENGINE === 'postgres') {
+  process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgres://courrier:test@127.0.0.1:54329/courrier_test';
+  process.env.PG_SCHEMA = `t_${require('crypto').randomBytes(6).toString('hex')}`;
+  process.env.PG_DROP_SCHEMA_ON_CLOSE = '1';
+}
 process.env.APP_TEST_MODE = '1';
 
-const { initDb } = require('../src/database');
+const { initDb, closeDb } = require('../src/database');
 const { buildApp } = require('../src/app');
 
 async function startServer() {
@@ -24,7 +30,7 @@ async function startServer() {
   const app = buildApp();
   const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
-  return { app, server, base, stop: () => new Promise((r) => server.close(r)) };
+  return { app, server, base, stop: () => new Promise((r) => server.close(() => { if (process.env.DB_ENGINE === 'postgres') closeDb(); r(); })) };
 }
 
 function client(base) {
@@ -39,11 +45,12 @@ function client(base) {
     const res = await fetch(base + url, { method, headers: h, body: body === undefined ? undefined : JSON.stringify(body) });
     const set = res.headers.get('set-cookie');
     if (set) cookie = set.split(';')[0].endsWith('=') ? null : set.split(';')[0];
-    const text = await res.text();
+    const buffer = Buffer.from(await res.arrayBuffer());
+    const text = buffer.toString('utf8');
     let json = null;
     try { json = JSON.parse(text); } catch (e) { json = text; }
     if (json && json.data && json.data.csrf_token) csrfToken = json.data.csrf_token;
-    return { status: res.status, body: json, headers: res.headers };
+    return { status: res.status, body: json, headers: res.headers, raw: text, buffer };
   };
   return {
     get: (u, o) => call('GET', u, undefined, o),

@@ -66,8 +66,8 @@ export function ContactFormModal({ open, contact, onClose, onSaved }: {
 }
 
 /** Sélecteur d'expéditeur : recherche à partir de deux lettres ; « Nouveau contact » crée et choisit sans quitter le formulaire. */
-export function ContactPicker({ value, onChange, onPicked, id, initial }: {
-  value?: number; onChange?: (v: number | undefined) => void; onPicked?: (c: Contact) => void; id?: string; initial?: Contact | null;
+export function ContactPicker({ value, onChange, onPicked, id, initial, label }: {
+  value?: number; onChange?: (v: number | undefined) => void; onPicked?: (c: Contact) => void; id?: string; initial?: Contact | null; label?: string;
 }) {
   const { t, hint } = useI18n();
   const [options, setOptions] = useState<Contact[]>(initial ? [initial] : []);
@@ -90,7 +90,7 @@ export function ContactPicker({ value, onChange, onPicked, id, initial }: {
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, width: '100%' }}>
       <Select id={id} showSearch allowClear filterOption={false} value={value} loading={loading} placeholder={t('contact.pick')}
-        aria-label={t('mail.sender')} style={{ flex: '1 1 220px', minWidth: 0 }} onSearch={search} notFoundContent={null}
+        aria-label={label || t('mail.sender')} style={{ flex: '1 1 220px', minWidth: 0 }} onSearch={search} notFoundContent={null}
         onChange={(v) => { onChange?.(v); const c = options.find((o) => o.id === v); if (c) onPicked?.(c); }}
         options={options.map((c) => ({ value: c.id, label: <span>{contactLabel(c)}{c.city ? `, ${c.city}` : ''} {c.is_demo ? <Tag>{t('common.fictive')}</Tag> : null}</span> }))} />
       <Button icon={<PlusOutlined />} onClick={() => setCreating(true)}>{t('contact.new')}</Button>

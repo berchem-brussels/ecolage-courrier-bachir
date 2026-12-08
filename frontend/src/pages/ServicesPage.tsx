@@ -36,7 +36,7 @@ export default function ServicesPage() {
   }, [editing, form]);
 
   const save = async (v: { name_fr: string; name_nl?: string; nl_to_validate: boolean; parent_id?: number | null; entity_ids: number[] }) => {
-    const body = { ...v, name_nl: v.name_nl?.trim() || null, parent_id: v.parent_id || null };
+    const body = { ...v, name_nl: v.name_nl?.trim() || null, parent_id: v.parent_id || null, contact: (v as { contact?: string }).contact?.trim() || null };
     try {
       if (editing) await api.put(`/services/${editing.id}`, body); else await api.post('/services', body);
       setEditing(undefined); message.success(t('common.saved')); load();
@@ -82,6 +82,7 @@ export default function ServicesPage() {
           <Form.Item name="name_fr" tooltip={hint('service.name_fr')} label={t('common.name_fr')} rules={[{ required: true, max: 200 }]}><Input autoComplete="off" /></Form.Item>
           <Form.Item name="name_nl" tooltip={hint('service.name_nl')} label={t('common.name_nl')} rules={[{ max: 200 }]}><Input autoComplete="off" /></Form.Item>
           <Form.Item name="nl_to_validate" tooltip={hint('common.nl_to_validate')} valuePropName="checked"><Checkbox>{t('common.nl_to_validate')}</Checkbox></Form.Item>
+          <Form.Item name="contact" tooltip={hint('service.contact')} label={t('service.contact')} rules={[{ max: 300 }]}><Input autoComplete="off" /></Form.Item>
           <GroupItem name="entity_ids" tooltip={hint('service.entities')} label={t('service.entities')} extra={t('service.entities.help')} rules={[{ required: true, type: 'array', min: 1 }]}>
             <Checkbox.Group options={entities.map((e) => ({ value: e.id, label: `${e.code} · ${pick(e, 'name', lang)}` }))} />
           </GroupItem>

@@ -84,7 +84,8 @@ function authMiddleware(req, res, next) {
     return fail(res, req, 403, 'CSRF');
   }
   const roles = getDb().prepare('SELECT entity_id, role FROM user_roles WHERE user_id = ?').all(row.id);
-  req.user = { id: row.id, email: row.email, role: row.user_role, lang: row.preferred_lang, sid, roles };
+  const { acting, borrowed } = require('./services/substitutions').activeFor(row.id);
+  req.user = { id: row.id, email: row.email, role: row.user_role, lang: row.preferred_lang, sid, roles: [...roles, ...borrowed.filter((b) => !roles.some((r) => r.entity_id === b.entity_id && r.role === b.role))], acting };
   next();
 }
 

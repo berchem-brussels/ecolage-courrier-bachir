@@ -15,7 +15,7 @@ const topic: HelpTopic = {
       when: { fr: "Quand le nom officiel change ou comporte une faute.", nl: "Wanneer de officiële naam verandert of een fout bevat." },
       steps: [
         { fr: "Dans {{entity.list}}, cliquez sur la ligne de l'entité : la fenêtre {{entity.edit}} s'ouvre.", nl: "Klik in {{entity.list}} op de rij van de entiteit: het venster {{entity.edit}} opent." },
-        { fr: "Corrigez {{common.name_fr}} et {{common.name_nl}} : les deux sont obligatoires.", nl: "Corrigeer {{common.name_fr}} en {{common.name_nl}}: beide zijn verplicht." },
+        { fr: "Corrigez {{common.name_fr}} et {{common.name_nl}} : les deux sont obligatoires. Le {{entity.contact}} sert de repli dans l'accusé de réception quand le courrier n'a pas encore de service.", nl: "Corrigeer {{common.name_fr}} en {{common.name_nl}}: beide zijn verplicht. Het {{entity.contact}} dient als terugval in de ontvangstbevestiging wanneer de brief nog geen dienst heeft." },
         { fr: "Cliquez sur {{common.save}}.", nl: "Klik op {{common.save}}." },
       ],
       result: { fr: "Le nom s'affiche partout dans la langue de chaque personne. Le code de l'entité ne change pas.", nl: "De naam verschijnt overal in de taal van elke persoon. De code van de entiteit verandert niet." },

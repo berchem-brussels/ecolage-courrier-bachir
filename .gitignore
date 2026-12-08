@@ -39,3 +39,9 @@ Thumbs.db
 frontend/public/help/report-*.txt
 frontend/test-results/
 frontend/playwright-report/
+
+# Résultats locaux des scripts de recette (captures et rapports) : jamais dans le dépôt ni dans l'archive
+frontend/captures/
+frontend/*.png
+frontend/rapport*.txt
+rapport*.txt

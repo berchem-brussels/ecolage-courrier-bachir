@@ -8,7 +8,7 @@ const { AppError } = require('../envelope');
 const { logAudit } = require('../audit');
 const { assertTypeManager } = require('../rights');
 
-const COLUMNS = 't.id, t.entity_id, e.code AS entity_code, t.label_fr, t.label_nl, t.nl_to_validate, t.is_demo, t.is_active, t.cancel_reason, t.created_at, t.updated_at';
+const COLUMNS = 't.id, t.entity_id, e.code AS entity_code, t.label_fr, t.label_nl, t.nl_to_validate, t.deadline_days, t.deadline_kind, t.legal_ref, t.ack_required, t.is_demo, t.is_active, t.cancel_reason, t.created_at, t.updated_at';
 
 function load(id) {
   const t = getDb().prepare(`SELECT ${COLUMNS} FROM mail_types t JOIN entities e ON e.id = t.entity_id WHERE t.id = ?`).get(id);
@@ -35,8 +35,9 @@ const get = (user, id) => load(id);
 function create(user, data, channel = 'api') {
   assertTypeManager(user, data.entity_id);
   if (!getDb().prepare('SELECT 1 FROM entities WHERE id = ?').get(data.entity_id)) throw new AppError(409, 'REFERENCE_INVALID');
-  const r = getDb().prepare(`INSERT INTO mail_types (entity_id, label_fr, label_nl, nl_to_validate, created_by, updated_by)
-    VALUES (?, ?, ?, ?, ?, ?)`).run(data.entity_id, data.label_fr, data.label_nl || null, data.nl_to_validate ? 1 : 0, user.id, user.id);
+  const r = getDb().prepare(`INSERT INTO mail_types (entity_id, label_fr, label_nl, nl_to_validate, deadline_days, deadline_kind, legal_ref, ack_required, created_by, updated_by)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(data.entity_id, data.label_fr, data.label_nl || null, data.nl_to_validate ? 1 : 0, data.deadline_days || null,
+    data.deadline_kind || 'calendrier', data.legal_ref || null, data.ack_required ? 1 : 0, user.id, user.id);
   logAudit(user.id, 'mail_type.create', 'mail_type', r.lastInsertRowid, data, channel);
   return load(r.lastInsertRowid);
 }
@@ -46,6 +47,7 @@ function update(user, id, data, channel = 'api') {
   assertTypeManager(user, t.entity_id);
   const cols = { ...data };
   if (cols.nl_to_validate !== undefined) cols.nl_to_validate = cols.nl_to_validate ? 1 : 0;
+  if (cols.ack_required !== undefined) cols.ack_required = cols.ack_required ? 1 : 0;
   const { sets, params } = safeBuildUpdate(cols, ['id', 'entity_id', 'is_demo', 'cancel_reason']);
   if (sets.length) {
     getDb().prepare(`UPDATE mail_types SET ${sets.join(', ')}, updated_by = ?, updated_at = datetime('now') WHERE id = ?`).run(...params, user.id, id);

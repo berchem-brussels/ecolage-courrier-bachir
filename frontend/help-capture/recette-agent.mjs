@@ -124,7 +124,9 @@ try {
     await A.page.locator('.ant-table-row', { hasText: mailNumber }).click();
     await A.page.waitForSelector('.ant-drawer:visible'); await pause(1500);
     const d = await A.page.locator('.ant-drawer').innerText();
-    ok('3. Fiche en lecture seule : message, objet lisible, aucun bouton de correction ni d’annulation (seul le commentaire du service reste permis)', /Vous pouvez lire ce courrier/.test(d) && d.includes(`recette automatique ${TAG}`) && (await A.page.locator('.ant-drawer button:has-text("Annuler cet enregistrement")').count()) === 0 && (await A.page.locator('.ant-drawer button[type=submit]:not(:has-text("Ajouter le commentaire"))').count()) === 0);
+    // 0.6.0 : l'agent peut aussi créer une tâche sur un courrier de son service ; tout autre bouton d'envoi est un écart.
+    const submits = (await A.page.locator('.ant-drawer button[type=submit]').allInnerTexts()).map((t) => t.trim()).filter((t) => !['Ajouter le commentaire', 'Créer la tâche'].includes(t));
+    ok('3. Fiche en lecture seule : message, objet lisible, aucun bouton de correction ni d’annulation (seuls le commentaire et la tâche restent permis)', /Vous pouvez lire ce courrier/.test(d) && d.includes(`recette automatique ${TAG}`) && (await A.page.locator('.ant-drawer button:has-text("Annuler cet enregistrement")').count()) === 0 && submits.length === 0, submits.length ? `boutons en trop : ${submits.join(', ')}` : '');
     ok('3. Cadre « Attribution » : service traitant, service en copie ; aucun formulaire d’attribution', d.includes(svcA.name_fr) && d.includes(svcB.name_fr) && !/Attribuer\b/.test(await A.page.locator('.ant-drawer button').allInnerTexts().then((t) => t.join('|'))));
     ok('3. Le bouton « Renvoyer au secrétariat » est proposé', (await A.page.locator('.ant-drawer button:has-text("Renvoyer au secrétariat")').count()) === 1);
     await A.page.screenshot({ path: 'agent-fiche.png' });

@@ -103,9 +103,8 @@ export default function RegistrationForm({ entity, pieceIds, onSaved, saveLabel 
               options={people.map((p) => ({ value: p.id, label: `${p.first_name} ${p.last_name}` }))} />
           </Form.Item>
         )}
-        {sealed
-          ? <Alert type="info" showIcon style={{ marginBottom: 12 }} message={t('mail.confidential.noscan')} />
-          : <Form.Item name="subject" tooltip={hint('mail.subject')} label={t('mail.subject')} rules={[{ required: true, max: 500 }]}><Input.TextArea autoComplete="off" rows={2} autoSize={{ minRows: 2, maxRows: 5 }} /></Form.Item>}
+        {!sealed
+          && <Form.Item name="subject" tooltip={hint('mail.subject')} label={t('mail.subject')} rules={[{ required: true, max: 500 }]}><Input.TextArea autoComplete="off" rows={2} autoSize={{ minRows: 2, maxRows: 5 }} /></Form.Item>}
         <GroupItem name="type_id" tooltip={hint('mail.type')} label={t('mail.type')} rules={[{ required: true }]}>
           <Radio.Group aria-label={t('mail.type')} {...RADIOGROUP} optionType="button" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}
             options={types.map((ty) => ({ value: ty.id, label: pick(ty, 'label', lang) }))} />

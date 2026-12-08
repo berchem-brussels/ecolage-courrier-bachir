@@ -1,4 +1,4 @@
-# Grille de sécurité, version 0.3.1 du 17/11/2026
+# Grille de sécurité, version 0.6.1 du 08/12/2026
 
 Résultat de la grille de la section 10.2 du standard. « Automatisé » : test qui tourne à chaque `npm test`. « Non joué » : contrôle qui n'a pas pu tourner dans le bac à sable ; il se joue à la recette sur NIXUS. Décomptes relevés sous Node 22.22.2 dans le bac à sable de Claude ; les images utilisent Node 20.19.5.
 
@@ -346,3 +346,68 @@ Interface (`confidentialite.test.tsx`, `attribution.test.tsx`) : 13 contournemen
 | Changement de niveau absent de l'historique | Détecté |
 | E75 : rôle de sa propre ligne modifiable | Détecté |
 | E75 : « Désactiver » proposé sur sa propre ligne | Détecté |
+
+## Version 0.6.0
+
+Banc rejouable : `node docs/essais/preuves-echec.mjs serveur` puis `interface`, depuis la racine du dépôt. Chaque contournement est appliqué au code réel, un à la fois ; la suite qui le couvre est jouée ; le fichier est restauré même en cas d'erreur ; un contournement que la suite ne voit pas est écrit « NON DÉTECTÉ » et appelle un test.
+
+Serveur : 28 contournements sur 28 détectés, dont un seulement après l'ajout d'un test (le filtre des courriers clos et annulés ne joue que pour la vue du registre, que le test n'éprouvait pas).
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| Recherche globale sans la condition de lecture | `src/services/mails.js` | Détecté (3 en échec) |
+| Export : formules de tableur non neutralisées | `src/services/exports.js` | Détecté (1 en échec) |
+| Prolongation d’échéance sans motif | `src/services/deadlines.js` | Détecté (1 en échec) |
+| Accusé : objet d’un courrier restreint cité | `src/services/acks.js` | Détecté (1 en échec) |
+| Accusé envoyé deux fois | `src/services/acks.js` | Détecté (3 en échec) |
+| Mot de passe de messagerie renvoyé | `src/services/mail-settings.js` | Détecté (2 en échec) |
+| Modèle : champ inconnu accepté | `src/services/templates.js` | Détecté (5 en échec) |
+| Pièce jointe donnée par un chemin de fichier | `src/services/mailer.js` | Détecté (1 en échec) |
+| Tableau de bord : un agent compte toute l’entité | `src/services/dashboard.js` | Détecté (2 en échec) |
+| Tableau de bord : clos et annulés comptés | `src/services/dashboard.js` | Détecté (1 en échec) après l’ajout d’un test de la vue du registre : trou de couverture réel, corrigé avant la livraison |
+| Date de réception corrigée hors de l’année du numéro | `src/services/corrections.js` | Détecté (2 en échec) |
+| Date de réception corrigée sans motif | `src/services/corrections.js` | Détecté (1 en échec) |
+| Date de réception corrigée par un non-registre | `src/services/corrections.js` | Détecté (2 en échec) |
+| Suppléance annulée encore active | `src/services/access.js` | Détecté (1 en échec) |
+| Suppléance à venir déjà active | `src/services/access.js` | Détecté (4 en échec) |
+| Agent nommé : n’importe quel agent lit | `src/services/access.js` | Détecté (3 en échec) |
+| Suppléance réglée pour autrui par un agent | `src/services/substitutions.js` | Détecté (2 en échec) |
+| Suppléance annulée par le suppléant | `src/services/substitutions.js` | Détecté (2 en échec) |
+| Courrier sortant lisible de tous | `src/services/outgoing.js` | Détecté (5 en échec) |
+| Courrier sortant validé par son auteur simple | `src/services/outgoing.js` | Détecté (1 en échec) |
+| Circuit de validation contourné | `src/services/outgoing.js` | Détecté (2 en échec) |
+| Réponse à un courrier que la personne ne lit pas | `src/services/outgoing.js` | Détecté (1 en échec) |
+| Réponse à un pli : objet fixe repris | `src/services/outgoing.js` | Détecté (1 en échec) |
+| Recommandé sans numéro de suivi | `src/services/outgoing.js` | Détecté (1 en échec) |
+| Pont : réécriture dans les littéraux | `src/pg-translate.js` | Détecté (1 en échec) |
+| Pont : booléen passé tel quel | `src/pg-handle.js` | Détecté (1 en échec) |
+| Pont : transaction imbriquée validée trop tôt | `src/pg-handle.js` | Détecté (1 en échec) |
+| Copie : base cible déjà remplie écrasée | `scripts/sqlite-vers-postgres.js` | Détecté (1 en échec) |
+
+Interface : 9 contournements sur 11 détectés ; les 2 autres sont des mutants équivalents, couverts par une seconde barrière côté serveur.
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| Accusé : carte sans droit | `src/components/AckCard.tsx` | Détecté (1 en échec) |
+| Accusé : envoi par courriel sans adresse ni messagerie | `src/components/MessageModal.tsx` | Détecté (1 en échec) |
+| Messagerie : mot de passe vide envoyé | `src/components/MailSettingsCard.tsx` | Mutant équivalent : une valeur absente n’est pas transmise par JSON et le serveur ignore une chaîne vide (test serveur « vide, il est conservé ») |
+| Date de réception : carte sans droit | `src/components/ReceivedDateCard.tsx` | Détecté (1 en échec) |
+| Date de réception : autre année proposée | `src/components/ReceivedDateCard.tsx` | Détecté (1 en échec) |
+| Suppléances : choix de l’absent pour un agent | `src/pages/SubstitutionsPage.tsx` | Détecté (1 en échec) |
+| Tableau de bord : file « À enregistrer » pour un agent | `src/pages/DashboardPage.tsx` | Mutant équivalent : la case n’existe que si le serveur envoie ce compteur, ce qu’il ne fait jamais pour un agent (test serveur « un agent ne voit que son service ») |
+| Courrier sortant : motif de renvoi non obligatoire | `src/components/OutgoingDrawer.tsx` | Détecté (2 en échec) |
+| Courrier sortant : eBox proposé | `src/components/OutgoingDrawer.tsx` | Détecté (1 en échec) |
+| Courrier sortant : recommandé sans suivi | `src/components/OutgoingDrawer.tsx` | Détecté (1 en échec) |
+| Réponse : carte sans droit ni réponse | `src/components/ReplyCard.tsx` | Détecté (1 en échec) |
+
+Pont PostgreSQL (E85) : les valeurs passent toujours en paramètres numérotés (une chaîne piégée est stockée telle quelle, jamais exécutée : test) ; aucun littéral n'est réécrit par le traducteur (test et contournement détecté) ; le mot de passe de la base vient de `.env` seulement, n'est écrit dans aucun fichier du dépôt et le port de PostgreSQL n'est jamais publié ; une course entre le signal du fil d'exécution et la livraison de sa réponse a été trouvée par la suite complète (« réponse perdue ») et corrigée par des requêtes numérotées relues jusqu'à leur propre réponse (test de 3 000 requêtes).
+
+Messagerie : le mot de passe SMTP est chiffré en base (`enc:`), jamais renvoyé par l'API ni par un outil MCP, masqué au journal (`***`) ; une pièce jointe n'est jamais un chemin de fichier (contenu en mémoire seulement, test et contournement détecté) ; `nodemailer` 10 (la 8.x porte une alerte haute, E87).
+
+## Version 0.6.1
+
+Limite des connexions (E96) : 15 par quart d'heure et par adresse, inchangée en production. `LOGIN_RATE_MAX` ne la relève que si `APP_ENVIRONMENT=acceptance` ; cinq tests (`limite-connexion.test.js`) : sans réglage 15 ; en acceptance la valeur demandée ; en production le réglage est ignoré ; une valeur vide, non entière, inférieure à 15 ou supérieure à 100 000 est ignorée. Le réglage affaiblit la protection contre les essais de mots de passe en série sur l'instance d'acceptance tant qu'il y figure : à retirer avant toute donnée réelle.
+
+Dépendances : `npm audit --omit=dev` signalait le 08/12/2026 sept alertes côté serveur (deux hautes : `unzipper`, écriture de fichiers hors dossier à la lecture d'une archive ; `glob`), toutes tirées par `exceljs` 4.4.0, sans correctif, et deux alertes hautes côté interface (`react-router` avant 7.18.5, rendu côté serveur). Non exploitables ici (l'application n'ouvre aucune archive et ne fait pas de rendu côté serveur). Corrigé à la racine : `exceljs` sort de l'image de production (écrivain Excel maison, `xlsx-writer.js`, huit tests ; toutes les cellules sont du texte littéral, jamais une formule) ; `react-router-dom` 7.18.7. Audits à 0.
+
+Scripts de recette : une interruption hors d'un contrôle est comptée en échec (un passage interrompu par la limite de connexion s'était dit « conforme ») ; preuve : un mauvais mot de passe donne un code de sortie 1 et « ÉCHEC interruption avant la fin » dans `recette-confidentialite.mjs`, `recette-e55.mjs` et `recette-v060.mjs`.

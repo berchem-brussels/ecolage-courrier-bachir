@@ -8,7 +8,7 @@ const { AppError } = require('../envelope');
 const { logAudit } = require('../audit');
 const { assertAdmin } = require('../rights');
 
-const E_COLUMNS = 'id, code, name_fr, name_nl, is_active, created_at, updated_at';
+const E_COLUMNS = 'id, code, name_fr, name_nl, contact, is_active, created_at, updated_at';
 const R_COLUMNS = 'r.id, r.entity_id, e.code AS entity_code, r.direction, r.prefix, r.digits, r.is_active, r.created_at, r.updated_at';
 
 function loadEntity(id) {

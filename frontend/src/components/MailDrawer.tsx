@@ -17,6 +17,12 @@ import PieceViewer, { type Piece } from './PieceViewer';
 import AttributionCard, { type MailAttribution } from './AttributionCard';
 import TraitementCard, { type MailTreatment, type TimelineItem } from './TraitementCard';
 import ConfidentialityCard, { type MailConfidentiality, type Designee } from './ConfidentialityCard';
+import DueTag from './DueTag';
+import TasksCard, { type MailTasks } from './TasksCard';
+import AckCard, { type MailAck } from './AckCard';
+import ReplyCard, { type MailReply } from './ReplyCard';
+import ReceivedDateCard, { type MailReceived } from './ReceivedDateCard';
+import DueCard, { type MailDue } from './DueCard';
 import LevelTag, { displaySubject, type Level } from './LevelTag';
 
 export interface Mail {
@@ -35,6 +41,7 @@ export interface Mail {
   copies?: MailAttribution['copies']; attributions?: MailAttribution['attributions']; rights?: MailAttribution['rights'];
   confidentiality?: Level; designees?: Designee[]; designated?: boolean; handed_at?: string | null; handed_by_first_name?: string | null; handed_by_last_name?: string | null;
   handed_to_first_name?: string | null; handed_to_last_name?: string | null;
+  due_date?: string | null; due_original?: string | null; late?: boolean; ack_status?: string | null;
 }
 interface MailType { id: number; label_fr: string; label_nl: string | null }
 const CHANNELS = ['courrier', 'recommande', 'colis', 'guichet'] as const;
@@ -57,6 +64,8 @@ export default function MailDrawer({ mail: row, onClose, onChanged, onReturned }
   // Les droits viennent de la fiche relue par le serveur : sans eux, rien d'éditable n'est montré.
   const canEdit = !!mail?.rights?.edit;
   const canCancel = !!mail?.rights?.cancel;
+  // Un pli confidentiel s'enregistre sans scan (E82) : ni zone de dépôt, ni lecteur.
+  const sealed = mail?.confidentiality === 'confidentiel';
 
   useEffect(() => {
     if (!row) { setFull(null); return; }
@@ -106,8 +115,8 @@ export default function MailDrawer({ mail: row, onClose, onChanged, onReturned }
         <Segmented style={{ marginBottom: 8, maxWidth: '100%', overflowX: 'auto' }} value={current?.id}
           onChange={(v) => setShown(Number(v))} options={pieces.map((p) => ({ value: p.id, label: `${p.position}. ${p.original_name}` }))} />
       )}
-      {pieces.length > 0 ? <PieceViewer piece={current} height={wide ? '72vh' : '50vh'} /> : <Typography.Paragraph type="secondary">{t('piece.none.mail')}</Typography.Paragraph>}
-      {mail.status !== 'annule' && canEdit && <div style={{ marginTop: 12 }}><PieceUpload compact fields={{ mail_id: mail.id }} onDone={added} /></div>}
+      {pieces.length > 0 ? <PieceViewer piece={current} height={wide ? '72vh' : '50vh'} /> : <Typography.Paragraph type="secondary">{sealed ? t('mail.confidential.noscan.short') : t('piece.none.mail')}</Typography.Paragraph>}
+      {mail.status !== 'annule' && canEdit && !sealed && <div style={{ marginTop: 12 }}><PieceUpload compact fields={{ mail_id: mail.id }} onDone={added} /></div>}
     </Card>
   );
 
@@ -125,15 +134,21 @@ export default function MailDrawer({ mail: row, onClose, onChanged, onReturned }
             <Descriptions.Item label={t('mail.registered_by')}>{mail.created_by_first_name} {mail.created_by_last_name}</Descriptions.Item>
             <Descriptions.Item label={t('mail.sender')}>{contactLabel({ kind: mail.sender_kind, name: mail.sender_name, first_name: mail.sender_first_name, organisation: mail.sender_organisation })}</Descriptions.Item>
             <Descriptions.Item label={t('mail.type')}>{pick(mail, 'type_label', lang)}</Descriptions.Item>
+            {mail.due_date && <Descriptions.Item label={t('mail.due')}><DueTag m={mail} /></Descriptions.Item>}
             {mail.cancel_reason && <Descriptions.Item label={t('mail.cancel_reason')}>{mail.cancel_reason}</Descriptions.Item>}
           </Descriptions>
           {!wide && files}
           {full && mail.id === full.id && <ConfidentialityCard mail={mail as Mail & MailConfidentiality} onChanged={(m) => changed(m as Mail)} />}
+          {full && mail.id === full.id && <ReceivedDateCard mail={mail as Mail & MailReceived} onChanged={(m) => changed(m)} />}
+          {full && mail.id === full.id && !!mail.due_date && <DueCard mail={mail as Mail & MailDue} onChanged={(m) => changed(m as Mail)} />}
           {mail.confidentiality !== 'confidentiel' && <AttributionCard mail={mail as Mail & MailAttribution} onChanged={(m) => changed(m as Mail)} onReturned={returned} />}
+          {full && mail.id === full.id && <ReplyCard mail={mail as Mail & MailReply} />}
+          {full && mail.id === full.id && <AckCard mail={mail as Mail & MailAck} onChanged={(m) => changed(m)} />}
+          {full && mail.id === full.id && mail.confidentiality !== 'confidentiel' && mail.status !== 'annule' && <TasksCard mail={mail as Mail & MailTasks} />}
           {full && mail.id === full.id && <TraitementCard mail={mail as Mail & MailTreatment} onChanged={(m) => changed(m as Mail)} />}
           {mail.status !== 'annule' && full && !canEdit && (
             <>
-              <Alert type="info" showIcon style={{ marginBottom: 12 }} message={t('mail.readonly')} />
+              <Alert type="info" showIcon style={{ marginBottom: 12 }} message={t(sealed ? 'mail.readonly.sealed' : 'mail.readonly')} />
               <Descriptions column={1} size="small" style={{ marginBottom: 16 }}>
                 <Descriptions.Item label={t('mail.subject')}>{displaySubject(mail, t)}</Descriptions.Item>
                 <Descriptions.Item label={t('mail.channel')}>{t(`mail.channel.${mail.channel}`)}</Descriptions.Item>

@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const { ENVIRONMENT } = require('../src/config');
-const { initDb, getDb, saveNow } = require('../src/database');
+const { initDb, getDb, closeDb } = require('../src/database');
 const { logAudit } = require('../src/audit');
 
 async function main() {
@@ -74,7 +74,8 @@ async function main() {
     }
   })();
   logAudit(null, 'atelier.load', 'instance', null, { file: path.basename(file), ...n }, 'script');
-  saveNow();
+  // Ferme la base : enregistre le fichier (maquette) ou la connexion (PostgreSQL), sans quoi le processus ne s'arrête pas.
+  closeDb();
   console.log(`[ATELIER] ${path.basename(file)} : ${n.settings} paramètres, ${n.services} services, ${n.types} types, ${n.contacts} contacts ajoutés ; ${n.updated} services mis à jour.`);
 }
 

@@ -4,7 +4,7 @@
  *   RECETTE_URL       adresse de l'application, par exemple https://192.0.2.10:8450
  *   RECETTE_USER      adresse e-mail du compte administrateur d'acceptance
  *   RECETTE_PASSWORD  son mot de passe
- *   RECETTE_VERSION   version attendue au bas du menu (0.5.0 par défaut)
+ *   RECETTE_VERSION   version attendue au bas du menu (0.6.1 par défaut)
  *   RECETTE_HEADLESS  1 pour ne pas afficher le navigateur (poste sans écran)
  * Les contrôles des bannettes (0.3.0 et suivantes) sont en lecture seule : aucun courrier n'est attribué, renvoyé ni modifié.
  * Ce que le script modifie sur l'instance d'acceptance : il crée une question de FAQ d'essai, la corrige puis la retire
@@ -20,7 +20,7 @@ const USER = process.env.RECETTE_USER;
 const PASSWORD = process.env.RECETTE_PASSWORD;
 if (!BASE || !USER || !PASSWORD) { console.error('Définissez RECETTE_URL, RECETTE_USER et RECETTE_PASSWORD dans cette fenêtre PowerShell.'); process.exit(2); }
 
-const VERSION = process.env.RECETTE_VERSION || '0.5.0';
+const VERSION = process.env.RECETTE_VERSION || '0.6.1';
 const OUT = path.resolve('captures');
 fs.mkdirSync(OUT, { recursive: true });
 const lines = [];
@@ -72,7 +72,9 @@ await step('Bannettes', async () => {
   await page.goto(`${BASE}/bannettes`); await page.waitForSelector('h1'); await pause(900);
   const tabs = await page.locator('[role=tab]').allInnerTexts();
   ok('10. Bannettes : onglets avec compteurs pour le secrétariat (À enregistrer, À attribuer)', tabs.length >= 2 && tabs.some((t) => /^À enregistrer \(\d+\)$/.test(t.trim())) && tabs.some((t) => /^À attribuer \(\d+\)$/.test(t.trim())), tabs.join(' | '));
-  ok('10. Bannettes : le menu propose « Bannettes » en premier', /Bannettes/.test((await page.locator('nav .ant-menu-item').first().innerText())));
+  // 0.6.0 : « Tableau de bord » s'ajoute en tête du menu ; « Bannettes » vient juste après (la page d'arrivée reste « Bannettes », E91).
+  const items = await page.locator('nav .ant-menu-item').allInnerTexts();
+  ok('10. Le menu propose « Tableau de bord » puis « Bannettes »', /Tableau de bord/.test(items[0] || '') && /Bannettes/.test(items[1] || ''), items.slice(0, 3).join(' | '));
   ok('10. Cloche de notifications présente dans l’en-tête', (await page.locator('button[aria-label^="Notifications"]').count()) === 1);
   await page.locator('button[aria-label^="Notifications"]').click(); await pause(600);
   ok('10. Cloche : la liste s’ouvre (notifications ou « Aucune notification. »)', (await page.locator('.ant-popover').innerText()).length > 0);
@@ -92,7 +94,8 @@ await step('Bannettes', async () => {
 await step('Attribution (lecture)', async () => {
   // Courrier « enregistré » seulement : un courrier annulé ou clos (ceux des recettes précédentes, en tête du registre) n'a pas de bouton « Attribuer ».
   await page.goto(`${BASE}/registre?statut=enregistre`); await page.waitForSelector('h1'); await pause(1200);
-  await page.locator('.ant-table-row').first().click();
+  // Un pli confidentiel se remet fermé et ne s'attribue pas : on ouvre le premier courrier ordinaire (constat du 08/12/2026 sur l'instance d'acceptance).
+  await page.locator('.ant-table-row').filter({ hasNotText: /confidentiel/i }).first().click();
   await page.waitForSelector('.ant-drawer:visible'); await pause(1200);
   const drawer = await page.locator('.ant-drawer').innerText();
   ok('11. Fiche : cadre « Attribution » avec service traitant, agent nommé et services en copie', ['Attribution', 'Service traitant', 'Agent nommé', 'Services en copie'].every((t) => drawer.includes(t)));
@@ -175,7 +178,7 @@ await step('Clés brutes', async () => {
   await pause(800);
   const text = await page.locator('.help-topics').innerText();
   ok('5. Plus aucune clé brute entre accolades dans les fiches', !text.includes('{{'));
-  ok('5. Quinze fiches en « Tout le mode d’emploi »', (await page.locator('.help-topic').count()) === 15);
+  ok('5. Vingt fiches en « Tout le mode d’emploi » (0.6.0 : Recherche, Mes tâches, Tableau de bord, Suppléances, Courrier sortant)', (await page.locator('.help-topic').count()) === 20);
 });
 
 await step('Parcours', async () => {
@@ -185,7 +188,7 @@ await step('Parcours', async () => {
   await page.locator('.ant-select-item-option:has-text("Administrateur")').click();
   await pause(800);
   const second = await page.locator('.help-topic').count();
-  ok('6. Parcours avec # : le choix « Administrateur » est respecté', first === 15 && second === 9, `${first} fiches d’abord, puis ${second}`);
+  ok('6. Parcours avec # : le choix « Administrateur » est respecté', first === 20 && second === 9, `${first} fiches d’abord, puis ${second}`);
 });
 
 await step('Création de compte', async () => {
@@ -236,6 +239,9 @@ const screens = [
   ['Tickets › Signaler', '/tickets', btn('Signaler')],
   ['Aide › Ajouter une question', '/help', btn('Ajouter une question')],
   ['Bannettes', '/bannettes'],
+  ['Tableau de bord', '/tableau-de-bord'],
+  ['Suppléances', '/suppleances'],
+  ['Courrier sortant › Nouveau courrier sortant', '/sortant', async () => { await page.locator('button:has-text("Nouveau courrier sortant")').first().click(); await page.waitForSelector('.ant-drawer:visible'); }],
   ['Utilisateurs › Modifier les rôles', '/admin/utilisateurs', async () => { await page.locator('button:has-text("Modifier les rôles")').first().click(); await page.waitForSelector('.ant-modal:visible'); }],
   ['Registre › fiche d’un courrier', '/registre', async () => { await page.locator('.ant-table-row').first().click(); await page.waitForSelector('.ant-drawer:visible'); }],
 ];

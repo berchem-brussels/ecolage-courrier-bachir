@@ -18,7 +18,14 @@ const router = express.Router();
 
 const installed = () => getDb().prepare('SELECT COUNT(*) AS n FROM users').get().n > 0;
 
-router.get('/health', (req, res) => ok(res, { status: 'ok', version: VERSION }, { version: VERSION }));
+// Santé : l'API répond ET la base répond (une requête triviale) ; sinon 503, et le contrôle de santé de Docker relance le conteneur.
+router.get('/health', (req, res) => {
+  try { require('../database').getDb().prepare('SELECT 1 AS ok').get(); } catch (e) {
+    console.error('[SANTÉ] Base injoignable :', e.message);
+    return res.status(503).json({ error: true, code: 'DB_UNAVAILABLE', message: 'Base de données injoignable.' });
+  }
+  return ok(res, { status: 'ok', version: VERSION }, { version: VERSION });
+});
 router.get('/version', (req, res) => ok(res, { version: VERSION }, { version: VERSION }));
 
 router.get('/settings/public', handle((req, res) => {

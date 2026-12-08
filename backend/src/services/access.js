@@ -10,7 +10,8 @@
  * aucun appelant ne peut l'oublier (CR-008).
  */
 const { getDb } = require('../database');
-const { REGISTER_ROLES, AGENT_ROLES, hasEntityRole } = require('../rights');
+const { todayInInstance } = require('../instance');
+const { REGISTER_ROLES, AGENT_ROLES, hasEntityRole, rolesOf } = require('../rights');
 
 /**
  * Statut effectif d'un courrier (version 0.4.0) : le statut stocké reste « enregistre » ou « annule », l'avancement du
@@ -22,9 +23,23 @@ const STATUS_SQL = `CASE WHEN m.status = 'annule' THEN 'annule' WHEN m.processin
 /** Même calcul en JavaScript, pour une ligne lue sans l'expression (colonnes status et processing). */
 const effectiveStatus = (m) => (m.status === 'annule' ? 'annule' : (m.processing === 'clos' ? 'clos' : (m.processing === 'en_traitement' ? 'en_traitement' : 'enregistre')));
 
-/** Services auxquels la personne est rattachée dans une entité (Administration › Utilisateurs). */
+/**
+ * Services auxquels la personne est rattachée dans une entité (Administration › Utilisateurs), augmentés, pendant une suppléance en cours
+ * (CE-003), de ceux de la personne absente. Une suppléance annulée, future ou passée n'ajoute rien ; une personne absente désactivée non plus.
+ */
 function serviceIdsOf(userId, entityId) {
-  return getDb().prepare('SELECT service_id FROM user_services WHERE user_id = ? AND entity_id = ?').all(userId, entityId).map((r) => r.service_id);
+  const today = todayInInstance();
+  return getDb().prepare(`SELECT DISTINCT us.service_id FROM user_services us WHERE us.entity_id = ? AND (us.user_id = ? OR us.user_id IN (
+      SELECT s.absent_id FROM substitutions s JOIN users a ON a.id = s.absent_id AND a.is_active = 1
+      WHERE s.substitute_id = ? AND s.entity_id = ? AND s.cancelled_at IS NULL AND s.starts_on <= ? AND s.ends_on >= ?)) ORDER BY us.service_id`)
+    .all(entityId, userId, userId, entityId, today, today).map((r) => r.service_id);
+}
+
+/** Identifiants dont la personne reprend les courriers nommés dans une entité : le sien, et ceux des personnes qu'elle remplace aujourd'hui. */
+function actingIds(user, entityId) {
+  const ids = [user.id];
+  for (const a of (user && user.acting) || []) if (!entityId || a.entity_id === Number(entityId)) ids.push(a.absent_id);
+  return ids;
 }
 
 const isRegister = (user, entityId) => hasEntityRole(user, entityId, REGISTER_ROLES);
@@ -56,12 +71,38 @@ function visibilitySql(user, entityIds) {
   return { sql: parts.length ? `(${parts.join(' OR ')})` : '0 = 1', params };
 }
 
+/**
+ * Condition SQL (alias « m ») de tous les courriers que la personne peut lire, toutes entités confondues : même règle que `canSeeMail`
+ * (CR-008). Sert à la recherche globale. Registre : tout son entité ; agent ou responsable : courrier normal de ses services (traitant ou
+ * copie) ou qui le nomme, courrier restreint ou confidentiel où il est désigné ; administrateur, auditeur : rien.
+ */
+function readableSql(user) {
+  const entities = [...new Set(rolesOf(user).filter((r) => [...REGISTER_ROLES, ...AGENT_ROLES].includes(r.role)).map((r) => r.entity_id))];
+  const parts = [];
+  const params = [];
+  for (const e of entities) {
+    if (isRegister(user, e)) { parts.push('m.entity_id = ?'); params.push(e); continue; }
+    const mine = serviceIdsOf(user.id, e);
+    const named = actingIds(user, e);
+    const own = [`m.agent_id IN (${named.map(() => '?').join(', ')})`];
+    const ownParams = [...named];
+    if (mine.length > 0) {
+      const marks = mine.map(() => '?').join(', ');
+      own.push(`m.service_id IN (${marks})`, `m.id IN (SELECT mail_id FROM mail_copies WHERE service_id IN (${marks}))`);
+      ownParams.push(...mine, ...mine);
+    }
+    parts.push(`(m.entity_id = ? AND ((m.confidentiality = 'normal' AND (${own.join(' OR ')})) OR (m.confidentiality <> 'normal' AND m.id IN (SELECT mail_id FROM mail_designees WHERE user_id = ?))))`);
+    params.push(e, ...ownParams, user.id);
+  }
+  return { sql: parts.length ? `(${parts.join(' OR ')})` : '0 = 1', params };
+}
+
 /** Vrai si la personne peut lire la fiche et les pièces de ce courrier (m : id, entity_id, service_id, agent_id). */
 function canSeeMail(user, m) {
   if (isRegister(user, m.entity_id)) return true;
   if (!isAgent(user, m.entity_id)) return false;
   if (levelOf(m.id) !== 'normal') return isDesignated(m.id, user.id);
-  if (m.agent_id === user.id) return true;
+  if (m.agent_id && actingIds(user, m.entity_id).includes(m.agent_id)) return true;
   const mine = serviceIdsOf(user.id, m.entity_id);
   if (mine.length === 0) return false;
   if (m.service_id && mine.includes(m.service_id)) return true;
@@ -88,7 +129,7 @@ function mailRights(user, m) {
   const eligible = level === 'normal' || (level === 'restreint' && isDesignated(m.id, user.id));
   const member = eligible && isMemberOf(user, m.entity_id, m.service_id);
   const manager = member && hasEntityRole(user, m.entity_id, ['chef_service']);
-  const named = eligible && isAgent(user, m.entity_id) && !!m.agent_id && m.agent_id === user.id;
+  const named = eligible && isAgent(user, m.entity_id) && !!m.agent_id && actingIds(user, m.entity_id).includes(m.agent_id);
   return {
     edit: register && open,
     cancel: register && open,
@@ -100,7 +141,12 @@ function mailRights(user, m) {
     take: !!m.service_id && m.status === 'enregistre' && (m.agent_id ? named : member),
     close: m.status === 'en_traitement' && (named || manager),
     reopen: closed && register,
+    message: register && open,
+    correct_date: register && open,
+    reply: open && (register || isAgent(user, m.entity_id)),
+    extend_due: open && !closed && !!m.due_date && (register || manager),
     comment: open && (register || member || named),
+    task: open && level !== 'confidentiel' && (register || member || named),
   };
 }
 
@@ -111,4 +157,4 @@ function canSeeComment(user, m, c) {
   return isRegister(user, m.entity_id) || isMemberOf(user, m.entity_id, c.service_id);
 }
 
-module.exports = { STATUS_SQL, effectiveStatus, serviceIdsOf, isRegister, isAgent, isMemberOf, canSeeMail, mailForAccess, mailRights, canSeeComment, levelOf, isDesignated, visibilitySql };
+module.exports = { STATUS_SQL, effectiveStatus, serviceIdsOf, isRegister, isAgent, isMemberOf, canSeeMail, mailForAccess, mailRights, canSeeComment, levelOf, isDesignated, visibilitySql, readableSql, actingIds };

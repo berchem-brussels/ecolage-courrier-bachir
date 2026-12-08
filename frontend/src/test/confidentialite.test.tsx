@@ -21,6 +21,7 @@ import ConfidentialityCard from '../components/ConfidentialityCard';
 import RegistrationForm from '../components/RegistrationForm';
 import LevelTag, { displaySubject } from '../components/LevelTag';
 import TraitementCard from '../components/TraitementCard';
+import MailDrawer from '../components/MailDrawer';
 
 const people = [
   { id: 11, first_name: 'Agnès', last_name: 'Fictive', role: 'agent' },
@@ -40,6 +41,7 @@ beforeEach(() => {
     const reply = (data: unknown, meta: Record<string, unknown> = {}) => ({ ok: true, status: 200, statusText: 'OK', json: async () => ({ data, meta: { envelope: 1, ...meta } }) });
     if (url.startsWith('/api/mails/designable-users')) return reply(people);
     if (/^\/api\/mails\/\d+\/(confidentiality|handover)$/.test(url)) return reply(answer);
+    if (/^\/api\/mails\/\d+$/.test(url) && method === 'GET') return reply(answer);
     if (url.startsWith('/api/mail-types')) return { ok: true, status: 200, statusText: 'OK', json: async () => ({ data: [{ id: 1, label_fr: 'Demande', label_nl: 'Aanvraag', is_demo: 0 }], meta: { envelope: 1 }, pagination: { total: 1, limit: 200, offset: 0 } }) };
     if (url.startsWith('/api/contacts')) return { ok: true, status: 200, statusText: 'OK', json: async () => ({ data: [], meta: { envelope: 1 }, pagination: { total: 0, limit: 20, offset: 0 } }) };
     return reply({ id: 5, number: 'AC-2026-000005' });
@@ -226,7 +228,8 @@ describe('enregistrement', () => {
     expect(screen.getByLabelText('Objet')).toBeTruthy();
     fireEvent.click(radio('Confidentiel'));
     await waitFor(() => expect(screen.queryByLabelText('Objet')).toBeNull());
-    expect(screen.getByText(/s’enregistre sans scan/)).toBeTruthy();
+    expect(screen.getByText(/enregistré sans scan et sans objet/)).toBeTruthy();
+    expect(screen.queryAllByText(/s’enregistre sans scan/).length).toBe(0);
     expect(screen.getAllByText('Destinataire nommé').length).toBeGreaterThan(0);
   });
 
@@ -235,5 +238,45 @@ describe('enregistrement', () => {
     await settle();
     expect((radio('Confidentiel') as HTMLInputElement).disabled).toBe(true);
     expect(screen.getByText(/ne s’enregistre pas comme pli confidentiel/)).toBeTruthy();
+  });
+});
+
+describe('fiche d’un pli confidentiel (E82, E83, E84)', () => {
+  const row = { id: 1, entity_id: 1, number: 'AC-2026-000023', year: 2026, seq: 23, received_date: '2026-11-24', registered_at: '2026-11-24 16:00:00', channel: 'courrier', tracking_number: null,
+    sender_contact_id: 3, sender_kind: 'personne', sender_name: 'Exemple', sender_first_name: null, sender_organisation: null, sender_is_demo: 1, addressee_name: null,
+    subject: 'Pli confidentiel remis fermé', type_id: 1, type_label_fr: 'Demande', type_label_nl: 'Aanvraag', lang: 'fr', urgency: 'normale', sender_reference: null, document_date: null,
+    pieces_count: null, notes: null, status: 'enregistre', cancel_reason: null, created_by_first_name: 'Sec', created_by_last_name: 'Fictif', created_at: '2026-11-24 16:00:00', updated_at: '2026-11-24 16:00:00',
+    files_count: 0, pieces: [], service_id: null, service_name_fr: null, service_name_nl: null, agent_id: null, agent_first_name: null, agent_last_name: null, return_reason: null, returned_at: null,
+    copies: [], attributions: [], comments: [], designees: [], designated: false, timeline: [{ type: 'enregistrement', id: 1, at: '2026-11-24 16:00:00', author_first_name: 'Sec', author_last_name: 'Fictif' }] };
+  const sealedRegistre = { ...row, confidentiality: 'confidentiel', rights: { edit: true, cancel: true, change_level: true, handover: true, comment: true } };
+
+  it('le registre : ni zone de dépôt de fichier, la raison est écrite ; la carte n’est que l’historique (ni « Pas encore pris en charge », ni commentaires)', async () => {
+    answer = sealedRegistre;
+    render(wrap(<MailDrawer mail={sealedRegistre as never} onClose={() => {}} onChanged={() => {}} />));
+    await waitFor(() => expect(screen.getByText('Confidentialité', { selector: '.ant-card-head-title' })).toBeTruthy());
+    await settle();
+    expect(screen.queryByText('Ajouter un fichier à ce courrier')).toBeNull();
+    expect(screen.getByText(/s’enregistre sans scan/)).toBeTruthy();
+    expect(screen.queryByText('Pas encore pris en charge.')).toBeNull();
+    expect(screen.queryByText('Commentaires')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ajouter le commentaire' })).toBeNull();
+    expect(screen.getAllByText('Enregistré').length).toBeGreaterThan(1);
+  });
+
+  it('un courrier normal garde sa zone de dépôt et sa carte Traitement', async () => {
+    const normal = { ...row, confidentiality: 'normal', subject: 'Objet normal', rights: { edit: true, cancel: true, change_level: true, comment: true } };
+    answer = normal;
+    render(wrap(<MailDrawer mail={normal as never} onClose={() => {}} onChanged={() => {}} />));
+    await waitFor(() => expect(screen.getByText('Ajouter un fichier à ce courrier')).toBeTruthy());
+    expect(screen.getByText('Traitement')).toBeTruthy();
+  });
+
+  it('l’agent désigné : lecture seule, texte adapté au pli (pas « et ses fichiers »)', async () => {
+    const reader = { ...row, confidentiality: 'confidentiel', designated: true, rights: {} };
+    answer = reader;
+    render(wrap(<MailDrawer mail={reader as never} onClose={() => {}} onChanged={() => {}} />));
+    await waitFor(() => expect(screen.getByText('Vous pouvez lire ce pli. Seul le secrétariat le modifie ou l’annule.')).toBeTruthy());
+    expect(screen.queryByText(/et ses fichiers/)).toBeNull();
+    expect(screen.queryByText('Ajouter un fichier à ce courrier')).toBeNull();
   });
 });

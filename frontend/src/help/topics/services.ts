@@ -15,7 +15,7 @@ const topic: HelpTopic = {
       when: { fr: "Quand un service est créé dans l'organigramme et doit pouvoir recevoir du courrier.", nl: "Wanneer een dienst in het organigram wordt gecreëerd en post moet kunnen ontvangen." },
       steps: [
         { fr: "Cliquez sur {{service.new}}.", nl: "Klik op {{service.new}}." },
-        { fr: "Encodez {{common.name_fr}} comme dans l'organigramme officiel, puis {{common.name_nl}}.", nl: "Vul {{common.name_fr}} in zoals in het officiële organigram en daarna {{common.name_nl}}." },
+        { fr: "Encodez {{common.name_fr}} comme dans l'organigramme officiel, puis {{common.name_nl}}. Écrivez aussi le {{service.contact}} : l'accusé de réception le donne à l'expéditeur.", nl: "Vul {{common.name_fr}} in zoals in het officiële organigram en daarna {{common.name_nl}}. Schrijf ook het {{service.contact}}: de ontvangstbevestiging geeft het aan de afzender." },
         { fr: "Dans {{service.entities}}, cochez l'entité du service, ou les deux pour un service commun.", nl: "Vink in {{service.entities}} de entiteit van de dienst aan, of beide voor een gemeenschappelijke dienst." },
         { fr: "Choisissez au besoin le {{service.parent}}, puis cliquez sur {{common.save}}.", nl: "Kies zo nodig het {{service.parent}} en klik op {{common.save}}." },
       ],
