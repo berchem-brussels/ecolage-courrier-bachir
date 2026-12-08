@@ -1,4 +1,4 @@
-# Grille de sécurité, version 0.6.2 du 08/12/2026
+# Grille de sécurité, version 0.6.3 du 08/12/2026
 
 Résultat de la grille de la section 10.2 du standard. « Automatisé » : test qui tourne à chaque `npm test`. « Non joué » : contrôle qui n'a pas pu tourner dans le bac à sable ; il se joue à la recette sur NIXUS. Décomptes relevés sous Node 22.22.2 dans le bac à sable de Claude ; les images utilisent Node 20.19.5.
 
@@ -438,3 +438,35 @@ Scripts de recette : `recette-tout.mjs` n'ouvre qu'une session du compte de rece
 | Raccourcis : bouton désactivé visé | `src/components/Shortcuts.tsx` | Mutant équivalent dans les tests : un bouton désactivé ne réagit pas au clic dans le navigateur ; le contrôle reste une seconde barrière |
 | Visite : ouverte sous un outil d'essai | `src/components/GuidedTour.tsx` | Détecté |
 | Visite : ouverte à chaque fois | `src/components/GuidedTour.tsx` | Détecté |
+
+## Version 0.6.3
+
+Document final d'un courrier sortant (CE-103, E66) : dépôt réservé à l'auteur, au registre de l'entité et au responsable du service, tant que le courrier n'est ni envoyé ni abandonné ; PDF seulement, type vérifié sur les premiers octets (type annoncé et extension ignorés), fichier vide refusé, plafond des pièces ; nom de stockage généré par le serveur (`sortant/AAAA/MM/<32 hexadécimaux>.pdf`), chemin vérifié sous la racine des fichiers (`absolutePath`), fichier temporaire toujours effacé ; le nom d'origine ne sert qu'à l'affichage et n'entre pas au journal d'audit (empreinte et taille seulement). Lecture par une route authentifiée, mêmes droits que la lecture du courrier sortant (un autre service et l'autre entité reçoivent 404), en-têtes `default-src 'none'; frame-ancestors 'self'`, `X-Frame-Options SAMEORIGIN`, `private, no-store`. Un dépôt remplacé reste conservé (aucune suppression). Réception commune avec les pièces (`src/upload.js`, `multer` 2.x, jeton anti-CSRF exigé).
+
+Envoi en série (CE-107) : réservé au registre de l'entité (secrétariat, gestionnaire) ; l'administrateur sans rôle de registre et le registre de l'autre entité reçoivent 403 ; « Envoyés par la poste » vérifie, dans une seule transaction, que chaque courrier est de l'entité et validé, sinon rien ne part ; le journal d'audit note chaque envoi (numéro et mode) et chaque impression (jour et nombre), jamais un objet ni une adresse. Les identifiants de la sélection passent par un motif fermé (`^[0-9]+(,[0-9]+)*$`).
+
+PostgreSQL : `resetIdentities` insère dans une requête un nom de table lu dans le catalogue, contrôlé par `^[a-z_][a-z0-9_]*$` ; le contrôle statique « aucune interpolation de valeur dans une requête SQL » le connaît sous ce seul nom (`table`).
+
+`npm audit --omit=dev` : 0 vulnérabilité dans les deux dossiers. CodeQL peut signaler sur `upload.js` et `outgoing.js` des alertes « Uncontrolled data used in path expression » de la même famille que E25 : les chemins y sont générés par le serveur.
+
+Preuves d'échec, banc `node docs/essais/preuves-echec.mjs serveur 0.6.3` puis `interface 0.6.3` :
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| Document déposé après l'envoi | `services/outgoing.js` | Détecté (1 en échec) |
+| Document final autre qu'un PDF | `services/outgoing.js` | Détecté (2 en échec) |
+| Deux documents en vigueur | `services/outgoing.js` | Détecté (1 en échec) |
+| Courriel sans le document déposé | `services/outgoing.js` | Détecté (1 en échec) |
+| Document lu sans le droit de lire le courrier | `services/outgoing.js` | Détecté (2 en échec) |
+| Série ouverte à tous | `services/outgoing-batch.js` | Détecté (5 en échec) |
+| Série avec les brouillons | `services/outgoing-batch.js` | Détecté (1 en échec) |
+| Série avec les documents déposés | `services/outgoing-batch.js` | Détecté (1 en échec) |
+| Envoi en série d'un courrier non validé | `services/outgoing-batch.js` | Détecté (1 en échec) |
+| Envoi en série d'un courrier de l'autre entité | `services/outgoing-batch.js` | Détecté (1 en échec ; non détecté au premier passage, test renforcé) |
+| Pied de page sur une page de plus | `services/letters.js` | Détecté (1 en échec) |
+| Compteurs de clés laissés en arrière (PostgreSQL) | `database.js` | Détecté (1 en échec) |
+| Interface : impression sans la sélection | `src/pages/OutgoingBatchPage.tsx` | Détecté (1 en échec) |
+| Interface : envoi en série ouvert à un agent | `src/pages/OutgoingBatchPage.tsx` | Détecté (1 en échec) |
+| Interface : cadre de dépôt sans le droit | `src/components/OutgoingDrawer.tsx` | Détecté (1 en échec) |
+
+15 contournements détectés sur 15. Test d'écran instable : avec une attente des assertions de 20 ms et le processeur chargé, des tests de `sortant.test.tsx` échouent ; avec 5 secondes, la suite passe.

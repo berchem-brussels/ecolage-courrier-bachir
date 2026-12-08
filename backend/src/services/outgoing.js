@@ -4,7 +4,13 @@
  * attribué à la validation seulement (registre sans trou, jamais réutilisé), envoi daté avec son mode, lettre PDF. Une réponse liée reprend
  * le destinataire, la langue, la référence et l'objet du courrier d'entrée, et fait passer celui-ci à « répondu » à l'envoi. Un courrier validé
  * ou envoyé ne se corrige pas : une erreur se corrige par un nouveau courrier. Le journal d'audit ne garde ni objet ni texte.
+ * Version 0.6.3 (CE-103, E66) : un document final produit hors de l'application (PDF signé, par exemple) se dépose sur le courrier tant
+ * qu'il n'est ni envoyé ni abandonné ; un nouveau dépôt remplace le précédent, qui reste conservé. Envoyé par courriel, c'est ce document
+ * qui part, à la place de la lettre produite par l'application.
  */
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
 const { getDb } = require('../database');
 const { AppError } = require('../envelope');
 const { logAudit } = require('../audit');
@@ -14,6 +20,7 @@ const access = require('./access');
 const letters = require('./letters');
 const mailer = require('./mailer');
 const substitutions = require('./substitutions');
+const pieces = require('./pieces');
 
 const pad = (n, digits) => String(n).padStart(digits, '0');
 const MODES = ['courriel', 'poste', 'recommande', 'main', 'ebox'];
@@ -50,6 +57,7 @@ function rightsOf(user, o) {
     return: o.status === 'en_validation' && (w.register || w.chef),
     send: o.status === 'valide' && (w.author || w.register || w.chef),
     pdf: true,
+    document: ['brouillon', 'en_validation', 'valide'].includes(o.status) && (w.author || w.register || w.chef),
   };
 }
 
@@ -73,10 +81,83 @@ function timeline(id) {
     FROM outgoing_events ev LEFT JOIN users u ON u.id = ev.author_id WHERE ev.outgoing_id = ? ORDER BY ev.id DESC`).all(id);
 }
 
+const DOC_COLUMNS = `d.id, d.original_name, d.mime, d.size_bytes, d.sha256, d.created_at, u.first_name AS created_by_first_name, u.last_name AS created_by_last_name`;
+
+/** Document final en vigueur d'un courrier sortant, ou null. */
+function currentDocument(id) {
+  return getDb().prepare(`SELECT ${DOC_COLUMNS} FROM outgoing_documents d LEFT JOIN users u ON u.id = d.created_by WHERE d.outgoing_id = ? AND d.is_current = 1`).get(id) || null;
+}
+
 function view(user, id) {
   const o = load(user, id);
   const row = getDb().prepare(`SELECT ${COLUMNS}, o.body, o.signer ${FROM} WHERE o.id = ?`).get(id);
-  return { ...row, timeline: timeline(id), rights: rightsOf(user, o), validation_required: validationRequired(o.entity_id) };
+  const documents = getDb().prepare('SELECT COUNT(*) AS n FROM outgoing_documents WHERE outgoing_id = ?').get(id).n;
+  return { ...row, document: currentDocument(id), documents_count: documents, timeline: timeline(id), rights: rightsOf(user, o), validation_required: validationRequired(o.entity_id) };
+}
+
+/**
+ * Dépôt du document final (CE-103) : PDF seulement, vérifié sur ses premiers octets, sous le plafond des pièces. Le fichier est rangé sous
+ * un nom généré, hors racine web ; un dépôt précédent cesse d'être en vigueur mais reste conservé. Le fichier temporaire est toujours effacé.
+ */
+function depositDocument(user, id, tmpPath, originalName, channel = 'api') {
+  let finalPath = null;
+  try {
+    const o = load(user, id);
+    if (!rightsOf(user, o).document) {
+      const open = ['brouillon', 'en_validation', 'valide'].includes(o.status);
+      throw new AppError(open ? 403 : 409, open ? 'FORBIDDEN' : 'TRANSITION');
+    }
+    if (!tmpPath || !fs.existsSync(tmpPath)) throw new AppError(400, 'FILE_MISSING');
+    const size = fs.statSync(tmpPath).size;
+    const { maxBytes, maxMb } = pieces.limits();
+    if (size === 0) throw new AppError(400, 'FILE_EMPTY');
+    if (size > maxBytes) throw new AppError(413, 'FILE_TOO_LARGE', [`max_mb: ${maxMb}`]);
+    const type = pieces.detectType(pieces.readHead(tmpPath));
+    if (!type || type === 'tiff' || type.mime !== 'application/pdf') throw new AppError(415, 'FILE_PDF_ONLY');
+    const sha = pieces.sha256File(tmpPath);
+    const now = new Date();
+    const storageName = `sortant/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, '0')}/${crypto.randomBytes(16).toString('hex')}.pdf`;
+    finalPath = pieces.absolutePath(storageName);
+    fs.mkdirSync(path.dirname(finalPath), { recursive: true });
+    fs.renameSync(tmpPath, finalPath);
+    const name = pieces.cleanName(originalName);
+    const db = getDb();
+    let replaced = false;
+    db.transaction(() => {
+      replaced = db.prepare('UPDATE outgoing_documents SET is_current = 0 WHERE outgoing_id = ? AND is_current = 1').run(id).changes > 0;
+      db.prepare('INSERT INTO outgoing_documents (outgoing_id, storage_name, original_name, mime, size_bytes, sha256, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .run(id, storageName, name, 'application/pdf', size, sha, user.id);
+      event(db, id, 'document', user.id, name);
+      db.prepare("UPDATE outgoing_mails SET updated_at = datetime('now') WHERE id = ?").run(id);
+    })();
+    logAudit(user.id, 'outgoing.document', 'outgoing', id, { size_bytes: size, sha256: sha, replaced }, channel);
+    finalPath = null;
+    return view(user, id);
+  } finally {
+    if (tmpPath && fs.existsSync(tmpPath)) fs.rmSync(tmpPath, { force: true });
+    if (finalPath && fs.existsSync(finalPath)) fs.rmSync(finalPath, { force: true });
+  }
+}
+
+/** Dépôt depuis un contenu en mémoire (outil MCP) : passe par un fichier temporaire et les mêmes contrôles. */
+function depositDocumentFromBuffer(user, id, buffer, originalName, channel = 'mcp') {
+  fs.mkdirSync(pieces.TMP_DIR, { recursive: true });
+  const tmp = path.join(pieces.TMP_DIR, `mcp-${crypto.randomBytes(12).toString('hex')}`);
+  fs.writeFileSync(tmp, buffer);
+  return depositDocument(user, id, tmp, originalName, channel);
+}
+
+/** Fichier du document final en vigueur : chemin absolu et nom d'origine (droits de lecture du courrier sortant). */
+function documentFile(user, id) {
+  load(user, id);
+  return documentFileOf(id);
+}
+function documentFileOf(id) {
+  const d = getDb().prepare('SELECT storage_name, original_name, size_bytes FROM outgoing_documents WHERE outgoing_id = ? AND is_current = 1').get(id);
+  if (!d) throw new AppError(404, 'NO_DOCUMENT');
+  const file = pieces.absolutePath(d.storage_name);
+  if (!fs.existsSync(file)) { console.error(`[SORTANT] Fichier absent du disque pour le document final du courrier sortant ${id}`); throw new AppError(404, 'FILE_LOST'); }
+  return { file, original_name: d.original_name, size_bytes: d.size_bytes };
 }
 
 const checkContact = (id) => { if (!getDb().prepare('SELECT 1 FROM contacts WHERE id = ? AND is_active = 1').get(id)) throw new AppError(409, 'REFERENCE_INVALID'); };
@@ -266,7 +347,9 @@ async function send(user, id, data, channel = 'api') {
     const ctx = context(o);
     if (!ctx.email) throw new AppError(409, 'NO_ADDRESS');
     if (!mailer.isReady()) throw new AppError(409, 'MAIL_NOT_CONFIGURED');
-    const buffer = await letters.renderPdf(o, ctx);
+    // Le document final déposé part à la place de la lettre produite par l'application (CE-103).
+    const final = getDb().prepare('SELECT 1 FROM outgoing_documents WHERE outgoing_id = ? AND is_current = 1').get(id);
+    const buffer = final ? fs.readFileSync(documentFileOf(id).file) : await letters.renderPdf(o, ctx);
     const text = o.lang === 'nl' ? `Geachte mevrouw, geachte heer,\n\nGelieve in bijlage onze brief ${o.number} te vinden.\n\n${ctx.entityName}` : `Madame, Monsieur,\n\nVeuillez trouver ci-joint notre courrier ${o.number}.\n\n${ctx.entityName}`;
     await mailer.send({ to: ctx.email, subject: `${o.number} : ${o.subject}`, text, attachments: [{ filename: `${o.number}.pdf`, content: buffer, contentType: 'application/pdf' }] });
   }
@@ -329,4 +412,7 @@ function updateSettings(user, entityId, data, channel = 'api') {
   return getSettings(user, entityId);
 }
 
-module.exports = { list, view, create, update, submit, validate, sendBack, abandon, pdf, send, getSettings, updateSettings, MODES };
+module.exports = {
+  list, view, create, update, submit, validate, sendBack, abandon, pdf, send, getSettings, updateSettings, MODES,
+  depositDocument, depositDocumentFromBuffer, documentFile, currentDocument, context, who, raw,
+};

@@ -67,6 +67,7 @@ function buildOpenApi(app, version, publicRoutes) {
       op.requestBody = { required: true, content: { 'application/json': { schema: r.schemas.body } } };
     }
     if (/\/contenu$/.test(r.path)) op.responses[200] = { description: 'Le fichier lui-même (PDF, JPEG ou PNG), hors enveloppe' };
+    if (/\/(pdf|document|batch\/letters|batch\/deposit-list)$/.test(r.path) && r.method === 'GET') op.responses[200] = { description: 'Un fichier PDF, hors enveloppe' };
     paths[p][r.method.toLowerCase()] = op;
   }
   return {

@@ -169,6 +169,13 @@ module.exports = {
   letterTemplateList: obj({ entity_id: T.int(1) }, ['entity_id']),
   letterTemplateUpdate: obj({ header: T.str(500), footer: T.str(500), closing: T.str(300), signature: T.str(500) }),
   outgoingSettingsUpdate: obj({ validation_required: T.bool() }, ['validation_required']),
+  // Version 0.6.3 : document final (CE-103) et envoi en série (CE-107).
+  outgoingDocument: obj({}),
+  outgoingDocumentMcp: obj({ id: T.int(1), file_name: T.reqStr(200), content_base64: { type: 'string', minLength: 4, maxLength: 340000, pattern: '^[A-Za-z0-9+/]+={0,2}$' } }, ['id', 'file_name', 'content_base64']),
+  outgoingBatchDay: obj({ entity_id: T.int(1), date: T.date() }, ['entity_id']),
+  outgoingBatchLetters: obj({ entity_id: T.int(1), date: T.date(), ids: { type: 'string', maxLength: 2000, pattern: '^[0-9]+(,[0-9]+)*$' } }, ['entity_id']),
+  outgoingBatchList: obj({ entity_id: T.int(1), date: T.date(), lang: T.en('fr', 'nl') }, ['entity_id']),
+  outgoingBatchSend: obj({ entity_id: T.int(1), ids: { type: 'array', minItems: 1, maxItems: 200, uniqueItems: true, items: { type: 'integer', minimum: 1 } } }, ['entity_id', 'ids']),
   taskCreate: obj({ assignee_id: T.int(1), instruction: T.reqStr(1000), due_date: T.nullDate() }, ['assignee_id', 'instruction']),
   taskMine: obj({ status: T.en('ouverte', 'faite', 'annulee', 'toutes'), scope: T.en('assigned', 'created'), limit: { ...T.int(1, 200), default: 50 }, offset: { ...T.int(0), default: 0 } }),
   mailPeople: obj({ scope: T.en('service', 'entity') }),

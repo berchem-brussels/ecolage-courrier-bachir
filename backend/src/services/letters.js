@@ -52,15 +52,20 @@ function update(user, entityId, lang, data, channel = 'api') {
 
 const dmy = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
 
-/** Lettre en PDF (A4) : en-tête de l'entité, références, destinataire, objet, texte, formule finale, signature, pied de page. */
-function renderPdf(o, ctx) {
-  const l = LABELS[o.lang];
-  const t = get(o.entity_id, o.lang);
-  const doc = new PDFDocument({ size: 'A4', margins: { top: 64, bottom: 72, left: 72, right: 72 }, info: { Title: o.number || o.subject, Author: ctx.entityName } });
+const newDoc = (info) => {
+  const doc = new PDFDocument({ size: 'A4', margins: { top: 64, bottom: 72, left: 72, right: 72 }, info, autoFirstPage: false });
   const chunks = [];
   doc.on('data', (c) => chunks.push(c));
   const done = new Promise((resolve) => doc.on('end', () => resolve(Buffer.concat(chunks))));
-  doc.font('Helvetica-Bold').fontSize(13).text(ctx.entityName);
+  return { doc, done };
+};
+
+/** Dessine une lettre sur une nouvelle page du document : en-tête, références, destinataire, objet, texte, formule finale, signature, pied. */
+function drawLetter(doc, o, ctx) {
+  const l = LABELS[o.lang];
+  const t = get(o.entity_id, o.lang);
+  doc.addPage();
+  doc.font('Helvetica-Bold').fontSize(13).fillColor('#000000').text(ctx.entityName);
   if (t.header) doc.font('Helvetica').fontSize(10).text(t.header);
   if (o.status === 'brouillon' || o.status === 'en_validation') doc.font('Helvetica-Bold').fontSize(10).fillColor('#b00020').text(l.draft, { align: 'right' }).fillColor('#000000');
   doc.moveDown(1.5);
@@ -81,9 +86,30 @@ function renderPdf(o, ctx) {
   doc.moveDown(2);
   const sig = [o.signer, t.signature].filter(Boolean).join('\n');
   if (sig) doc.text(sig);
-  if (t.footer) doc.fontSize(8).fillColor('#555555').text(t.footer, 72, doc.page.height - 56, { width: doc.page.width - 144, align: 'center' });
+  if (t.footer) {
+    // Le pied de page s'écrit dans la marge du bas : sans lever la marge le temps de l'écrire, pdfkit ouvrirait une page vide pour lui
+    // (défaut de la 0.6.0 : une lettre avec pied de page faisait deux pages).
+    const bottom = doc.page.margins.bottom;
+    doc.page.margins.bottom = 0;
+    doc.fontSize(8).fillColor('#555555').text(t.footer, 72, doc.page.height - 56, { width: doc.page.width - 144, align: 'center' }).fillColor('#000000');
+    doc.page.margins.bottom = bottom;
+  }
+}
+
+/** Lettre en PDF (A4). */
+function renderPdf(o, ctx) {
+  const { doc, done } = newDoc({ Title: o.number || o.subject, Author: ctx.entityName });
+  drawLetter(doc, o, ctx);
   doc.end();
   return done;
 }
 
-module.exports = { DEFAULTS, get, list, update, renderPdf, LABELS };
+/** Plusieurs lettres dans un seul PDF, chacune sur ses propres pages (impression en série, CE-107). items : [{ o, ctx }]. */
+function renderManyPdf(items, title) {
+  const { doc, done } = newDoc({ Title: title });
+  for (const { o, ctx } of items) drawLetter(doc, o, ctx);
+  doc.end();
+  return done;
+}
+
+module.exports = { DEFAULTS, get, list, update, renderPdf, renderManyPdf, newDoc, dmy, LABELS };

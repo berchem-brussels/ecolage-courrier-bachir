@@ -4,7 +4,7 @@
  *   RECETTE_URL       adresse de l'application, par exemple https://192.0.2.10:8450
  *   RECETTE_USER      adresse e-mail du compte administrateur d'acceptance
  *   RECETTE_PASSWORD  son mot de passe
- *   RECETTE_VERSION   version attendue au bas du menu (0.6.2 par défaut)
+ *   RECETTE_VERSION   version attendue au bas du menu (0.6.3 par défaut)
  *   RECETTE_HEADLESS  1 pour ne pas afficher le navigateur (poste sans écran)
  * Les contrôles des bannettes (0.3.0 et suivantes) sont en lecture seule : aucun courrier n'est attribué, renvoyé ni modifié.
  * Ce que le script modifie sur l'instance d'acceptance : il crée une question de FAQ d'essai, la corrige puis la retire
@@ -21,7 +21,7 @@ const USER = process.env.RECETTE_USER;
 const PASSWORD = process.env.RECETTE_PASSWORD;
 if (!BASE || !USER || !PASSWORD) { console.error('Définissez RECETTE_URL, RECETTE_USER et RECETTE_PASSWORD dans cette fenêtre PowerShell.'); process.exit(2); }
 
-const VERSION = process.env.RECETTE_VERSION || '0.6.2';
+const VERSION = process.env.RECETTE_VERSION || '0.6.3';
 const OUT = path.resolve('captures');
 fs.mkdirSync(OUT, { recursive: true });
 const lines = [];
@@ -183,7 +183,7 @@ await step('Clés brutes', async () => {
   await pause(800);
   const text = await page.locator('.help-topics').innerText();
   ok('5. Plus aucune clé brute entre accolades dans les fiches', !text.includes('{{'));
-  ok('5. Vingt fiches en « Tout le mode d’emploi » (0.6.0 : Recherche, Mes tâches, Tableau de bord, Suppléances, Courrier sortant)', (await page.locator('.help-topic').count()) === 20);
+  ok('5. Vingt et une fiches en « Tout le mode d’emploi » (0.6.3 : Envoi en série)', (await page.locator('.help-topic').count()) === 21);
 });
 
 await step('Parcours', async () => {
@@ -193,7 +193,7 @@ await step('Parcours', async () => {
   await page.locator('.ant-select-item-option:has-text("Administrateur")').click();
   await pause(800);
   const second = await page.locator('.help-topic').count();
-  ok('6. Parcours avec # : le choix « Administrateur » est respecté', first === 20 && second === 9, `${first} fiches d’abord, puis ${second}`);
+  ok('6. Parcours avec # : le choix « Administrateur » est respecté', first === 21 && second === 9, `${first} fiches d’abord, puis ${second}`);
 });
 
 await step('Création de compte', async () => {

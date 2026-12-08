@@ -117,6 +117,16 @@ function client(base) {
   if (dep.status !== 201) console.error('Dépôt du fichier fictif refusé :', dep.status, JSON.stringify(dep.body));
   await c.post('/api/tickets', { type: 'question', title: 'Comment annuler un courrier enregistré deux fois ? (exemple)', impact: 'service', urgency: 'annoying', screen: 'register' });
   await c.post('/api/tickets', { type: 'wish', title: 'Pouvoir exporter le registre en tableur (exemple)', impact: 'service', urgency: 'comfort', screen: 'register' });
+  // Courrier sortant fictif (0.6.3) : deux courriers validés à poster, un déjà posté ce jour (écrans « Courrier sortant » et « Envoi en série »).
+  const out = async (subject, ci) => {
+    const r = await c.post('/api/outgoing', { entity_id: id('AC'), recipient_contact_id: contacts[ci].id, subject, body: 'Texte fictif de la lettre (exemple).' });
+    await c.post(`/api/outgoing/${r.body.data.id}/submit`);
+    return r.body.data.id;
+  };
+  await out('Réponse à votre demande de prime communale (exemple)', 0);
+  await out('Rappel des pièces à fournir (exemple)', 1);
+  const posted = await out('Accusé de réception de votre candidature (exemple)', 1);
+  await c.post(`/api/outgoing/${posted}/send`, { mode: 'poste' });
   console.log(`Instance de démonstration prête : http://127.0.0.1:${PORT}`);
   console.log(`  HELP_BASE_URL=http://127.0.0.1:${PORT} HELP_USER=${USER} HELP_PASSWORD=${PASSWORD}`);
   console.log('Ctrl + C pour arrêter.');

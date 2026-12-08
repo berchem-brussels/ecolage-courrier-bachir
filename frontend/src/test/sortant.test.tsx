@@ -316,7 +316,8 @@ describe('lettre et circuit d’une entité', () => {
   it('le modèle s’enregistre pour la langue de l’onglet', async () => {
     render(wrap(<LetterSettingsCard entityId={1} />));
     const closing = await screen.findByLabelText('Formule finale');
-    expect((closing as HTMLInputElement).value).toBe('Avec nos salutations distinguées,');
+    // Le formulaire reçoit le modèle après son premier affichage : on attend la valeur avant de la modifier.
+    await waitFor(() => expect((closing as HTMLInputElement).value).toBe('Avec nos salutations distinguées,'));
     fireEvent.change(closing, { target: { value: 'Cordialement,' } });
     fireEvent.click(screen.getAllByRole('button', { name: 'Enregistrer' })[0]);
     await waitFor(() => expect(bodyOf('PUT', /letter-templates\/1\/fr$/)).toMatchObject({ closing: 'Cordialement,' }));

@@ -1,5 +1,5 @@
 /**
- * Lance les six scripts de recette à la suite avec UNE seule connexion du compte de recette (version 0.6.2).
+ * Lance les sept scripts de recette à la suite avec UNE seule connexion du compte de recette (versions 0.6.2 et 0.6.3).
  * Variables : RECETTE_URL, RECETTE_USER, RECETTE_PASSWORD (comme les autres scripts, jamais dans un fichier) ; RECETTE_HEADLESS.
  * La session est passée aux scripts par la variable RECETTE_SESSION de leur processus, puis fermée à la fin (déconnexion).
  * Résultat : la sortie de chaque script, puis un bilan ; code de sortie 1 si un script échoue.
@@ -14,7 +14,7 @@ const USER = process.env.RECETTE_USER;
 const PASSWORD = process.env.RECETTE_PASSWORD;
 if (!BASE || !USER || !PASSWORD) { console.error('Définissez RECETTE_URL, RECETTE_USER et RECETTE_PASSWORD dans cette fenêtre PowerShell.'); process.exit(2); }
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SCRIPTS = (process.env.RECETTE_SCRIPTS || 'recette.mjs,recette-faq.mjs,recette-e55.mjs,recette-agent.mjs,recette-confidentialite.mjs,recette-v060.mjs').split(',').map((s) => s.trim()).filter(Boolean);
+const SCRIPTS = (process.env.RECETTE_SCRIPTS || 'recette.mjs,recette-faq.mjs,recette-e55.mjs,recette-agent.mjs,recette-confidentialite.mjs,recette-v060.mjs,recette-v063.mjs').split(',').map((s) => s.trim()).filter(Boolean);
 
 let browser;
 try { browser = await chromium.launch({ channel: 'chrome', headless: true }); } catch { browser = await chromium.launch({ headless: true }); }

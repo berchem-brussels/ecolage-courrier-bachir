@@ -15,3 +15,10 @@ import utc from 'dayjs/plugin/utc';
 import localizedFormat from 'dayjs/plugin/localizedFormat';
 dayjs.extend(utc);
 dayjs.extend(localizedFormat);
+
+// Attente des assertions asynchrones (waitFor, findBy…) : 1 s par défaut. Dans la suite complète, sur le serveur d'intégration de GitHub
+// (deux cœurs partagés), la validation d'un formulaire Ant Design et sa requête dépassent parfois cette seconde : le test
+// « le modèle s'enregistre pour la langue de l'onglet » échouait ainsi de temps en temps (0.6.2, ECARTS-CDC section 4). 5 s laissent la marge
+// sans masquer un vrai défaut : une attente qui n'aboutit jamais échoue toujours.
+import { configure } from '@testing-library/react';
+configure({ asyncUtilTimeout: 5000 });

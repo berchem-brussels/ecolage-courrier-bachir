@@ -1,8 +1,20 @@
 # Historique des versions
 
-Application courrier · version 0.6.2 · historique au 08/12/2026
+Application courrier · version 0.6.3 · historique au 08/12/2026
 
-## 0.6.2 du 08/12/2026, livrée, à installer sur NIXUS et à recetter
+## 0.6.3 du 08/12/2026, livrée, à installer et recetter
+
+Migration 017. Aucune dépendance changée : construction sans `--no-cache`.
+
+- **Document final d'un courrier sortant (CE-103, E66)** : cadre « Document final » sur la fiche ; dépôt d'un PDF (vérifié sur ses premiers octets, plafond des pièces) par l'auteur, le registre ou le responsable du service tant que le courrier n'est ni envoyé ni abandonné ; « Remplacer le document final » garde les dépôts précédents ; lien « Ouvrir le document » ; l'historique cite le dépôt ; envoyé par courriel, c'est ce document qui part. Migration 017 (table `outgoing_documents`, nature d'historique `document`, table `outgoing_events` reconstruite) ; routes `POST` et `GET /api/outgoing/:id/document` ; outils MCP `deposit_outgoing_document` et `read_outgoing_document` ; droit `rights.document`.
+- **Envoi en série (CE-107, E89)** : écran « Envoi en série » (`/sortant/serie`, menu du registre) ; courriers validés ce jour ou avant et pas encore envoyés, avec leur adresse ; « Imprimer les lettres (PDF) » (toute la série ou les courriers cochés, une lettre par page) ; « Envoyés par la poste » pour les courriers cochés, tout ou rien ; « Postés ce jour » et « Liste de dépôt postal (PDF) » en FR ou NL. Un courrier avec document final s'imprime depuis son lien. Routes `GET /api/outgoing/batch`, `/batch/letters`, `/batch/deposit-list`, `POST /api/outgoing/batch/send` ; outils MCP `get_outgoing_batch`, `get_outgoing_batch_letters`, `get_outgoing_deposit_list`, `send_outgoing_batch`.
+- **Corrections** : une lettre avec pied de page ne fait plus deux pages ; sur PostgreSQL, les compteurs de clés repartent après la plus grande clé après les migrations ; le test d'écran du modèle de lettre attend la valeur chargée et l'attente des assertions d'écran passe à 5 secondes (échec intermittent de la CI de la 0.6.2).
+- **Code** : la réception des fichiers est commune aux pièces et au document final (`src/upload.js`) ; la lettre PDF se dessine par page (`drawLetter`) pour la série.
+- **Aide** : fiche « Envoi en série » ; procédure « Déposer le document final signé » ; renvois ; données de démonstration avec trois courriers sortants ; captures régénérées.
+- **Recette** : `recette-v063.mjs` (21 contrôles) ; `recette-tout.mjs` lance sept scripts ; `recette.mjs` attend 21 fiches et la version 0.6.3.
+- **Tests** : `sortant-serie.test.js` (12), un test PostgreSQL du compteur de clés, `serie.test.tsx` (9) ; contrôle statique SQL étendu au nom de table contrôlé de `resetIdentities` ; 15 preuves d'échec, toutes détectées.
+
+## 0.6.2 du 08/12/2026, installée sur NIXUS, recettée par scripts et publiée sur GitHub le 08/12/2026 (n° 16, `4426867`, étiquette `v0.6.2`)
 
 Migration 016. Aucune dépendance changée : construction sans `--no-cache`.
 

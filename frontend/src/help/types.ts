@@ -52,8 +52,8 @@ export interface HelpTopic {
 export const PATHS: Record<Role, string[]> = {
   agent: ['bannettes', 'home', 'tickets', 'help', 'accessibility'],
   chef_service: ['bannettes', 'home', 'tickets', 'help', 'accessibility'],
-  secretariat: ['bannettes', 'registration', 'inbox', 'register', 'contacts', 'tickets', 'help', 'accessibility'],
-  gestionnaire: ['bannettes', 'registration', 'inbox', 'register', 'contacts', 'types', 'tickets', 'help', 'accessibility'],
+  secretariat: ['bannettes', 'registration', 'inbox', 'register', 'outgoing-batch', 'contacts', 'tickets', 'help', 'accessibility'],
+  gestionnaire: ['bannettes', 'registration', 'inbox', 'register', 'outgoing-batch', 'contacts', 'types', 'tickets', 'help', 'accessibility'],
   auditeur: ['home', 'consultations', 'tickets', 'help', 'accessibility'],
   admin: ['home', 'users', 'entities', 'services', 'types', 'settings', 'tickets', 'help', 'accessibility'],
 };
