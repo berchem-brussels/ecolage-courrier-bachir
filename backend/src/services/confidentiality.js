@@ -86,10 +86,35 @@ function handover(user, mailId, channel = 'api') {
   return mails.view(user, m.id);
 }
 
+/**
+ * Demande d'enregistrement complet (CR-006, E60, version 0.6.2) : le destinataire nommé d'un pli confidentiel déjà remis,
+ * après l'avoir ouvert, demande au registre de l'enregistrer complètement. Une seule demande en cours ; le registre y répond
+ * en changeant le niveau (setLevel), puis en complétant l'objet et le scan. Le journal d'audit ne garde pas la note.
+ */
+function requestFull(user, mailId, data = {}, channel = 'api') {
+  const mails = require('./mails');
+  const m = mails.loadRow(mailId);
+  const recipient = m.handed_at ? m.handed_to : (designeesOf(m.id)[0] || {}).id;
+  if (m.confidentiality !== 'confidentiel' ? !designeesOf(m.id).some((d) => d.id === user.id) && m.handed_to !== user.id : recipient !== user.id) throw new AppError(403, 'FORBIDDEN');
+  if (m.status === 'annule') throw new AppError(409, 'CANCELLED');
+  if (m.confidentiality !== 'confidentiel') throw new AppError(409, 'NOT_CONFIDENTIAL');
+  if (!m.handed_at) throw new AppError(409, 'NOT_HANDED');
+  if (m.full_request_at) throw new AppError(409, 'REQUEST_PENDING');
+  const note = typeof data.note === 'string' && data.note.trim() ? data.note.trim() : null;
+  const db = getDb();
+  db.transaction(() => {
+    db.prepare("UPDATE mails SET full_request_at = datetime('now'), full_request_by = ?, full_request_note = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ?").run(user.id, note, user.id, m.id);
+    const { registerMemberIds } = require('./attribution');
+    require('./notifications').notify(registerMemberIds(m.entity_id), m.id, 'demande_enregistrement', user.id);
+  })();
+  logAudit(user.id, 'mail.full_request', 'mail', m.id, { number: m.number, note: !!note }, channel);
+  return mails.view(user, m.id);
+}
+
 /** Historique des changements de niveau (registre seulement, le motif pouvant en dire long). */
 function changesOf(mailId) {
   return getDb().prepare(`SELECT c.id, c.from_level, c.to_level, c.reason, c.created_at, c.author_id, u.first_name AS author_first_name, u.last_name AS author_last_name
     FROM mail_confidentiality_changes c LEFT JOIN users u ON u.id = c.author_id WHERE c.mail_id = ? ORDER BY c.id DESC`).all(mailId);
 }
 
-module.exports = { GENERIC_SUBJECT, LEVELS, designableUsers, checkDesignees, designeesOf, writeDesignees, setLevel, handover, changesOf, levelOf: access.levelOf };
+module.exports = { GENERIC_SUBJECT, LEVELS, designableUsers, checkDesignees, designeesOf, writeDesignees, setLevel, handover, requestFull, changesOf, levelOf: access.levelOf };

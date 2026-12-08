@@ -135,7 +135,7 @@ export default function TraitementCard<M extends MailTreatment>({ mail, onChange
       {rights?.take && (
         <div style={{ marginBottom: 12 }}>
           <Alert type="info" showIcon style={{ marginBottom: 8 }} message={t('treat.take.help')} />
-          <Button type="primary" onClick={take} loading={busy}>{t('treat.take')}</Button>
+          <Button type="primary" onClick={take} loading={busy} data-shortcut="take">{t('treat.take')}</Button>
         </div>
       )}
 

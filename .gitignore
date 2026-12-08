@@ -38,6 +38,7 @@ Thumbs.db
 # Captures de l'aide : seuls les JPEG sont versés ; rapports et résultats locaux du script Playwright exclus
 frontend/public/help/report-*.txt
 frontend/test-results/
+frontend/audit-fiches.txt
 frontend/playwright-report/
 
 # Résultats locaux des scripts de recette (captures et rapports) : jamais dans le dépôt ni dans l'archive

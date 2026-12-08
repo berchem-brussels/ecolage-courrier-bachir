@@ -10,6 +10,31 @@ const topic: HelpTopic = {
   overviewShot: "accessibility-overview",
   procedures: [
     {
+      title: { fr: "Gagner du temps avec les raccourcis clavier", nl: "Tijd winnen met de sneltoetsen" },
+      when: { fr: "Quand vous enregistrez ou traitez beaucoup de courriers à la suite.", nl: "Wanneer u veel brieven na elkaar registreert of behandelt." },
+      steps: [
+        { fr: "Hors d'un champ, appuyez sur ? : la fenêtre {{shortcut.title}} donne la liste. Elle s'ouvre aussi par votre menu, en haut à droite.", nl: "Druk buiten een veld op ?: het venster {{shortcut.title}} geeft de lijst. Het opent ook via uw menu, rechtsboven." },
+        { fr: "Ctrl + Entrée enregistre le courrier en cours ; dans la file {{nav.inbox}}, Alt + Page suivante et Alt + Page précédente changent de fichier.", nl: "Ctrl + Enter registreert de huidige brief; in de wachtrij {{nav.inbox}} wisselen Alt + Page Down en Alt + Page Up van bestand." },
+        { fr: "Sur la fiche d'un courrier, Alt + A mène au formulaire d'attribution et Alt + P prend le courrier en charge.", nl: "Op de fiche van een brief leidt Alt + A naar het toewijzingsformulier en neemt Alt + P de brief in behandeling." },
+      ],
+      result: { fr: "Le raccourci fait exactement ce que ferait le bouton visible ; sans ce bouton à l'écran, il ne fait rien.", nl: "De sneltoets doet precies wat de zichtbare knop zou doen; zonder die knop op het scherm doet hij niets." },
+      errors: [
+        { problem: { fr: "Le raccourci ne fait rien.", nl: "De sneltoets doet niets." }, solution: { fr: "Le bouton qu'il vise n'est pas à l'écran, ou vous n'avez pas le droit de faire cette action. Le ? ne marche pas quand vous écrivez dans un champ.", nl: "De knop die hij beoogt staat niet op het scherm, of u mag die actie niet uitvoeren. Het ? werkt niet wanneer u in een veld schrijft." } },
+      ],
+    },
+    {
+      title: { fr: "Revoir la visite guidée d'un écran", nl: "De rondleiding van een scherm opnieuw bekijken" },
+      when: { fr: "La visite s'ouvre seule à la première ouverture des écrans principaux ; vous pouvez la revoir à tout moment.", nl: "De rondleiding opent vanzelf bij de eerste opening van de hoofdschermen; u kunt ze altijd opnieuw bekijken." },
+      steps: [
+        { fr: "Ouvrez votre menu, en haut à droite, sur votre nom.", nl: "Open uw menu, rechtsboven, op uw naam." },
+        { fr: "Choisissez {{tour.replay}}, puis avancez avec {{tour.next}}.", nl: "Kies {{tour.replay}} en ga verder met {{tour.next}}." },
+      ],
+      result: { fr: "La visite montre le but de l'écran, puis l'entité active, la recherche, l'aide et les raccourcis.", nl: "De rondleiding toont het doel van het scherm, daarna de actieve entiteit, het zoeken, de hulp en de sneltoetsen." },
+      errors: [
+        { problem: { fr: "La visite revient à chaque ouverture.", nl: "De rondleiding komt bij elke opening terug." }, solution: { fr: "Votre navigateur n'enregistre pas les données des sites (navigation privée, réglage du poste) : allez au bout de la visite ou fermez-la par la croix.", nl: "Uw browser bewaart geen sitegegevens (privénavigatie, instelling van de computer): doorloop de rondleiding of sluit ze met het kruisje." } },
+      ],
+    },
+    {
       title: { fr: "Utiliser l'application au clavier", nl: "De toepassing met het toetsenbord gebruiken" },
       when: { fr: "Quand vous n'utilisez pas la souris.", nl: "Wanneer u de muis niet gebruikt." },
       steps: [

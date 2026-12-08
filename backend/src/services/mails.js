@@ -37,12 +37,13 @@ const COLUMNS = `m.id, m.number, m.entity_id, e.code AS entity_code, m.register_
   cr.label_fr AS close_reason_label_fr, cr.label_nl AS close_reason_label_nl, m.close_note,
   m.confidentiality, m.handed_by, hb.first_name AS handed_by_first_name, hb.last_name AS handed_by_last_name, m.handed_to,
   ht.first_name AS handed_to_first_name, ht.last_name AS handed_to_last_name, m.handed_at,
+  m.full_request_at, m.full_request_by, fr.first_name AS full_request_by_first_name, fr.last_name AS full_request_by_last_name, m.full_request_note,
   m.created_at, m.updated_at`;
 const FROM = `FROM mails m JOIN entities e ON e.id = m.entity_id JOIN contacts c ON c.id = m.sender_contact_id
   JOIN mail_types t ON t.id = m.type_id LEFT JOIN users u ON u.id = m.created_by
   LEFT JOIN org_services sv ON sv.id = m.service_id LEFT JOIN users ag ON ag.id = m.agent_id
   LEFT JOIN users tk ON tk.id = m.taken_by LEFT JOIN users cb ON cb.id = m.closed_by LEFT JOIN close_reasons cr ON cr.id = m.close_reason_id
-  LEFT JOIN users hb ON hb.id = m.handed_by LEFT JOIN users ht ON ht.id = m.handed_to`;
+  LEFT JOIN users hb ON hb.id = m.handed_by LEFT JOIN users ht ON ht.id = m.handed_to LEFT JOIN users fr ON fr.id = m.full_request_by`;
 
 function load(id) {
   const m = getDb().prepare(`SELECT ${COLUMNS} ${FROM} WHERE m.id = ?`).get(id);

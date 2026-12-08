@@ -1,39 +1,45 @@
-# Manifeste, version 0.6.1 du 08/12/2026
+# Manifeste, version 0.6.2 du 08/12/2026
 
-Archive `courrier-v0_6_1.tar.gz`, un seul dossier `courrier/`. La 0.6.1 reprend tout le contenu de la 0.6.0, installée le 25/11/2026 et **non publiée** : la dernière version publiée sur GitHub est la 0.5.0 (demande de fusion n° 12, `9e9397b`), et la demande de fusion de la 0.6.1 porte donc aussi tous les changements de la 0.6.0 (manifeste de la 0.6.0 : 99 fichiers nouveaux, 104 modifiés depuis la 0.5.0). Ce manifeste liste les changements **depuis la 0.6.0**.
+Archive `courrier-v0_6_2.tar.gz`, un seul dossier `courrier/`. Ce manifeste liste les changements **depuis la 0.6.1** (publiée sur GitHub le 08/12/2026, demande de fusion n° 13, `73f5de6`).
 
 ## Dépendances
 
-Serveur : `exceljs` 4.4.0 passe de `dependencies` à `devDependencies` (il ne sert plus qu'aux tests) ; aucune dépendance ajoutée. Interface : `react-router-dom` 7.18.7 (au lieu de 7.18.4). Numéros de version passés à 0.6.1 dans les deux `package.json` et leurs verrous. Images de base inchangées.
+Aucune dépendance ajoutée ni changée. Numéros de version passés à 0.6.2 dans les deux `package.json` et leurs verrous. Images de base inchangées : construction sans `--no-cache`. Migration 016.
 
 ## Suites jouées le 08/12/2026 (Node v22.23.5, npm 10.9.9, bac à sable)
 
 | Suite | Commande | Résultat recopié de la sortie |
 | --- | --- | --- |
-| Serveur sur sql.js | `cd backend && npm test` | tests 360, pass 360, fail 0, skipped 0 |
-| Serveur sur PostgreSQL 16.15 réel | `cd backend && DB_ENGINE=postgres DATABASE_URL=… npm test` | tests 360, pass 360, fail 0, skipped 0 |
-| Écrans | `cd frontend && npm test` | Test Files 18 passed, Tests 304 passed, 1 skipped |
+| Serveur sur sql.js | `cd backend && npm test` | tests 372, pass 372, fail 0, skipped 0 |
+| Serveur sur PostgreSQL 16.15 réel | `cd backend && DB_ENGINE=postgres DATABASE_URL=… npm test` | tests 372, pass 372, fail 0, skipped 0 |
+| Écrans | `cd frontend && npm test` | Test Files 19 passed, Tests 317 passed, 1 skipped |
 | Contrôle strict des captures | `cd frontend && npm run help:check` | Tests 22 passed |
-| Typage, accessibilité statique, construction | `npx tsc -b`, `npm run a11y`, `npm run build` | 0 erreur, 0 erreur, built |
+| Typage, accessibilité statique, construction | `npx tsc --noEmit`, `npm run a11y`, `npm run build` | 0 erreur, 0 erreur, built |
 | Audit serveur et interface | `npm audit --omit=dev` dans les deux dossiers | found 0 vulnerabilities |
-| Scripts de recette | sur l'instance de démonstration, navigateur sans affichage | `recette.mjs` 41, `recette-faq.mjs` 5, `recette-e55.mjs` 36, `recette-agent.mjs` 69, `recette-confidentialite.mjs` 37, `recette-v060.mjs` 49 : conformes |
-| Garde des scripts | les trois scripts corrigés avec un mauvais mot de passe | code de sortie 1, « ÉCHEC interruption avant la fin » |
-| Classeur Excel | fichier produit relu par `exceljs`, `openpyxl` et LibreOffice | lisible, en-têtes, filtre, première ligne figée, texte jamais évalué |
+| Fiches contre écrans | `npm run help:audit` sur l'instance de démonstration | 1 passed |
+| Captures d'aide | `npm run help:capture` | 1 passed ; 50 images et rapports régénérés |
+| Scripts de recette | `recette-tout.mjs` sur la démonstration, navigateur sans affichage | `recette.mjs` 41, `recette-faq.mjs` 5, `recette-e55.mjs` 36, `recette-agent.mjs` 69, `recette-confidentialite.mjs` 37, `recette-v060.mjs` 49 : 237 conformes, une seule session du compte de recette |
+| Session partagée | `recette-faq.mjs` avec un mauvais mot de passe | avec la session : 5 conformes ; sans : code 1, « ÉCHEC connexion » |
+| Preuves d'échec | contournements un à un (`docs/SECURITE.md`) | 13 détectés, 1 mutant équivalent |
 
-Sur l'instance d'acceptance, le 08/12/2026, la **0.6.0** : six scripts de recette, 237 contrôles conformes.
+Non jouées dans cet environnement : Docker (construction et démarrage des images), Node 20 de l'image, la recette sur l'instance d'acceptance, la visite guidée dans le Chrome du poste (vue ici dans Chromium sans outil d'essai apparent : ouverture, Échap, liste des raccourcis).
 
-Non jouées dans cet environnement : Docker (construction et démarrage des images), Node 20 de l'image, Microsoft Excel (ouverture du classeur), la recette de la 0.6.1 sur l'instance d'acceptance. Non refaites : les captures d'aide (aucun écran ne change), l'audit des fiches et les preuves d'échec de la 0.6.0 (code inchangé hors des fichiers listés ci-dessous).
+Les deux premiers passages de `help:audit` et de `help:capture` après un redémarrage de la démonstration ont échoué sur l'attente de la page de connexion, puis sont passés tels quels : instabilité de l'outil, pas de l'application.
 
-## Fichiers nouveaux depuis la 0.6.0 (4)
+## Fichiers nouveaux depuis la 0.6.1 (9)
 
-- `NOTES_LIVRAISON_v0.6.1.md`
-- `backend/src/xlsx-writer.js`
-- `backend/tests/limite-connexion.test.js`
-- `backend/tests/xlsx-writer.test.js`
+- `NOTES_LIVRAISON_v0.6.2.md`
+- `backend/tests/adresse-email.test.js`
+- `backend/tests/demande-enregistrement.test.js`
+- `frontend/help-capture/recette-tout.mjs`
+- `frontend/help-capture/session.mjs`
+- `frontend/src/components/GuidedTour.tsx`
+- `frontend/src/components/HeaderEntity.tsx`
+- `frontend/src/components/Shortcuts.tsx`
+- `frontend/src/test/raccourcis.test.tsx`
 
-## Fichiers modifiés depuis la 0.6.0 (20)
+## Fichiers modifiés depuis la 0.6.1 (49, plus 50 captures et rapports de l'aide)
 
-- `.env.example`
 - `.gitignore`
 - `CHANGELOG.md`
 - `DECISIONS.md`
@@ -42,29 +48,50 @@ Non jouées dans cet environnement : Docker (construction et démarrage des imag
 - `MANIFESTE.md`
 - `backend/package-lock.json`
 - `backend/package.json`
-- `backend/src/routes/auth.js`
-- `backend/src/services/exports.js`
-- `docker-compose.yml`
+- `backend/src/database.js`
+- `backend/src/mcp.js`
+- `backend/src/routes/mail-confidentiality.js`
+- `backend/src/schemas.js`
+- `backend/src/services/access.js`
+- `backend/src/services/confidentiality.js`
+- `backend/src/services/mail-settings.js`
+- `backend/src/services/mails.js`
 - `docs/APRES-DEPLOIEMENT.md`
 - `docs/SECURITE.md`
+- `docs/fonctionnel/confidentialite.md`
+- `frontend/help-capture/recette-agent.mjs`
 - `frontend/help-capture/recette-confidentialite.mjs`
 - `frontend/help-capture/recette-e55.mjs`
+- `frontend/help-capture/recette-faq.mjs`
 - `frontend/help-capture/recette-v060.mjs`
 - `frontend/help-capture/recette.mjs`
 - `frontend/package-lock.json`
 - `frontend/package.json`
+- `frontend/src/components/AppLayout.tsx`
+- `frontend/src/components/AttributionCard.tsx`
+- `frontend/src/components/ConfidentialityCard.tsx`
+- `frontend/src/components/EntityChoice.tsx`
+- `frontend/src/components/NotificationBell.tsx`
+- `frontend/src/components/RegistrationForm.tsx`
+- `frontend/src/components/TraitementCard.tsx`
+- `frontend/src/help/HelpButton.tsx`
+- `frontend/src/help/topics/accessibility.ts`
+- `frontend/src/help/topics/bannettes.ts`
+- `frontend/src/help/topics/dashboard.ts`
+- `frontend/src/help/topics/outgoing.ts`
+- `frontend/src/help/topics/register.ts`
+- `frontend/src/help/topics/registration.ts`
+- `frontend/src/help/topics/substitutions.ts`
+- `frontend/src/help/topics/types.ts`
+- `frontend/src/hints.ts`
+- `frontend/src/i18n.ts`
+- `frontend/src/pages/InboxPage.tsx`
+- `frontend/src/test/confidentialite.test.tsx`
+- `frontend/src/test/pages.test.tsx`
+- `frontend/src/test/tableau.test.tsx`
 
-## Fichiers supprimés depuis la 0.6.0 (10)
+Captures et rapports régénérés : `frontend/public/help/fr/*.jpg`, `frontend/public/help/nl/*.jpg`, `report-fr.txt`, `report-nl.txt`.
 
-Images produites par les scripts de recette sur l'instance de démonstration, entrées par erreur dans l'archive 0.6.0 (jamais publiée) ; désormais exclues par `.gitignore`.
+## Fichiers supprimés depuis la 0.6.1 (0)
 
-- `frontend/agent-fiche.png`
-- `frontend/agent-traitement.png`
-- `frontend/captures/01-bannettes-cloche.png`
-- `frontend/captures/02-fiche-attribution.png`
-- `frontend/captures/03-panneau-registre.png`
-- `frontend/captures/04-panneau-neerlandais.png`
-- `frontend/captures/05-faq-modification.png`
-- `frontend/captures/06-faq-retiree.png`
-- `frontend/captures/07-aide-creation-compte.png`
-- `frontend/secretariat-renvoi.png`
+Aucun.

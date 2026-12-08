@@ -19,6 +19,7 @@ L'administrateur, l'auditeur et l'autre entité ne lisent jamais un courrier res
 3. Quand le pli est remis fermé à son destinataire, le registre ouvre la fiche et enregistre la remise : qui remet (la personne qui enregistre), qui reçoit (le destinataire nommé), la date et l'heure sont posées par le serveur. La remise se fait une fois.
 4. Le registre peut changer le niveau d'un courrier enregistré (normal ou restreint) avec un motif obligatoire. Le motif et le changement se lisent à l'historique, par le registre seulement, et sont inscrits au journal d'audit sans objet ni nom.
 5. Un courrier déjà enregistré ne devient pas confidentiel : son objet aurait déjà été écrit. Un pli confidentiel peut redescendre (le destinataire l'a ouvert).
+6. Depuis la 0.6.2 (CR-006, E60) : le destinataire nommé d'un pli déjà remis, après l'avoir ouvert, clique sur « Demander l'enregistrement complet » (note facultative). Le secrétariat et le gestionnaire du registre sont notifiés ; ils changent le niveau avec un motif, puis complètent l'objet et le scan. Une seule demande en cours ; la note n'entre pas au journal d'audit et n'est jamais lue par un assistant.
 
 ## Assistants (MCP)
 

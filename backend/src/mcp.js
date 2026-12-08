@@ -127,6 +127,10 @@ const TOOLS = [
     fr: 'Enregistre la remise d’un pli confidentiel fermé à son destinataire nommé (secrétariat ou gestionnaire) : qui remet, qui reçoit, date et heure.',
     nl: 'Registreert de overhandiging van een gesloten vertrouwelijke omslag aan de genoemde bestemmeling (secretariaat of beheerder): wie overhandigt, wie ontvangt, datum en uur.',
     run: (u, a) => conf.handover(u, a.id, 'mcp') },
+  { name: 'request_full_registration', route: 'POST /api/mails/:id/full-request', schema: { type: 'object', properties: { id: { type: 'integer', minimum: 1 }, note: { type: 'string', maxLength: 1000 } }, required: ['id'], additionalProperties: false },
+    fr: 'Demande au registre l’enregistrement complet d’un pli confidentiel déjà remis (destinataire nommé seulement, après ouverture), avec une note facultative.',
+    nl: 'Vraagt het register om een reeds overhandigde vertrouwelijke omslag volledig te registreren (enkel de genoemde bestemmeling, na opening), met een facultatieve nota.',
+    run: (u, { id, ...a }) => conf.requestFull(u, id, a, 'mcp') },
   { name: 'list_designable_users', route: 'GET /api/mails/designable-users', read: true, schema: S.designableList,
     fr: 'Liste les agents et responsables de service que le registre peut désigner dans une entité (prénom, nom, rôle).',
     nl: 'Lijst van de bedienden en dienstverantwoordelijken die het register in een entiteit kan aanduiden (voornaam, naam, rol).',
@@ -479,7 +483,7 @@ function redactForAssistant(value) {
   if (Array.isArray(value)) return value.map(redactForAssistant);
   if (!value || typeof value !== 'object') return value;
   if (value.confidentiality === 'confidentiel') {
-    const out = { ...value, subject: conf.GENERIC_SUBJECT, notes: null, addressee_name: null, sender_reference: null };
+    const out = { ...value, subject: conf.GENERIC_SUBJECT, notes: null, addressee_name: null, sender_reference: null, ...('full_request_note' in value ? { full_request_note: null } : {}) };
     if ('comments' in out) out.comments = [];
     if (Array.isArray(out.timeline)) out.timeline = out.timeline.filter((i) => i.type !== 'commentaire');
     if ('pieces' in out) out.pieces = [];

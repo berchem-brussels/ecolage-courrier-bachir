@@ -6,7 +6,7 @@ const topic: HelpTopic = {
   layout: [
     { fr: "[[1]] Les onglets sont les bannettes. Le nombre entre parenthèses est le nombre de courriers qu'elle contient. Le secrétariat voit {{box.a_enregistrer}} et {{box.a_attribuer}}. Les agents et les responsables voient {{box.mon_service}}, {{box.moi}} et {{box.en_copie}}.", nl: "[[1]] De tabbladen zijn de bakjes. Het aantal tussen haakjes is het aantal brieven erin. Het secretariaat ziet {{box.a_enregistrer}} en {{box.a_attribuer}}. De bedienden en diensthoofden zien {{box.mon_service}}, {{box.moi}} en {{box.en_copie}}." },
     { fr: "[[2]] La liste montre le courrier de la bannette choisie. Un clic sur une ligne ouvre la fiche du courrier, avec son attribution.", nl: "[[2]] De lijst toont de post van het gekozen bakje. Een klik op een rij opent de fiche van de brief, met zijn toewijzing." },
-    { fr: "Si vous avez un rôle dans les deux entités, des boutons au-dessus de la liste choisissent l'entité dont vous voyez les bannettes.", nl: "Als u een rol in beide entiteiten hebt, kiezen knoppen boven de lijst van welke entiteit u de bakjes ziet." },
+    { fr: "Si vous avez un rôle dans les deux entités, la liste {{layout.entity}} de l'en-tête choisit l'entité dont vous voyez les bannettes.", nl: "Als u een rol in beide entiteiten hebt, kiest de lijst {{layout.entity}} in de kop van welke entiteit u de bakjes ziet." },
     { fr: "Un clic sur {{box.a_enregistrer}} ouvre la file des fichiers déposés, à enregistrer.", nl: "Een klik op {{box.a_enregistrer}} opent de wachtrij van de neergelegde bestanden, die geregistreerd moeten worden." },
     { fr: "Les agents et les responsables voient aussi l'onglet {{box.clos}} : il garde les courriers clos de leur service, qui ne figurent plus dans les autres onglets.", nl: "Bedienden en diensthoofden zien ook het tabblad {{box.clos}}: daarin staan de afgesloten brieven van hun dienst, die niet meer in de andere tabbladen staan." },
   ],
@@ -102,6 +102,19 @@ const topic: HelpTopic = {
       result: { fr: "Le commentaire apparaît dans la liste et dans l'historique. Il ne se modifie pas et ne se supprime pas : on le complète par un autre. L'agent nommé reçoit une notification, sans le texte du commentaire.", nl: "De opmerking verschijnt in de lijst en in de geschiedenis. Ze kan niet gewijzigd of gewist worden: men vult ze aan met een andere. De aangeduide bediende ontvangt een melding, zonder de tekst van de opmerking." },
       errors: [
         { problem: { fr: "Un collègue d'un autre service ne voit pas mon commentaire.", nl: "Een collega van een andere dienst ziet mijn opmerking niet." }, solution: { fr: "Un commentaire réservé au service traitant n'est lu que par ce service et par le registre. Choisissez {{treat.scope.entity}} pour qu'il soit lu de toutes les personnes qui voient le courrier.", nl: "Een opmerking voor de behandelende dienst wordt enkel door die dienst en het register gelezen. Kies {{treat.scope.entity}} zodat ze gelezen wordt door iedereen die de brief ziet." } },
+      ],
+    },
+    {
+      title: { fr: "Demander l'enregistrement complet d'un pli confidentiel", nl: "De volledige registratie van een vertrouwelijke omslag aanvragen" },
+      when: { fr: "Quand vous avez reçu et ouvert un pli confidentiel qui doit finalement être traité comme un courrier ordinaire.", nl: "Wanneer u een vertrouwelijke omslag hebt ontvangen en geopend die uiteindelijk als een gewone brief behandeld moet worden." },
+      steps: [
+        { fr: "Ouvrez la fiche du pli depuis {{nav.bannettes}}, puis le cadre {{conf.title}}.", nl: "Open de fiche van de omslag via {{nav.bannettes}} en daarna het kader {{conf.title}}." },
+        { fr: "Écrivez, si vous le voulez, une {{conf.full_request.note}} : l'objet en quelques mots et le service concerné, sans donnée sensible.", nl: "Schrijf eventueel een {{conf.full_request.note}}: het onderwerp in enkele woorden en de betrokken dienst, zonder gevoelige gegevens." },
+        { fr: "Cliquez sur {{conf.full_request}}.", nl: "Klik op {{conf.full_request}}." },
+      ],
+      result: { fr: "Le message {{conf.full_request.done}} s'affiche. Le secrétariat et le gestionnaire du registre reçoivent une notification ; ils changent le niveau du courrier, complètent l'objet et ajoutent le scan.", nl: "Het bericht {{conf.full_request.done}} verschijnt. Het secretariaat en de registerbeheerder krijgen een melding; zij wijzigen het niveau van de brief, vullen het onderwerp aan en voegen de scan toe." },
+      errors: [
+        { problem: { fr: "Le bouton {{conf.full_request}} n'apparaît pas.", nl: "De knop {{conf.full_request}} verschijnt niet." }, solution: { fr: "Seul le destinataire nommé le voit, après la remise du pli, et une seule demande peut être en cours. Si le registre n'a pas encore enregistré la remise, demandez-le-lui.", nl: "Enkel de genoemde bestemmeling ziet hem, na de overhandiging van de omslag, en er kan maar één aanvraag lopen. Als het register de overhandiging nog niet heeft geregistreerd, vraag het hem dan." } },
       ],
     },
   ],

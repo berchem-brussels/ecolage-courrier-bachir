@@ -785,6 +785,27 @@ const MIGRATIONS = [
     ALTER TABLE mails ADD COLUMN answered_at TEXT;
     ALTER TABLE mails ADD COLUMN answered_by INTEGER REFERENCES outgoing_mails(id) ON DELETE SET NULL
   `],
+  // Version 0.6.2, demande d'enregistrement complet d'un pli (CDC CR-006, E60) : le destinataire d'un pli confidentiel remis
+  // demande, après ouverture, que le registre l'enregistre complètement (objet, scan, niveau). La demande garde sa date, son auteur et
+  // une note facultative ; la cloche connaît une nature de plus, « demande_enregistrement », pour le registre de l'entité.
+  ['016_demande_enregistrement', `
+    ALTER TABLE mails ADD COLUMN full_request_at TEXT;
+    ALTER TABLE mails ADD COLUMN full_request_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
+    ALTER TABLE mails ADD COLUMN full_request_note TEXT;
+    CREATE TABLE notifications_v16 (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      mail_id INTEGER NOT NULL REFERENCES mails(id) ON DELETE RESTRICT,
+      kind TEXT NOT NULL CHECK (kind IN ('attribue', 'service', 'copie', 'renvoye', 'commente', 'clos', 'rouvert', 'rappel', 'echeance', 'escalade', 'escalade_secretariat', 'tache', 'tache_faite', 'mention', 'demande_enregistrement')),
+      author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      read_at TEXT
+    );
+    INSERT INTO notifications_v16 (id, user_id, mail_id, kind, author_id, created_at, read_at) SELECT id, user_id, mail_id, kind, author_id, created_at, read_at FROM notifications;
+    DROP TABLE notifications;
+    ALTER TABLE notifications_v16 RENAME TO notifications;
+    CREATE INDEX idx_notifications_user ON notifications(user_id, read_at)
+  `],
 ];
 
 function migrate() {

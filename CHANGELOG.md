@@ -1,20 +1,33 @@
 # Historique des versions
 
-Application courrier · version 0.6.1 · historique au 08/12/2026
+Application courrier · version 0.6.2 · historique au 08/12/2026
 
-## 0.6.1 du 08/12/2026, livrée, à installer sur NIXUS et à recetter
+## 0.6.2 du 08/12/2026, livrée, à installer sur NIXUS et à recetter
+
+Migration 016. Aucune dépendance changée : construction sans `--no-cache`.
+
+- **Alertes CodeQL (E98)** : le contrôle d'adresse des réglages de messagerie (`mail-settings.js`) n'emploie plus d'expression régulière ambiguë ; temps linéaire ; test de durée (`adresse-email.test.js`).
+- **Entité active dans l'en-tête (CE-002, E3)** : liste « Entité active » (composant `HeaderEntity`) pour qui a un rôle dans deux entités ; le choix vaut pour tous les écrans, se garde dans l'adresse (`?entite=`) et est retenu dans le navigateur ; les boutons d'entité des écrans disparaissent ; neuf fiches d'aide adaptées.
+- **Demande d'enregistrement complet d'un pli (CR-006, E60)** : sur la fiche d'un pli confidentiel remis, le destinataire nommé clique sur « Demander l'enregistrement complet » (note facultative, 1 000 caractères) ; le secrétariat et le gestionnaire reçoivent la notification « Enregistrement complet d'un pli demandé » et voient la demande sur la fiche ; ils y répondent en changeant le niveau. Migration 016 (`full_request_at`, `full_request_by`, `full_request_note`, nature `demande_enregistrement`, table `notifications` reconstruite) ; route `POST /api/mails/:id/full-request` ; outil MCP `request_full_registration` ; droit `rights.full_request` ; la note n'entre pas au journal d'audit et n'est jamais lue par un assistant.
+- **Raccourcis clavier (CE-151)** : Ctrl + Entrée (enregistrer, et passer au suivant dans la file), Alt + Page suivante et Alt + Page précédente (fichier de la file), Alt + A (formulaire d'attribution), Alt + P (prendre en charge), « ? » (liste des raccourcis, aussi dans le menu de la personne). Un raccourci clique le bouton visible qu'il vise, rien d'autre.
+- **Visite guidée (CE-157)** : à la première ouverture du tableau de bord, des bannettes, du registre, de l'enregistrement, de la file, du courrier sortant, des tâches et de la recherche ; étapes tirées de la fiche d'aide (but de l'écran, entité active, recherche, aide, raccourcis) ; relançable par « Visite guidée de cet écran » ; fermée par Échap ; jamais ouverte sous un outil d'essai (E99).
+- **Scripts de recette** : `recette-tout.mjs` (une seule session du compte de recette pour les six scripts, passée par une variable de processus, puis déconnexion) et `session.mjs` ; `recette.mjs` attend la version 0.6.2.
+- **Aide** : procédures « Demander l'enregistrement complet d'un pli confidentiel », « Répondre à une demande d'enregistrement complet d'un pli », « Gagner du temps avec les raccourcis clavier », « Revoir la visite guidée d'un écran » ; explication du champ « Note pour le registre » ; captures régénérées.
+- **Tests** : serveur 372 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 ; écrans 317 réussis et 1 ignoré ; `help:check` 22 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit --omit=dev` à 0 dans les deux dossiers ; `help:audit` réussi ; sur la démonstration, `recette-tout.mjs` : 41, 5, 36, 69, 37 et 49 contrôles conformes ; preuves d'échec : 13 contournements détectés, 1 mutant équivalent. Défaut trouvé par `recette.mjs` pendant la construction et corrigé : la liste de l'en-tête n'avait ni identifiant ni nom (remarque de Chrome).
+
+## 0.6.1 du 08/12/2026, installée sur NIXUS, recettée par scripts et publiée sur GitHub le 08/12/2026 (n° 13, `73f5de6`, étiquette `v0.6.1`)
 
 Petite version née de la recette de la 0.6.0. Aucune migration. Dépendances changées (`exceljs` sort de l'image, `react-router-dom` 7.18.7) : construction **avec `--no-cache`**.
 
 - **Limite de connexion réglable en acceptance (E96)** : `LOGIN_RATE_MAX` dans `.env` relève la limite de 15 connexions par quart d'heure, seulement si `APP_ENVIRONMENT=acceptance` ; ignoré en production ; une valeur absurde ou inférieure à 15 est ignorée. Passé au conteneur par `docker-compose.yml`, décrit dans `.env.example`.
 - **Scripts de recette** : `recette.mjs` ouvre, au contrôle 11, le premier courrier non confidentiel (il échouait sur un pli) et attend la version 0.6.1 ; `recette-confidentialite.mjs`, `recette-e55.mjs` et `recette-v060.mjs` comptent en échec une interruption hors d'un contrôle (un passage interrompu s'était dit « conforme ») ; `recette-v060.mjs` accepte toute version 0.6.x.
 - **Audits de dépendances revenus à 0** : le 08/12/2026, `npm audit --omit=dev` signalait 7 alertes côté serveur (2 hautes), toutes par `exceljs` 4.4.0 (`unzipper`, `glob`, sans correctif), et 2 alertes hautes côté interface (`react-router` avant 7.18.5). Aucune n'était exploitable ici (l'application n'écrit que des classeurs et ne fait pas de rendu côté serveur), mais le standard exige 0.
-- **Export Excel sans dépendance** : écrivain maison `backend/src/xlsx-writer.js` (classeur d'une feuille : en-têtes en gras, première ligne figée, filtre, largeurs, cellules toujours en texte) ; `exceljs` ne sert plus qu'aux tests, pour relire le fichier produit ; il sort de l'image de production (E86 clos). Fichier validé par `exceljs`, `openpyxl` et LibreOffice ; pas par Microsoft Excel lui-même (à vérifier à la recette).
+- **Export Excel sans dépendance** : écrivain maison `backend/src/xlsx-writer.js` (classeur d'une feuille : en-têtes en gras, première ligne figée, filtre, largeurs, cellules toujours en texte) ; `exceljs` ne sert plus qu'aux tests, pour relire le fichier produit ; il sort de l'image de production (E86 clos). Fichier validé par `exceljs`, `openpyxl` et LibreOffice ; et, à la recette du 08/12/2026, par Microsoft Excel 16.0 (aucune réparation).
 - **`react-router-dom` 7.18.7** (correctif de sécurité).
 - **Archive** : dix images produites par les scripts de recette, entrées par erreur dans l'archive 0.6.0 (non publiée), sont retirées et exclues par `.gitignore`.
 - **Tests** : serveur 360 tests, 0 échec, aucun ignoré, sur sql.js et sur PostgreSQL 16.15 ; écrans 304 réussis et 1 ignoré ; `help:check` 22 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit --omit=dev` à 0 dans les deux dossiers ; sur la démonstration, les six scripts de recette : 41, 5, 36, 69, 37 et 49 contrôles conformes ; preuve d'échec de la garde des scripts : un mauvais mot de passe donne « ÉCHEC interruption avant la fin » et un code de sortie 1 dans les trois scripts corrigés. Captures d'aide non régénérées (aucun écran ne change ; elles montrent `v0.6.0` au bas du menu).
 
-## 0.6.0 du 25/11/2026, installée sur NIXUS le 25/11/2026, recettée par scripts le 08/12/2026, non publiée
+## 0.6.0 du 25/11/2026, installée sur NIXUS le 25/11/2026, recettée par scripts le 08/12/2026, publiée avec la 0.6.1
 
 Version unique décidée par le conducteur le 24/11/2026 (E94) : parties des étapes 5 bis, 6, 9, 10, 11, 15, 16 et 17, et préparation de l'étape 8. Migrations 012 à 015. Dépendances ajoutées : `exceljs` 4.4.0 (surcharge `uuid` 11.1.1, E86), `nodemailer` 10.6.1 (E87), `pdfkit` 0.18.0, `pg` 8.23.1 ; construction avec `--no-cache`. Le moteur de base ne change pas à l'installation : PostgreSQL est livré dormant (E85).
 

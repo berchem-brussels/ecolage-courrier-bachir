@@ -1,6 +1,6 @@
 # Après déploiement
 
-Application courrier · version 0.6.1 · journal des déploiements au 08/12/2026 (0.6.1 livrée, non installée ; 0.6.0 en service)
+Application courrier · version 0.6.2 · journal des déploiements au 08/12/2026 (0.6.2 livrée, à installer ; 0.6.1 en service)
 
 Ce fichier reprend en tête les procédures sur NIXUS, puis un bloc par version déployée, la plus récente d'abord. Les commandes se donnent une à une dans la conversation, avec leur résultat attendu, et la suivante n'arrive qu'après le résultat de la précédente. Chaque commande dit sur quelle machine elle s'exécute.
 
@@ -46,7 +46,29 @@ Retour arrière : rejouer les étapes 3 à 11 avec l'archive précédente, rest�
 
 Faite le 13/10/2026 (bloc 0.1.0). La procédure complète est dans `NOTES_LIVRAISON_v0.1.0.md` de l'archive. Elle ne se rejoue pas : le dossier, le `.env`, les volumes et la tâche de sauvegarde existent.
 
-## 2. Version 0.6.1, livrée le 08/12/2026, à installer et recetter
+### 1.4 Déploiement par `courrier-deploy` (depuis le 08/12/2026, E97)
+
+Sur l'hôte, `sudo courrier-deploy <action>` sans mot de passe, pour `administrator` seulement ; tout autre `sudo` demande le mot de passe. Actions : `backup`, `check X_Y_Z` (taille, empreinte, nombre d'entrées), `extract X_Y_Z` (retire `backend`, `frontend`, `docs` puis extrait ; refuse une archive illisible), `env-acceptance` (ajoute `LOGIN_RATE_MAX=1000` si `.env` est en acceptance), `env-limite-standard` (retire la ligne), `build [--no-cache]`, `up`, `ps`, `logs [N]`, `version`. Chaque appel est noté dans un journal de l'hôte. L'archive se copie depuis le PC par `scp -O <archive> <hôte>:<dossier>/`. Retrait : `sudo sh courrier-deploy-retrait.sh` (action 51). Une mise à jour majeure de DSM peut effacer la règle : le programme demande alors le mot de passe.
+
+## 2. Version 0.6.2, livrée le 08/12/2026, à installer et recetter
+
+Migration 016 (sauvegarde obligatoire). Aucune dépendance changée : construction **sans** `--no-cache`. `docker-compose.yml` inchangé. Installation par `courrier-deploy` (section 1.4), lancée depuis le PC du conducteur.
+
+| Étape | Résultat attendu |
+| --- | --- |
+| Archive | `courrier-v0_6_2.tar.gz` copiée par `scp -O` ; taille et SHA-256 donnés dans la conversation, identiques sur le PC et sur NIXUS |
+| Sauvegarde | `courrier-deploy backup` : `sauvegarde terminée, N sauvegardes conservées.` |
+| Extraction | `courrier-deploy check 0_6_2` puis `extract 0_6_2` : versions 0.6.2 dans les deux `package.json` |
+| Construction | `courrier-deploy build` ; code 0, aucune ligne `ERROR` |
+| Démarrage | `courrier-deploy up` : `[DB] Migration 016_demande_enregistrement appliquée`, `[APP] API 0.6.2 sur le port 3001` ; deux conteneurs `Up (healthy)` |
+| Version | `{"data":{"version":"0.6.2"},"meta":{"envelope":1,"version":"0.6.2"}}` |
+| Recette par scripts (PC) | `recette-tout.mjs` : une session du compte de recette ; 41, 5, 36, 69, 37 et 49 contrôles conformes |
+| À l'écran | Liste « Entité active » dans l'en-tête (compte avec deux entités) ; visite guidée à la première ouverture du registre ; « ? » ouvre la liste des raccourcis ; demande d'enregistrement complet d'un pli par son destinataire, notification au registre |
+| Retour arrière | Archive 0.6.1 sans restauration de base : la migration 016 n'ajoute que trois colonnes et une nature de notification permise, que la 0.6.1 ignore ; la sauvegarde reste là en cas de doute |
+
+## 3. Version 0.6.1, installée, recettée par scripts et publiée le 08/12/2026
+
+Installée sur NIXUS le 08/12/2026 : archive copiée depuis le PC par `scp` (empreinte relue sur NIXUS, identique), 41 sauvegardes conservées (rotation), 402 entrées, ancien code retiré, ligne `LOGIN_RATE_MAX=1000` ajoutée à `.env` (`APP_ENVIRONMENT=acceptance` présent), construction avec `--no-cache` en 9 min (deux constructions simultanées, aucune ligne `ERROR`), deux conteneurs `Up (healthy)`, `[APP] API 0.6.1 sur le port 3001`, aucune migration, version 0.6.1 servie en HTTPS. Commandes lancées par Claude depuis le PC du conducteur, par le programme `courrier-deploy` (DECISIONS.md, 08/12/2026 ; E97). Recette par scripts le jour même : 41, 5, 36, 69, 37 et 49 contrôles conformes (237), sans attente entre les scripts (le réglage `LOGIN_RATE_MAX` agit) ; `recette-faq.mjs` interrompu au premier passage par une course de navigation (page d'accueil pendant l'ouverture du registre), conforme au second. Export Excel ouvert dans Microsoft Excel 16.0 sur le PC : aucune réparation, feuille « Registre des entrées », en-têtes en gras, première ligne figée, filtre. Publiée sur GitHub le 08/12/2026 (demande de fusion n° 13, fusion `73f5de6`, étiquette `v0.6.1`, publication avec l'archive jointe), avec tout le contenu de la 0.6.0. Le tableau garde ce qui était attendu.
 
 Aucune migration. Dépendances changées (`exceljs` sort de l'image, `react-router-dom` 7.18.7) : construction **avec `--no-cache`**. `docker-compose.yml` change (il passe `LOGIN_RATE_MAX` au conteneur) : il est remplacé par celui de l'archive.
 
@@ -64,7 +86,7 @@ Aucune migration. Dépendances changées (`exceljs` sort de l'image, `react-rout
 | Retour à la limite du standard | Retirer la ligne `LOGIN_RATE_MAX` de `.env`, puis `sudo docker compose up -d` : la limite revient à 15, sans nouvelle version |
 | Retour arrière | Archive 0.6.0, sans restauration de base (aucune migration) |
 
-## 3. Version 0.6.0, installée le 25/11/2026, recettée par scripts le 08/12/2026, non publiée
+## 4. Version 0.6.0, installée le 25/11/2026, recettée par scripts le 08/12/2026, publiée avec la 0.6.1
 
 Faits de l'installation du 25/11/2026 : empreinte identique sur NIXUS ; 47 sauvegardes conservées ; 409 entrées dans l'archive ; construction avec `--no-cache` en 3 min 13 s (15:50:15 à 15:53:28), 30 étapes, aucune erreur ; `courrier-api` Healthy en 79,9 s, `courrier-web` Started ; migrations 012 à 015 appliquées ; version 0.6.0 servie en HTTPS ; aucun conteneur `courrier-db`. Recette par scripts du 08/12/2026, depuis le PC du projet (`C:\dev\recette-060`, `playwright` 1.64.1) : 41, 5, 36, 69, 37 et 49 contrôles conformes ; deux défauts des scripts corrigés en 0.6.1 (`ECARTS-CDC.md`, section 4) ; la limite de 15 connexions par quart d'heure a été atteinte au cinquième script (attente d'un quart d'heure). Trace laissée : le courrier sortant fictif `D-AC-2026-000001`.
 
@@ -84,7 +106,7 @@ Version unique (E94). Migrations 012 à 015, dépendances ajoutées (`exceljs`, 
 | Réglages après installation | Administration › Paramètres › Messagerie sortante : seulement avec le serveur SMTP du service informatique, puis « Envoyer un message d'essai » ; Types de courrier › Modèles de message, Lettre et circuit ; Services › contact |
 | Retour arrière | Archive 0.5.0 **avec** restauration de la base de la sauvegarde (les migrations 012 à 015 ont changé le schéma) ; `docker-compose.yml` et `backup.sh` de la 0.5.0 reviennent avec l'archive |
 
-## 4. Version 0.5.0, installée le 24/11/2026, recettée par script et à l'écran, publiée
+## 5. Version 0.5.0, installée le 24/11/2026, recettée par script et à l'écran, publiée
 
 Déployée le 24/11/2026 (46 sauvegardes, construction en 8 min 7 s, `courrier-api` Healthy en 61,1 s, migration 011 appliquée au démarrage, API 0.5.0, `docker compose ps` : deux conteneurs `Up (healthy)`) ; recettée par script sur NIXUS : 38, 5, 69, 36 et 37 contrôles conformes. Publiée : demande de fusion n° 12, fusion `9e9397b`, étiquette `v0.5.0`, empreinte identique sur le PC, sur NIXUS et sur GitHub. Le tableau garde ce qui était attendu.
 
@@ -100,7 +122,7 @@ Déployée le 24/11/2026 (46 sauvegardes, construction en 8 min 7 s, `courrier-a
 | Scripts de recette (PC) | `recette.mjs` 38 contrôles ; `recette-faq.mjs` 5 ; `recette-agent.mjs` 69 ; `recette-e55.mjs` ; `recette-confidentialite.mjs` (sur la démonstration : 36 et 37) ; les comptes de test se désactivent et les courriers fictifs s'annulent à la fin |
 | Retour arrière | Archive 0.4.1, **avec** restauration de la base de la sauvegarde (la migration 011 a changé le schéma) |
 
-## 5. Version 0.4.1, installée le 24/11/2026, recettée par script (remplace la 0.4.0, installée le 17/11/2026)
+## 6. Version 0.4.1, installée le 24/11/2026, recettée par script (remplace la 0.4.0, installée le 17/11/2026)
 
 Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-api` Healthy en 60,6 s, aucune migration appliquée : la 010 datait du 17/11/2026) ; recettée par script et à la main ; publiée (demande de fusion n° 11, `bb5e03c`). Le tableau garde ce qui était attendu.
 
@@ -115,7 +137,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Scripts de recette (PC) | `recette.mjs` 38 contrôles ; `recette-faq.mjs` 5 ; `recette-agent.mjs` 69 (sur la démonstration) ; les comptes de test se désactivent et le courrier fictif s'annule à la fin |
 | Retour arrière | Archive 0.3.1, avec restauration de la base de la sauvegarde (la migration 010 a changé le schéma) : sans restauration, la 0.3.1 verrait comme « enregistrés » les courriers déjà pris en charge ou clos |
 
-## 6. Version 0.3.1, déployée, recettée par script et publiée le 17/11/2026
+## 7. Version 0.3.1, déployée, recettée par script et publiée le 17/11/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -131,7 +153,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Constats | Alerte Dependabot n° 30 (1 modérée) signalée par GitHub au `push` ; nouvelle branche `dependabot/npm_and_yarn/frontend/multi-…` ; `gh` installé sur le PC pendant la publication ; un courrier fictif de l'AC annulé et trois comptes désactivés restent sur l'instance d'acceptance (données fictives) |
 | Incidents de procédure | `git diff` resté dans le lecteur paginé (`(END)`) : rejoué avec `--no-pager` ; aucun effet sur les données |
 
-## 7. Version 0.3.0, déployée le 17/11/2026, non publiée, remplacée par la 0.3.1
+## 8. Version 0.3.0, déployée le 17/11/2026, non publiée, remplacée par la 0.3.1
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -145,7 +167,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Script `recette-agent.mjs` | Non joué sur la 0.3.0 : écrit après l'installation, il a trouvé sur la démonstration le défaut corrigé en 0.3.1 ; à jouer sur la 0.3.1 |
 | Constats | Contrôle manuel dans le navigateur remplacé par des scripts à la demande du conducteur ; aucun incident de procédure |
 
-## 8. Version 0.2.9, déployée, recettée et publiée le 17/11/2026
+## 9. Version 0.2.9, déployée, recettée et publiée le 17/11/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -161,7 +183,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Constats | La question de FAQ d'essai créée à la main reste active sur l'instance d'acceptance (« Que faire d'une enveloppe abîmée ? (essai) ») ; GitHub ne rappelle plus l'alerte Dependabot n° 29 (E38) ; annonce de GitHub : double authentification obligatoire après le 12/12/2026 |
 | Incidents de procédure | Deux commandes PowerShell tapées dans la session SSH puis une phrase terminée par un point copiée dans une commande (`-3.`) : refusées sans effet ; commande de recette lancée avant d'avoir renseigné l'adresse : sans effet |
 
-## 9. Version 0.2.8, déployée le 17/11/2026, non publiée, remplacée par la 0.2.9
+## 10. Version 0.2.8, déployée le 17/11/2026, non publiée, remplacée par la 0.2.9
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -175,7 +197,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Dépôt GitHub | Non publiée : remplacée par la 0.2.9 |
 | Incidents de procédure | Mes fichiers de travail ont été réinitialisés entre deux sessions : reconstruits à partir de l'archive livrée, identique à celle installée (même taille) ; Claude ne peut pas atteindre l'adresse interne de NIXUS |
 
-## 10. Version 0.2.7, déployée, recettée et publiée le 03/11/2026
+## 11. Version 0.2.7, déployée, recettée et publiée le 03/11/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -191,7 +213,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Constats | Alerte Dependabot n° 29 (1 modérée) toujours signalée à l'envoi, non examinée (E38) |
 | Incidents de procédure | Une sortie de commande (« Started 66.2s ») collée dans le terminal : refusée par le NAS, sans effet |
 
-## 11. Version 0.2.6, déployée, recettée et publiée le 03/11/2026
+## 12. Version 0.2.6, déployée, recettée et publiée le 03/11/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -206,7 +228,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Constats | À l'envoi, GitHub signale une alerte Dependabot n° 29 (1 modérée, branche principale), non examinée (E38) |
 | Incidents de procédure | Archive rangée par le navigateur dans un dossier OneDrive (`files1427`) : retrouvée par `Get-ChildItem`, copiée dans `Téléchargements`, empreinte vérifiée avant l'extraction (règle 9) |
 
-## 12. Version 0.2.5, déployée, recettée et publiée le 03/11/2026
+## 13. Version 0.2.5, déployée, recettée et publiée le 03/11/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -221,7 +243,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Constats | Code scanning : 10 alertes ouvertes, toutes sur `pieces.js` (E25), 1 fermée (`ci.yml`, E28) |
 | Incidents de procédure | `cd C:\dev\...` tapé dans la session SSH de NIXUS : sans effet, règle 9 ajoutée ; archive rangée par le navigateur dans un dossier OneDrive et non dans `Téléchargements` : copiée avant la section 5 |
 
-## 13. Version 0.2.4, déployée, recettée et publiée le 27/10/2026
+## 14. Version 0.2.4, déployée, recettée et publiée le 27/10/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -234,7 +256,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Dépôt GitHub | Branche `version/v0.2.4` (commit `8cbd53c`), demande de fusion #3, travail « tests » réussi en 49 s, fusion `0415b2f`, branche supprimée, étiquette `v0.2.4`, publication `v0.2.4` immuable « Latest » avec `courrier-v0_2_4.tar.gz` ; empreinte SHA-256 `e79cdfaa6f087dbe88f3d8e50633def06ca5845dd61f57ca6dccf8ad4b4cfaf5` identique sur le PC et sur GitHub (début relevé à l'écran) |
 | Constats | Demandes de fusion ouvertes : 0 (3 fermées dont #1 et #2 de Dependabot) ; alertes Dependabot : 28 fermées, 0 ouverte ; Code scanning : 11 ouvertes, soit les 10 de `pieces.js` (E25) et une nouvelle « Workflow does not contain permissions » (gravité moyenne, `ci.yml` ligne 8, E28) |
 
-## 14. Version 0.2.3, déployée le 27/10/2026, défaut relevé à la recette, remplacée par la 0.2.4
+## 15. Version 0.2.3, déployée le 27/10/2026, défaut relevé à la recette, remplacée par la 0.2.4
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -247,7 +269,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Dépôt GitHub | Non publiée : le défaut a été relevé avant l'envoi |
 | Fichier laissé dans la file | `Pièce fictive.pdf` déposé pendant la recette, non enregistré : il reste dans la file « À enregistrer » de l'entité AC |
 
-## 15. Version 0.2.2, déployée et recettée le 27/10/2026
+## 16. Version 0.2.2, déployée et recettée le 27/10/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -262,7 +284,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Constats | Dependabot a ouvert deux demandes de fusion (#1 `@vitest/mocker` et `vitest`, #2 `vite`) et CodeQL s'est configuré tout seul ; l'onglet « Security and quality » affiche 38 signalements : 0 secret, 28 Dependabot (10 hautes sur `multer`, 15 sur `vite`, `launch-editor`, `vitest`, `esbuild`), 10 CodeQL sur `pieces.js` ; rien n'est fermé |
 | Protection de `main` | Règle `protection-main` créée et active : demande de fusion, travail « tests » obligatoire, suppression et `--force` interdits, liste de contournement vide, cible `main` |
 
-## 16. Version 0.2.1, déployée le 20/10/2026, recettée le 27/10/2026
+## 17. Version 0.2.1, déployée le 20/10/2026, recettée le 27/10/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -273,7 +295,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Version et compte | `{"data":{"version":"0.2.1"},"meta":{"envelope":1,"version":"0.2.1"}}` ; `id -u` = `10001` |
 | Liste de contrôle à l'écran (27/10/2026) | 6 points sur 6 conformes : version et données conservées ; TIFF glissé refusé avec « Fichier TIFF refusé : réglez le copieur pour produire des PDF. » ; enregistrement depuis la file (`AC-2026-000004`, puis `AC-2026-000005`) et grande barre verte effacée au dépôt suivant ; trombone de `AC-2026-000004` passé à « 2 » sans rechargement ; onglet « Issues » de Chrome à 0 erreur et 0 avertissement (20 remarques d'information, écart E23) ; mention « Valeur livrée » présente après enregistrement |
 
-## 17. Version 0.2.0, déployée le 20/10/2026
+## 18. Version 0.2.0, déployée le 20/10/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -289,7 +311,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Liste de contrôle à l'écran | 12 points conformes sur 13 : version et menus, données conservées, aperçu PDF lisible dans Chrome, enregistrement depuis la file (`AC-2026-000003`), rejet avec motif, registre et fiche (téléchargement de 668 octets, identique), ajout d'un fichier à `AC-2026-000002`, journal de l'auditeur, taille maximale réglable (refus à 1 Mo), néerlandais, thème sombre, affichage étroit (501 px). Non conforme : point 5 (TIFF écarté sans message). Relevé en marge du point 8 : trombone du registre non mis à jour sans F5. Console : huit signalements d'étiquettes. Corrigés en 0.2.1 |
 | Comptes | « Test Auditeur » (AC · Auditeur) créé pour le point 9, puis désactivé ; son mot de passe est passé dans la conversation |
 
-## 18. Version 0.1.1, déployée le 20/10/2026
+## 19. Version 0.1.1, déployée le 20/10/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -303,7 +325,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Liste de contrôle à l'écran | 8 points sur 8 conformes : onglet « Courrier » et « Briefwisseling », nom de l'administration sur deux lignes, v0.1.1, cadre « Entités », services sans « NL à valider » avec RD et SCAD renommés, seul « Fermer » après création d'un compte, menu mis à jour sans F5, « Inkomende post » entier, données conservées |
 | Comptes | « Version Essai » créé pour le test, puis désactivé |
 
-## 19. Version 0.1.0, installée le 13/10/2026
+## 20. Version 0.1.0, installée le 13/10/2026
 
 | Étape | Résultat relevé |
 | --- | --- |

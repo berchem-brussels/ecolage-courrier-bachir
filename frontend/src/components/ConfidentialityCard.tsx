@@ -18,7 +18,8 @@ export interface Designee { id: number; first_name: string; last_name: string }
 export interface MailConfidentiality {
   id: number; entity_id: number; status: string; confidentiality?: Level; designees?: Designee[]; designated?: boolean;
   handed_at?: string | null; handed_by_first_name?: string | null; handed_by_last_name?: string | null; handed_to_first_name?: string | null; handed_to_last_name?: string | null;
-  rights?: { change_level?: boolean; handover?: boolean };
+  full_request_at?: string | null; full_request_by_first_name?: string | null; full_request_by_last_name?: string | null; full_request_note?: string | null;
+  rights?: { change_level?: boolean; handover?: boolean; full_request?: boolean };
 }
 interface Person { id: number; first_name: string; last_name: string; role: string }
 
@@ -51,6 +52,14 @@ export default function ConfidentialityCard({ mail, onChanged }: { mail: MailCon
       message.success(t('conf.changed'));
     } catch (e) { fail(e); } finally { setBusy(false); }
   };
+  const requestFull = async (v: { full_request_note?: string }) => {
+    setBusy(true);
+    try {
+      const note = (v.full_request_note || '').trim();
+      onChanged(await api.post<MailConfidentiality>(`/mails/${mail.id}/full-request`, note ? { note } : {}));
+      message.success(t('conf.full_request.done'));
+    } catch (e) { fail(e); } finally { setBusy(false); }
+  };
   const handover = async () => {
     setBusy(true);
     try { onChanged(await api.post<MailConfidentiality>(`/mails/${mail.id}/handover`, {})); message.success(t('conf.handover.done')); } catch (e) { fail(e); } finally { setBusy(false); }
@@ -74,6 +83,18 @@ export default function ConfidentialityCard({ mail, onChanged }: { mail: MailCon
           </>
         )}
       </Descriptions>
+      {level === 'confidentiel' && mail.full_request_at && (
+        <Alert type={canChange ? 'warning' : 'success'} showIcon style={{ marginBottom: 8 }} data-testid="full-request"
+          message={`${t('conf.full_request.pending')} · ${dayjs.utc(mail.full_request_at).local().format('L LT')} · ${name({ first_name: mail.full_request_by_first_name, last_name: mail.full_request_by_last_name })}`}
+          description={<>{canChange ? t('conf.full_request.registry') : t('conf.full_request.mine')}{mail.full_request_note ? <Typography.Paragraph style={{ margin: '8px 0 0', whiteSpace: 'pre-wrap' }}>{mail.full_request_note}</Typography.Paragraph> : null}</>} />
+      )}
+      {mail.rights?.full_request && (
+        <Form layout="vertical" onFinish={requestFull} style={{ marginBottom: 12 }}>
+          <Alert type="info" showIcon style={{ marginBottom: 8 }} message={t('conf.full_request.help')} />
+          <Form.Item name="full_request_note" tooltip={hint('conf.full_request.note')} label={t('conf.full_request.note')} rules={[{ max: 1000 }]}><Input.TextArea autoComplete="off" rows={2} /></Form.Item>
+          <Button type="primary" htmlType="submit" loading={busy}>{t('conf.full_request')}</Button>
+        </Form>
+      )}
       {mail.designated && !canChange && <Alert type="info" showIcon style={{ marginBottom: 8 }} message={t('mail.designated')} />}
       {level === 'confidentiel' && !mail.handed_at && mail.rights?.handover && (
         <div style={{ marginBottom: 12 }}>

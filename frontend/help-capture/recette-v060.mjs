@@ -14,6 +14,7 @@
  * Résultat : une ligne OK ou ÉCHEC par contrôle et un rapport rapport-v060.txt.
  */
 import { chromium } from 'playwright';
+import { reuseSession } from './session.mjs';
 import crypto from 'crypto';
 import fs from 'fs';
 
@@ -40,8 +41,9 @@ try { browser = await chromium.launch({ channel: 'chrome', headless }); } catch 
 async function identity(email, password) {
   const ctx = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1440, height: 900 }, locale: 'fr-BE' });
   const page = await ctx.newPage();
+  const shared = await reuseSession(ctx, BASE, email);
   await page.goto(`${BASE}/login`);
-  const login = await page.evaluate(async ({ email, password }) => (await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) })).status, { email, password });
+  const login = shared ? 200 : await page.evaluate(async ({ email, password }) => (await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) })).status, { email, password });
   if (login !== 200) throw new Error(`connexion refusée (${login}) pour ${email.replace(/@.*/, '@…')}`);
   const api = (method, url, body) => page.evaluate(async ({ method, url, body }) => {
     const me = await (await fetch('/api/auth/me')).json();

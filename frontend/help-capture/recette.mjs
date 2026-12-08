@@ -4,7 +4,7 @@
  *   RECETTE_URL       adresse de l'application, par exemple https://192.0.2.10:8450
  *   RECETTE_USER      adresse e-mail du compte administrateur d'acceptance
  *   RECETTE_PASSWORD  son mot de passe
- *   RECETTE_VERSION   version attendue au bas du menu (0.6.1 par défaut)
+ *   RECETTE_VERSION   version attendue au bas du menu (0.6.2 par défaut)
  *   RECETTE_HEADLESS  1 pour ne pas afficher le navigateur (poste sans écran)
  * Les contrôles des bannettes (0.3.0 et suivantes) sont en lecture seule : aucun courrier n'est attribué, renvoyé ni modifié.
  * Ce que le script modifie sur l'instance d'acceptance : il crée une question de FAQ d'essai, la corrige puis la retire
@@ -12,6 +12,7 @@
  * Résultat : une ligne OK ou ÉCHEC par contrôle, un rapport rapport.txt et des captures dans le dossier captures.
  */
 import { chromium } from 'playwright';
+import { reuseSession } from './session.mjs';
 import fs from 'fs';
 import path from 'path';
 
@@ -20,7 +21,7 @@ const USER = process.env.RECETTE_USER;
 const PASSWORD = process.env.RECETTE_PASSWORD;
 if (!BASE || !USER || !PASSWORD) { console.error('Définissez RECETTE_URL, RECETTE_USER et RECETTE_PASSWORD dans cette fenêtre PowerShell.'); process.exit(2); }
 
-const VERSION = process.env.RECETTE_VERSION || '0.6.1';
+const VERSION = process.env.RECETTE_VERSION || '0.6.2';
 const OUT = path.resolve('captures');
 fs.mkdirSync(OUT, { recursive: true });
 const lines = [];
@@ -54,10 +55,14 @@ const FAQ_TAG = `essai ${Date.now().toString(36)}`;
 const FAQ_TITLE = `Question de recette automatique ${FAQ_TAG}`;
 
 // Connexion locale
-await page.goto(`${BASE}/login`);
-await page.fill('#email', USER);
-await page.fill('#password', PASSWORD);
-await page.click('button[type=submit]');
+const shared = await reuseSession(ctx, BASE, USER);
+if (shared) await page.goto(`${BASE}/registre`);
+else {
+  await page.goto(`${BASE}/login`);
+  await page.fill('#email', USER);
+  await page.fill('#password', PASSWORD);
+  await page.click('button[type=submit]');
+}
 try { await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 }); }
 catch { say('ÉCHEC connexion : identifiants refusés ou instance inaccessible'); await browser.close(); fs.writeFileSync('rapport.txt', lines.join('\n') + '\n'); process.exit(1); }
 await page.waitForLoadState('networkidle');

@@ -6,6 +6,7 @@
  * Modifie l'instance : crée une question de FAQ d'essai puis la retire (désactivation logique, rien n'est supprimé).
  */
 import { chromium } from 'playwright';
+import { reuseSession } from './session.mjs';
 import fs from 'fs';
 
 const BASE = (process.env.RECETTE_URL || '').replace(/\/$/, '');
@@ -37,10 +38,14 @@ const api = async (method, url, body) => {
 };
 const pause = (ms) => page.waitForTimeout(ms);
 
-await page.goto(`${BASE}/login`);
-await page.fill('#email', USER);
-await page.fill('#password', PASSWORD);
-await page.click('button[type=submit]');
+const shared = await reuseSession(ctx, BASE, USER);
+if (shared) await page.goto(`${BASE}/registre`);
+else {
+  await page.goto(`${BASE}/login`);
+  await page.fill('#email', USER);
+  await page.fill('#password', PASSWORD);
+  await page.click('button[type=submit]');
+}
 try { await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 }); }
 catch { say('ÉCHEC connexion : identifiants refusés ou instance inaccessible'); await browser.close(); process.exit(1); }
 say(`Recette de la FAQ sur ${BASE}, ${new Date().toISOString()}`);
