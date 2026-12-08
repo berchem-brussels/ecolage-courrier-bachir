@@ -13,6 +13,7 @@ export const SCREENS: ScreenInfo[] = [
   { id: 'dashboard', path: '/tableau-de-bord', titleKey: 'nav.dashboard', noCapture: true },
   { id: 'substitutions', path: '/suppleances', titleKey: 'nav.substitutions', noCapture: true },
   { id: 'outgoing', path: '/sortant', titleKey: 'nav.outgoing', noCapture: true },
+  { id: 'outgoing-batch', path: '/sortant/serie', titleKey: 'nav.outgoing_batch', noCapture: true },
   { id: 'search', path: '/recherche', titleKey: 'search.title', noCapture: true },
   { id: 'tasks', path: '/taches', titleKey: 'nav.tasks', noCapture: true },
   { id: 'inbox', path: '/a-enregistrer', titleKey: 'nav.inbox', noCapture: true },

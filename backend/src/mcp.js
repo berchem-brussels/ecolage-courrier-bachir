@@ -23,6 +23,7 @@ const dashboardSvc = require('./services/dashboard');
 const correctionsSvc = require('./services/corrections');
 const substitutionsSvc = require('./services/substitutions');
 const outgoingSvc = require('./services/outgoing');
+const outgoingBatch = require('./services/outgoing-batch');
 const lettersSvc = require('./services/letters');
 const templatesSvc = require('./services/templates');
 const acksSvc = require('./services/acks');
@@ -191,6 +192,35 @@ const TOOLS = [
     fr: 'Rend la lettre d’un courrier sortant en PDF (base64) ; un brouillon porte la mention Brouillon.',
     nl: 'Geeft de brief van een uitgaande brief als PDF (base64); een ontwerp draagt de vermelding Ontwerp.',
     run: async (u, a) => { const r = await outgoingSvc.pdf(u, a.id); return { filename: r.filename, bytes: r.buffer.length, content_base64: r.buffer.toString('base64') }; } },
+  // Version 0.6.3 : document final (CE-103) et envoi en série (CE-107).
+  { name: 'deposit_outgoing_document', route: 'POST /api/outgoing/:id/document', schema: S.outgoingDocumentMcp,
+    fr: 'Dépose le document final d’un courrier sortant (PDF en base64, signé par exemple) tant qu’il n’est ni envoyé ni abandonné ; un nouveau dépôt remplace le précédent, conservé. Envoyé par courriel, c’est ce document qui part.',
+    nl: 'Zet het definitieve document van een uitgaande brief (PDF in base64, bijvoorbeeld ondertekend) zolang hij niet verzonden of opgegeven is; een nieuwe neerlegging vervangt de vorige, die bewaard blijft. Bij verzending per e-mail vertrekt dit document.',
+    run: (u, a) => outgoingSvc.depositDocumentFromBuffer(u, a.id, Buffer.from(a.content_base64, 'base64'), a.file_name, 'mcp') },
+  { name: 'read_outgoing_document', route: 'GET /api/outgoing/:id/document', read: true, schema: idSchema,
+    fr: 'Lit le document final déposé sur un courrier sortant (PDF en base64), seulement à la demande explicite de la personne.',
+    nl: 'Leest het definitieve document van een uitgaande brief (PDF in base64), enkel op uitdrukkelijke vraag van de persoon.',
+    run: (u, a) => {
+      const d = outgoingSvc.documentFile(u, a.id);
+      if (d.size_bytes > pieces.limits().mcpReadBytes) throw new AppError(413, 'PIECE_TOO_LARGE_MCP');
+      return { original_name: d.original_name, size_bytes: d.size_bytes, content_base64: require('fs').readFileSync(d.file).toString('base64') };
+    } },
+  { name: 'get_outgoing_batch', route: 'GET /api/outgoing/batch', read: true, schema: S.outgoingBatchDay,
+    fr: 'Série du jour d’une entité (date AAAA-MM-JJ, aujourd’hui par défaut) : courriers validés à imprimer et poster (has_document : document final à imprimer depuis la fiche), et courriers postés ce jour-là. Registre de l’entité.',
+    nl: 'Reeks van de dag van een entiteit (datum JJJJ-MM-DD, standaard vandaag): gevalideerde brieven om af te drukken en te posten (has_document: definitief document af te drukken vanuit de fiche) en brieven die die dag gepost zijn. Register van de entiteit.',
+    run: (u, a) => outgoingBatch.day(u, a) },
+  { name: 'get_outgoing_batch_letters', route: 'GET /api/outgoing/batch/letters', read: true, schema: S.outgoingBatchLetters,
+    fr: 'Rend en un seul PDF (base64) les lettres de la série du jour produites par l’application (ids « 4,7 » pour une sélection). Registre de l’entité.',
+    nl: 'Geeft in één PDF (base64) de brieven van de reeks van de dag die de toepassing maakt (ids « 4,7 » voor een selectie). Register van de entiteit.',
+    run: async (u, a) => { const r = await outgoingBatch.lettersPdf(u, a, 'mcp'); return { filename: r.filename, count: r.count, bytes: r.buffer.length, content_base64: r.buffer.toString('base64') }; } },
+  { name: 'get_outgoing_deposit_list', route: 'GET /api/outgoing/batch/deposit-list', read: true, schema: S.outgoingBatchList,
+    fr: 'Rend la liste de dépôt postal d’un jour en PDF (base64) : courriers envoyés ce jour-là par la poste ou en recommandé (lang fr ou nl). Registre de l’entité.',
+    nl: 'Geeft de lijst van postafgifte van een dag als PDF (base64): brieven die die dag per post of aangetekend verzonden zijn (lang fr of nl). Register van de entiteit.',
+    run: async (u, a) => { const r = await outgoingBatch.depositListPdf(u, a, 'mcp'); return { filename: r.filename, count: r.count, bytes: r.buffer.length, content_base64: r.buffer.toString('base64') }; } },
+  { name: 'send_outgoing_batch', route: 'POST /api/outgoing/batch/send', schema: S.outgoingBatchSend,
+    fr: 'Note comme envoyés par la poste, en une fois, des courriers validés d’une entité (ids) ; tout ou rien. Le recommandé s’envoie un par un avec send_outgoing. Registre de l’entité.',
+    nl: 'Noteert gevalideerde brieven van een entiteit (ids) in één keer als verzonden per post; alles of niets. Aangetekend verloopt één per één met send_outgoing. Register van de entiteit.',
+    run: (u, a) => outgoingBatch.sendBatch(u, a, 'mcp') },
   { name: 'list_letter_templates', route: 'GET /api/letter-templates', read: true, schema: S.letterTemplateList,
     fr: 'Lit les modèles de lettre d’une entité (en-tête, pied, formule finale, signature) en français et en néerlandais.',
     nl: 'Leest de briefmodellen van een entiteit (hoofding, voettekst, slotformule, handtekening) in het Frans en het Nederlands.',

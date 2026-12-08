@@ -2,9 +2,12 @@
  * Fiche d'un courrier sortant (CDC CE-013, CE-014, CE-100 à CE-106) : rédaction du brouillon, soumission, validation et numéro de départ,
  * renvoi, abandon, envoi avec son mode, lettre PDF, historique. Les boutons suivent les droits annoncés par le serveur (rights) ; le serveur
  * recontrôle tout. Un courrier validé ou envoyé ne se corrige pas : une erreur se corrige par un nouveau courrier.
+ * Version 0.6.3 (CE-103) : le cadre « Document final » dépose le PDF produit hors de l'application (la lettre signée, par exemple) tant que le
+ * courrier n'est ni envoyé ni abandonné, et l'ouvre ; envoyé par courriel, c'est ce document qui part.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Drawer, Form, Input, Modal, Popconfirm, Radio, Select, Space, Tag, Timeline, Typography, message } from 'antd';
+import { Alert, Button, Card, Drawer, Form, Input, Modal, Popconfirm, Radio, Select, Space, Tag, Timeline, Typography, Upload, message } from 'antd';
+import { FileTextOutlined, UploadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import api, { ApiError, qs } from '../api';
 import { useAuth } from '../contexts/AuthContext';
@@ -21,8 +24,10 @@ export interface Outgoing {
   lang: 'fr' | 'nl'; subject: string; your_reference: string | null; author_id: number; author_first_name: string; author_last_name: string; sent_at: string | null; send_mode: string | null;
   tracking_number: string | null; return_reason: string | null; abandon_reason: string | null; created_at: string; updated_at: string;
   body?: string; signer?: string | null; timeline?: OutEvent[]; validation_required?: boolean;
-  rights?: { edit: boolean; submit: boolean; abandon: boolean; validate: boolean; return: boolean; send: boolean; pdf: boolean };
+  document?: OutDocument | null; documents_count?: number;
+  rights?: { edit: boolean; submit: boolean; abandon: boolean; validate: boolean; return: boolean; send: boolean; pdf: boolean; document?: boolean };
 }
+export interface OutDocument { id: number; original_name: string; size_bytes: number; sha256: string; created_at: string; created_by_first_name: string | null; created_by_last_name: string | null }
 export const STATUS_COLOR: Record<OutStatus, string> = { brouillon: 'default', en_validation: 'orange', valide: 'blue', envoye: 'green', abandonne: 'default' };
 const MODES = ['courriel', 'poste', 'recommande', 'main', 'ebox'] as const;
 interface Svc { id: number; name_fr: string; name_nl: string | null }
@@ -79,6 +84,11 @@ export default function OutgoingDrawer({ target, entityId, onClose, onChanged }:
     setBusy(true);
     try { setOut(await api.post<Outgoing>(`/outgoing/${out.id}/${path}`, body)); message.success(t(done)); onChanged(); setAsk(null); setReason(''); } catch (e) { fail(e); } finally { setBusy(false); }
   };
+  const deposit = async (file: File) => {
+    if (!out) return;
+    setBusy(true);
+    try { setOut(await api.upload<Outgoing>(`/outgoing/${out.id}/document`, file, file.name)); message.success(t('out.doc.done')); onChanged(); } catch (e) { fail(e); } finally { setBusy(false); }
+  };
   const pdf = async () => {
     if (!out) return;
     try {
@@ -126,6 +136,25 @@ export default function OutgoingDrawer({ target, entityId, onClose, onChanged }:
           {out.rights?.abandon && <Button danger onClick={() => setAsk({ kind: 'abandon' })}>{t('out.abandon')}</Button>}
           <Button onClick={pdf}>{t('out.pdf')}</Button>
         </Space>
+      )}
+      {out && !isNew && (out.document || out.rights?.document) && (
+        <Card size="small" title={t('out.doc.title')} style={{ marginBottom: 16 }}>
+          <Typography.Paragraph type="secondary" style={{ marginTop: 0 }}>{t('out.doc.help')}</Typography.Paragraph>
+          {out.document ? (
+            <Space wrap style={{ marginBottom: 8 }}>
+              <a href={`/api/outgoing/${out.id}/document`} target="_blank" rel="noopener noreferrer"><FileTextOutlined /> {t('out.doc.open')}</a>
+              <Typography.Text>{out.document.original_name}</Typography.Text>
+              <Typography.Text type="secondary">{t('out.doc.on')} {dayjs.utc(out.document.created_at).local().format('L LT')} · {out.document.created_by_first_name} {out.document.created_by_last_name}</Typography.Text>
+              {(out.documents_count || 0) > 1 && <Typography.Text type="secondary">({out.documents_count! - 1} {t('out.doc.previous')})</Typography.Text>}
+            </Space>
+          ) : <Typography.Paragraph>{t('out.doc.none')}</Typography.Paragraph>}
+          {out.rights?.document && (
+            <Upload name="file" accept=".pdf,application/pdf" showUploadList={false} disabled={busy}
+              customRequest={({ file, onSuccess }) => { deposit(file as File).finally(() => onSuccess?.({})); }}>
+              <Button icon={<UploadOutlined />} loading={busy}>{out.document ? t('out.doc.replace') : t('out.doc.add')}</Button>
+            </Upload>
+          )}
+        </Card>
       )}
       {out?.timeline && out.timeline.length > 0 && (
         <>

@@ -10,7 +10,7 @@ import SubstitutionBanner from './SubstitutionBanner';
 import {
   TeamOutlined, QuestionCircleOutlined, EyeOutlined, MenuFoldOutlined, MenuUnfoldOutlined, LogoutOutlined, LockOutlined, SunOutlined, MoonOutlined,
   BookOutlined, FormOutlined, ContactsOutlined, ApartmentOutlined, TagsOutlined, NumberOutlined, HomeOutlined,
-  InboxOutlined, AuditOutlined, FolderOpenOutlined, SettingOutlined, FlagOutlined, CustomerServiceOutlined, CheckSquareOutlined, DashboardOutlined, SwapOutlined, SendOutlined, CompassOutlined,
+  InboxOutlined, AuditOutlined, FolderOpenOutlined, SettingOutlined, FlagOutlined, CustomerServiceOutlined, CheckSquareOutlined, DashboardOutlined, SwapOutlined, SendOutlined, PrinterOutlined, CompassOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { agentRoles, auditRoles, registerRoles, useAuth } from '../contexts/AuthContext';
@@ -64,6 +64,7 @@ export default function AppLayout() {
         { key: '/registre', icon: <BookOutlined />, label: t('nav.register') },
         { key: '/a-enregistrer', icon: <InboxOutlined />, label: t('nav.inbox') },
         { key: '/enregistrer', icon: <FormOutlined />, label: t('nav.registration') },
+        { key: '/sortant/serie', icon: <PrinterOutlined />, label: t('nav.outgoing_batch') },
         { key: '/contacts', icon: <ContactsOutlined />, label: t('nav.contacts') },
       ] : (treats ? [] : [{ key: '/accueil', icon: <HomeOutlined />, label: t('nav.home') }])),
       ...(audits ? [{ key: '/consultations', icon: <AuditOutlined />, label: t('nav.consultations') }] : []),

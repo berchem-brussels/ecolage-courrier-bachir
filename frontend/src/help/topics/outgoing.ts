@@ -52,7 +52,7 @@ const topic: HelpTopic = {
       when: { fr: "Quand le courrier est validé et prêt à partir.", nl: "Wanneer de brief gevalideerd is en klaar om te vertrekken." },
       steps: [
         { fr: "Ouvrez le courrier validé et cliquez sur {{out.send}}.", nl: "Open de gevalideerde brief en klik op {{out.send}}." },
-        { fr: "Choisissez le {{out.send.mode}} : par courriel, la lettre PDF part en pièce jointe ; par la poste ou en main propre, imprimez la lettre avec {{out.pdf}} ; pour un recommandé, écrivez aussi le {{out.tracking}}.", nl: "Kies de {{out.send.mode}}: per e-mail vertrekt de PDF-brief als bijlage; per post of persoonlijk, druk de brief af met {{out.pdf}}; voor een aangetekende zending schrijft u ook het {{out.tracking}}." },
+        { fr: "Choisissez le {{out.send.mode}} : par courriel, la lettre PDF part en pièce jointe (ou le document final, s'il est déposé) ; par la poste ou en main propre, imprimez la lettre avec {{out.pdf}} ; pour un recommandé, écrivez aussi le {{out.tracking}}. Le secrétariat peut aussi poster plusieurs courriers en une fois par {{nav.outgoing_batch}}.", nl: "Kies de {{out.send.mode}}: per e-mail vertrekt de PDF-brief als bijlage (of het definitieve document, als het is neergelegd); per post of persoonlijk, druk de brief af met {{out.pdf}}; voor een aangetekende zending schrijft u ook het {{out.tracking}}. Het secretariaat kan ook meerdere brieven in één keer posten via {{nav.outgoing_batch}}." },
         { fr: "Confirmez avec {{out.send}}.", nl: "Bevestig met {{out.send}}." },
       ],
       result: { fr: "Le courrier passe à {{out.status.envoye}}, avec la date, le mode et le suivi. La réponse liée fait passer le courrier reçu à {{reply.answered}}.", nl: "De brief krijgt de status {{out.status.envoye}}, met de datum, de wijze en het volgnummer. Het gekoppelde antwoord geeft de ontvangen brief de vermelding {{reply.answered}}." },
@@ -60,12 +60,25 @@ const topic: HelpTopic = {
         { problem: { fr: "L'envoi par courriel est refusé.", nl: "Het verzenden per e-mail wordt geweigerd." }, solution: { fr: "Soit le destinataire n'a pas d'adresse de messagerie, soit la messagerie sortante n'est pas réglée dans {{nav.settings}}. Choisissez alors la poste ou la main propre.", nl: "Ofwel heeft de bestemmeling geen e-mailadres, ofwel is de uitgaande mail niet ingesteld in {{nav.settings}}. Kies dan post of persoonlijke overhandiging." } },
       ],
     },
+    {
+      title: { fr: "Déposer le document final signé", nl: "Het ondertekende definitieve document neerleggen" },
+      when: { fr: "Quand la lettre a été imprimée, signée à la main puis scannée, ou produite dans un autre logiciel, et que c'est cette version qui doit faire foi.", nl: "Wanneer de brief is afgedrukt, met de hand ondertekend en gescand, of in een ander programma is gemaakt, en die versie rechtsgeldig moet zijn." },
+      steps: [
+        { fr: "Ouvrez le courrier sortant. Le cadre {{out.doc.title}} apparaît tant que le courrier n'est ni envoyé ni abandonné.", nl: "Open de uitgaande brief. Het kader {{out.doc.title}} verschijnt zolang de brief niet verzonden of opgegeven is." },
+        { fr: "Cliquez sur {{out.doc.add}} et choisissez le fichier PDF.", nl: "Klik op {{out.doc.add}} en kies het PDF-bestand." },
+        { fr: "Vérifiez-le avec {{out.doc.open}}. S'il faut le corriger, {{out.doc.replace}} dépose une nouvelle version.", nl: "Controleer het met {{out.doc.open}}. Moet het verbeterd worden, dan legt {{out.doc.replace}} een nieuwe versie neer." },
+      ],
+      result: { fr: "Le document est rangé avec le courrier et cité dans son historique. Envoyé par courriel, c'est lui qui part ; une version remplacée reste conservée.", nl: "Het document wordt bij de brief bewaard en in zijn geschiedenis vermeld. Bij verzending per e-mail vertrekt dit document; een vervangen versie blijft bewaard." },
+      errors: [
+        { problem: { fr: "Le fichier est refusé.", nl: "Het bestand wordt geweigerd." }, solution: { fr: "Le document final doit être un PDF. Enregistrez ou scannez-le en PDF, puis déposez-le de nouveau.", nl: "Het definitieve document moet een PDF zijn. Sla het op of scan het als PDF en leg het opnieuw neer." } },
+      ],
+    },
   ],
   faq: [
     { q: { fr: "Pourquoi un brouillon n'a-t-il pas de numéro ?", nl: "Waarom heeft een ontwerp geen nummer?" }, a: { fr: "Le numéro de départ n'est donné qu'à la validation : les brouillons abandonnés ne laissent donc aucun trou dans le registre.", nl: "Het vertreknummer wordt pas bij de validatie toegekend: laten vallen ontwerpen laten dus geen gat in het register." } },
     { q: { fr: "Puis-je corriger un courrier déjà validé ?", nl: "Kan ik een reeds gevalideerde brief verbeteren?" }, a: { fr: "Non. Une erreur se corrige par un nouveau courrier ; l'ancien garde son numéro et son historique.", nl: "Nee. Een fout verbetert u met een nieuwe brief; de oude behoudt zijn nummer en zijn geschiedenis." } },
   ],
-  seeAlso: ["register", "types"],
+  seeAlso: ["outgoing-batch", "register", "types"],
   shots: [
     { id: "outgoing-overview", path: "/sortant", marks: [{ sel: "h1" }, { sel: ".page-header ~ .ant-space" }, { sel: ".ant-table-wrapper" }], caption: { fr: "Courrier sortant", nl: "Uitgaande post" } },
   ],

@@ -192,3 +192,19 @@ pg('une adresse de base manquante est refusée tout de suite', () => {
   assert.throws(() => createPgWrapper({ connectionString: '' }), /DATABASE_URL/);
   assert.throws(() => createPgWrapper({ connectionString: URL, schema: 'a"; DROP SCHEMA public; --' }), /Nom de schéma invalide/);
 });
+
+pg('une table reconstruite par une migration (lignes recopiées avec leur clé) reprend ses clés après la plus grande (0.6.3)', () => {
+  const { resetIdentities } = require('../src/database');
+  const { w } = wrap();
+  w.exec('CREATE TABLE ev (id INTEGER PRIMARY KEY AUTOINCREMENT, k TEXT NOT NULL)');
+  w.prepare('INSERT INTO ev (k) VALUES (?)').run('a');
+  w.prepare('INSERT INTO ev (k) VALUES (?)').run('b');
+  // Le patron des migrations 016 et 017 : nouvelle table, copie avec les clés, suppression, renommage.
+  w.exec('CREATE TABLE ev_v2 (id INTEGER PRIMARY KEY AUTOINCREMENT, k TEXT NOT NULL)');
+  w.exec('INSERT INTO ev_v2 (id, k) SELECT id, k FROM ev');
+  w.exec('DROP TABLE ev');
+  w.exec('ALTER TABLE ev_v2 RENAME TO ev');
+  assert.throws(() => w.prepare('INSERT INTO ev (k) VALUES (?)').run('c'), /duplicate key|unique/i, 'sans remise, la clé 1 est reprise');
+  resetIdentities(w);
+  assert.equal(w.prepare('INSERT INTO ev (k) VALUES (?)').run('c').lastInsertRowid, 3);
+});

@@ -2,7 +2,9 @@
  * Preuves d'échec, version 0.6.0 (standard, section 14) : chaque contrôle de sécurité, de confidentialité ou de règle métier ajouté dans la
  * version est neutralisé sur le code réel, un à la fois ; la suite qui le couvre est jouée ; le fichier est restauré, même en cas d'erreur.
  * Un contournement que la suite ne voit pas est écrit « NON DÉTECTÉ » : il appelle un test, jamais une retouche du résultat.
- * Usage, depuis la racine du dépôt :  node docs/essais/preuves-echec.mjs serveur|interface > résultat.md
+ * Usage, depuis la racine du dépôt :  node docs/essais/preuves-echec.mjs serveur|interface [préfixe] > résultat.md
+ * Le préfixe facultatif ne joue que les contournements dont le libellé commence par lui (par exemple « 0.6.3 »). Ceux de la 0.6.3 portent la
+ * version en tête ; « (PostgreSQL) » demande un PostgreSQL d'essai joignable (TEST_PG_URL, port 54329 par défaut).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -41,6 +43,19 @@ const SERVEUR = [
   ['Pont : booléen passé tel quel', `${B}pg-handle.js`, "(typeof p === 'boolean' ? (p ? 1 : 0) : p)", 'p', ['postgres.test.js']],
   ['Pont : transaction imbriquée validée trop tôt', `${B}pg-handle.js`, '        if (depth > 0) return fn(...args);\n', '', ['postgres.test.js']],
   ['Copie : base cible déjà remplie écrasée', 'backend/scripts/sqlite-vers-postgres.js', "if (db.prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n > 0) throw new Error(", "if (false) throw new Error(", ['sqlite-vers-postgres.test.js']],
+  // Version 0.6.3 : document final (CE-103) et envoi en série (CE-107).
+  ['0.6.3 · Document déposé après l’envoi', `${B}services/outgoing.js`, "document: ['brouillon', 'en_validation', 'valide'].includes(o.status) && (w.author || w.register || w.chef),", 'document: (w.author || w.register || w.chef),', ['sortant-serie.test.js']],
+  ['0.6.3 · Document final autre qu’un PDF', `${B}services/outgoing.js`, "if (!type || type === 'tiff' || type.mime !== 'application/pdf')", "if (!type || type === 'tiff')", ['sortant-serie.test.js']],
+  ['0.6.3 · Deux documents en vigueur', `${B}services/outgoing.js`, "replaced = db.prepare('UPDATE outgoing_documents SET is_current = 0 WHERE outgoing_id = ? AND is_current = 1').run(id).changes > 0;", 'replaced = false;', ['sortant-serie.test.js']],
+  ['0.6.3 · Courriel sans le document déposé', `${B}services/outgoing.js`, 'const buffer = final ? fs.readFileSync(documentFileOf(id).file) : await letters.renderPdf(o, ctx);', 'const buffer = await letters.renderPdf(o, ctx);', ['sortant-serie.test.js']],
+  ['0.6.3 · Document lu sans le droit de lire le courrier', `${B}services/outgoing.js`, 'function documentFile(user, id) {\n  load(user, id);', 'function documentFile(user, id) {', ['sortant-serie.test.js']],
+  ['0.6.3 · Série ouverte à tous', `${B}services/outgoing-batch.js`, '  assertRegister(user, entityId);\n', '', ['sortant-serie.test.js']],
+  ['0.6.3 · Série avec les brouillons', `${B}services/outgoing-batch.js`, "o.status = 'valide' AND o.validated_at <= ?", "o.status IN ('valide', 'brouillon') AND COALESCE(o.validated_at, '') <= ?", ['sortant-serie.test.js']],
+  ['0.6.3 · Série avec les documents déposés', `${B}services/outgoing-batch.js`, '.filter((r) => !r.has_document && (!wanted || wanted.includes(r.id)))', '.filter((r) => (!wanted || wanted.includes(r.id)))', ['sortant-serie.test.js']],
+  ['0.6.3 · Envoi en série d’un courrier non validé', `${B}services/outgoing-batch.js`, "      if (o.status !== 'valide') throw new AppError(409, 'TRANSITION', [`id: ${id}`]);\n", '', ['sortant-serie.test.js']],
+  ['0.6.3 · Envoi en série d’un courrier de l’autre entité', `${B}services/outgoing-batch.js`, 'if (!o || o.entity_id !== entityId)', 'if (!o)', ['sortant-serie.test.js']],
+  ['0.6.3 · Pied de page sur une page de plus', `${B}services/letters.js`, '    doc.page.margins.bottom = 0;\n', '', ['sortant-serie.test.js']],
+  ['0.6.3 · Compteurs de clés laissés en arrière (PostgreSQL)', `${B}database.js`, '    if (seq && seq.s) db.prepare(`SELECT setval(', '    if (false && seq && seq.s) db.prepare(`SELECT setval(', ['postgres.test.js']],
 ];
 
 const INTERFACE = [
@@ -55,10 +70,15 @@ const INTERFACE = [
   ['Courrier sortant : eBox proposé', `${F}components/OutgoingDrawer.tsx`, ", disabled: m === 'ebox'", '', ['sortant.test.tsx']],
   ['Courrier sortant : recommandé sans suivi', `${F}components/OutgoingDrawer.tsx`, "(mode === 'recommande' && !tracking.trim())", 'false', ['sortant.test.tsx']],
   ['Réponse : carte sans droit ni réponse', `${F}components/ReplyCard.tsx`, '  if (!mail.rights?.reply && !mail.answered_at) return null;', '', ['sortant.test.tsx']],
+  // Version 0.6.3.
+  ['0.6.3 · Impression sans la sélection', `${F}pages/OutgoingBatchPage.tsx`, "ids: selected.length ? selected.join(',') : undefined", 'ids: undefined', ['serie.test.tsx']],
+  ['0.6.3 · Envoi en série ouvert à un agent', `${F}pages/OutgoingBatchPage.tsx`, "if (!roles.some((r) => ['secretariat', 'gestionnaire'].includes(r.role)))", 'if (false)', ['serie.test.tsx']],
+  ['0.6.3 · Cadre de dépôt sans le droit', `${F}components/OutgoingDrawer.tsx`, '{out && !isNew && (out.document || out.rights?.document) && (', '{out && !isNew && (', ['serie.test.tsx']],
 ];
 
 const which = process.argv[2];
-const list = which === 'interface' ? INTERFACE : SERVEUR;
+const only = process.argv[3];
+const list = (which === 'interface' ? INTERFACE : SERVEUR).filter(([label]) => !only || label.startsWith(only));
 const out = ['| Contournement | Fichier | Résultat |', '| --- | --- | --- |'];
 let detected = 0;
 for (const [label, file, from, to, tests] of list) {

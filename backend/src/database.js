@@ -806,7 +806,52 @@ const MIGRATIONS = [
     ALTER TABLE notifications_v16 RENAME TO notifications;
     CREATE INDEX idx_notifications_user ON notifications(user_id, read_at)
   `],
+  // Version 0.6.3, document final d'un courrier sortant (CDC CE-103, E66) et envoi en série (CE-107). `outgoing_documents` : PDF produit
+  // hors de l'application (signé, par exemple), déposé sur le courrier sortant ; un nouveau dépôt remplace le précédent sans l'effacer
+  // (is_current). L'historique du courrier sortant connaît une nature de plus, « document ».
+  ['017_sortant_document', `
+    CREATE TABLE outgoing_documents (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      outgoing_id INTEGER NOT NULL REFERENCES outgoing_mails(id) ON DELETE RESTRICT,
+      storage_name TEXT NOT NULL UNIQUE,
+      original_name TEXT NOT NULL CHECK (length(original_name) BETWEEN 1 AND 200),
+      mime TEXT NOT NULL CHECK (mime = 'application/pdf'),
+      size_bytes INTEGER NOT NULL,
+      sha256 TEXT NOT NULL,
+      is_current INTEGER NOT NULL DEFAULT 1 CHECK (is_current IN (0, 1)),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_outgoing_documents ON outgoing_documents(outgoing_id, is_current);
+    CREATE TABLE outgoing_events_v17 (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      outgoing_id INTEGER NOT NULL REFERENCES outgoing_mails(id) ON DELETE RESTRICT,
+      kind TEXT NOT NULL CHECK (kind IN ('creation', 'soumission', 'renvoi', 'validation', 'envoi', 'abandon', 'document')),
+      author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      note TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    INSERT INTO outgoing_events_v17 (id, outgoing_id, kind, author_id, note, created_at) SELECT id, outgoing_id, kind, author_id, note, created_at FROM outgoing_events;
+    DROP TABLE outgoing_events;
+    ALTER TABLE outgoing_events_v17 RENAME TO outgoing_events;
+    CREATE INDEX idx_outgoing_events ON outgoing_events(outgoing_id)
+  `],
 ];
+
+/**
+ * PostgreSQL : remet le compteur de chaque clé « id » après la plus grande clé présente. Une migration qui reconstruit une table
+ * (016, 017) recopie les lignes avec leur clé : sans cette remise, la ligne suivante reprendrait une clé déjà prise. Sans effet sur sql.js,
+ * dont AUTOINCREMENT suit la plus grande clé. Appelée à chaque démarrage, après les migrations.
+ */
+function resetIdentities(db) {
+  const tables = db.prepare("SELECT table_name FROM information_schema.columns WHERE table_schema = current_schema() AND column_name = 'id'").all().map((r) => r.table_name);
+  for (const table of tables) {
+    // Le nom vient du catalogue de PostgreSQL, jamais d'une requête ; il est tout de même contrôlé avant de s'insérer dans le SQL.
+    if (!/^[a-z_][a-z0-9_]*$/.test(table)) throw new Error(`Nom de table inattendu : ${table}`);
+    const seq = db.prepare("SELECT pg_get_serial_sequence(?, 'id') AS s").get(table);
+    if (seq && seq.s) db.prepare(`SELECT setval(?, COALESCE((SELECT MAX(id) FROM ${table}), 0) + 1, false)`).get(seq.s);
+  }
+}
 
 function migrate() {
   const db = wrapped;
@@ -822,6 +867,7 @@ function migrate() {
   }
   seedReference(db);
   if (db.refreshIds) db.refreshIds();
+  if (USE_PG()) resetIdentities(db);
   saveNow();
 }
 
@@ -873,4 +919,4 @@ function safeBuildUpdate(body, excludeKeys = ['id']) {
   return { sets, params };
 }
 
-module.exports = { initDb, getDb, closeDb, saveNow, safeBuildUpdate, seedCloseReasons, MIGRATIONS };
+module.exports = { initDb, getDb, closeDb, saveNow, safeBuildUpdate, seedCloseReasons, resetIdentities, MIGRATIONS };

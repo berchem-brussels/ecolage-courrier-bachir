@@ -321,6 +321,6 @@ function cleanTmp(maxAgeMs = 60 * 60 * 1000) {
 }
 
 module.exports = {
-  TMP_DIR, detectType, limits, cleanName, multipartName, list, listForMail, get, create, update, cancel, content, contentBase64,
+  TMP_DIR, detectType, readHead, sha256File, absolutePath, limits, cleanName, multipartName, list, listForMail, get, create, update, cancel, content, contentBase64,
   storeFromBuffer, attachInTransaction, cleanTmp,
 };

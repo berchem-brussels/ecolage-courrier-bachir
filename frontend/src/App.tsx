@@ -25,6 +25,7 @@ const SearchPage = React.lazy(() => import('./pages/SearchPage'));
 const DashboardPage = React.lazy(() => import('./pages/DashboardPage'));
 const SubstitutionsPage = React.lazy(() => import('./pages/SubstitutionsPage'));
 const OutgoingPage = React.lazy(() => import('./pages/OutgoingPage'));
+const OutgoingBatchPage = React.lazy(() => import('./pages/OutgoingBatchPage'));
 const TasksPage = React.lazy(() => import('./pages/TasksPage'));
 const RegistrationPage = React.lazy(() => import('./pages/RegistrationPage'));
 const InboxPage = React.lazy(() => import('./pages/InboxPage'));
@@ -107,6 +108,7 @@ function AppRoutes() {
           <Route path="tableau-de-bord" element={<DashboardPage />} />
           <Route path="suppleances" element={<SubstitutionsPage />} />
           <Route path="sortant" element={<OutgoingPage />} />
+          <Route path="sortant/serie" element={<OutgoingBatchPage />} />
           <Route path="recherche" element={<SearchPage />} />
           <Route path="taches" element={<TasksPage />} />
           <Route path="enregistrer" element={<RegistrationPage />} />
