@@ -20,10 +20,12 @@ function receive(req, res, next) {
     }),
     limits: { fileSize: maxBytes, files: 1, fields: 5, fieldNameSize: 50, fieldSize: 1024, parts: 7 },
   }).single('file');
-  res.on('finish', () => { if (req.file && req.file.path && fs.existsSync(req.file.path)) fs.rmSync(req.file.path, { force: true }); });
+  // Effacement du fichier temporaire : seulement un fichier au nom généré, dans le dossier temporaire (pieces.tmpFile, E100).
+  const drop = () => { const p = req.file && pieces.tmpFile(req.file.path); if (p && fs.existsSync(p)) fs.rmSync(p, { force: true }); };
+  res.on('finish', drop);
   upload(req, res, (err) => {
     if (!err) return next();
-    if (req.file && req.file.path) fs.rmSync(req.file.path, { force: true });
+    drop();
     if (err.code === 'LIMIT_FILE_SIZE') return fail(res, req, 413, 'FILE_TOO_LARGE', [`max_mb: ${maxMb}`]);
     if (err instanceof multer.MulterError) return fail(res, req, 400, 'VALIDATION', [`${err.field || 'file'}: ${err.code}`]);
     return next(err);

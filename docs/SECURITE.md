@@ -1,4 +1,4 @@
-# Grille de sécurité, version 0.6.3 du 08/12/2026
+# Grille de sécurité, version 0.6.4 du 09/12/2026
 
 Résultat de la grille de la section 10.2 du standard. « Automatisé » : test qui tourne à chaque `npm test`. « Non joué » : contrôle qui n'a pas pu tourner dans le bac à sable ; il se joue à la recette sur NIXUS. Décomptes relevés sous Node 22.22.2 dans le bac à sable de Claude ; les images utilisent Node 20.19.5.
 
@@ -470,3 +470,37 @@ Preuves d'échec, banc `node docs/essais/preuves-echec.mjs serveur 0.6.3` puis `
 | Interface : cadre de dépôt sans le droit | `src/components/OutgoingDrawer.tsx` | Détecté (1 en échec) |
 
 15 contournements détectés sur 15. Test d'écran instable : avec une attente des assertions de 20 ms et le processeur chargé, des tests de `sortant.test.tsx` échouent ; avec 5 secondes, la suite passe.
+
+## Version 0.6.4
+
+Défense en profondeur après les alertes CodeQL de la demande de fusion n° 17 (E100) ; la même règle s'applique aux pièces (E25).
+
+Fichier temporaire : `pieces.tmpFile(chemin)` ne rend un chemin que pour un fichier au nom généré par le serveur (`up-` ou `mcp-` suivi de 24 caractères hexadécimaux), posé directement dans le dossier temporaire ; le chemin rendu est reconstruit à partir du dossier et du seul nom. Tout autre chemin (autre dossier, sous-dossier, `..`, autre nom, autre type qu'un texte) vaut « fichier absent » (400 `FILE_MISSING`) : le fichier visé n'est ni lu, ni déplacé, ni effacé. Le contrôle s'applique au dépôt d'une pièce (`storeFromTemp`), au dépôt du document final d'un courrier sortant (`depositDocument`) et à l'effacement du fichier reçu par `upload.js`. Avant, l'effacement de fin de requête aurait visé n'importe quel chemin passé au service : aucun appelant ne le permettait (le chemin vient de `multer` ou de l'outil MCP, au nom généré), mais rien ne l'empêchait dans le service.
+
+Envoi en série : le service contrôle lui-même le type de ses paramètres, en plus du schéma de la route et de l'outil MCP. L'entité doit être un entier positif (`Number(['1'])` valait 1 et passait le contrôle de rôle), la date un texte `AAAA-MM-JJ`, les `ids` de l'impression un texte `4,7,9`, la langue `fr` ou `nl`, les `ids` de « Envoyés par la poste » une liste de 1 à 200 entiers positifs ; sinon 400 `VALIDATION`. `letters.dmy` ne formate qu'un texte.
+
+Assistant (chatbot, E70) : il tourne dans le navigateur, sans appel au serveur ni modèle de langage ; la question n'est ni envoyée ni gardée (le script de recette compte les appels pendant les questions : 0). Il ne propose le bouton « Ouvrir l'écran » que si le rôle de la personne ouvre cet écran ; c'est un confort d'affichage, le serveur recontrôle chaque appel.
+
+`npm audit --omit=dev` : 0 vulnérabilité dans les deux dossiers. Les alertes CodeQL sont à relire sur la demande de fusion de la 0.6.4 : celles qui restent sur les chemins temporaires seront des faux positifs à fermer avec Renaud (E25, E100).
+
+Preuves d'échec, banc `node docs/essais/preuves-echec.mjs serveur 0.6.4` puis `interface 0.6.4` :
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| Pièce : chemin temporaire non contrôlé | `services/pieces.js` | Détecté (1 en échec) |
+| Document final : chemin temporaire non contrôlé | `services/outgoing.js` | Détecté (1 en échec) |
+| Chemin temporaire : sous-dossier accepté | `services/pieces.js` | Détecté (1 en échec) |
+| Chemin temporaire : nom libre accepté | `services/pieces.js` | Détecté (1 en échec) |
+| Série : entité en liste acceptée | `services/outgoing-batch.js` | Détecté (1 en échec) |
+| Série : date en liste acceptée | `services/outgoing-batch.js` | Détecté (1 en échec) |
+| Série : ids en liste acceptés | `services/outgoing-batch.js` | Détecté (1 en échec) |
+| Série : langue en liste acceptée | `services/outgoing-batch.js` | Détecté (1 en échec) |
+| Envoi en série : ids d'un autre type | `services/outgoing-batch.js` | Détecté (1 en échec) |
+| Chatbot : lien proposé sans contrôle du rôle | `src/components/Chatbot.tsx` | Détecté (2 en échec) |
+| Chatbot : écrans du registre ouverts à l'agent | `src/components/Chatbot.tsx` | Détecté (1 en échec) |
+| Chatbot : phrase « pas ouvert à votre rôle » absente | `src/components/Chatbot.tsx` | Détecté (1 en échec) |
+| Chatbot : clé reconnue au milieu d'un mot | `src/components/Chatbot.tsx` | Détecté (1 en échec ; non détecté au premier passage, test ajouté : « remplir » ne doit pas répondre « pli ») |
+| Chatbot : accents gardés | `src/components/Chatbot.tsx` | Détecté (9 en échec) |
+| Chatbot : clés qui se recouvrent toutes comptées | `src/components/Chatbot.tsx` | Détecté (3 en échec) |
+
+15 contournements détectés sur 15.
