@@ -1,5 +1,5 @@
 /**
- * Preuves d'échec, version 0.6.0 (standard, section 14) : chaque contrôle de sécurité, de confidentialité ou de règle métier ajouté dans la
+ * Preuves d'échec, version 0.6.0 et suivantes (standard, section 14) : chaque contrôle de sécurité, de confidentialité ou de règle métier ajouté dans la
  * version est neutralisé sur le code réel, un à la fois ; la suite qui le couvre est jouée ; le fichier est restauré, même en cas d'erreur.
  * Un contournement que la suite ne voit pas est écrit « NON DÉTECTÉ » : il appelle un test, jamais une retouche du résultat.
  * Usage, depuis la racine du dépôt :  node docs/essais/preuves-echec.mjs serveur|interface [préfixe] > résultat.md
@@ -56,6 +56,15 @@ const SERVEUR = [
   ['0.6.3 · Envoi en série d’un courrier de l’autre entité', `${B}services/outgoing-batch.js`, 'if (!o || o.entity_id !== entityId)', 'if (!o)', ['sortant-serie.test.js']],
   ['0.6.3 · Pied de page sur une page de plus', `${B}services/letters.js`, '    doc.page.margins.bottom = 0;\n', '', ['sortant-serie.test.js']],
   ['0.6.3 · Compteurs de clés laissés en arrière (PostgreSQL)', `${B}database.js`, '    if (seq && seq.s) db.prepare(`SELECT setval(', '    if (false && seq && seq.s) db.prepare(`SELECT setval(', ['postgres.test.js']],
+  ['0.6.4 · Pièce : chemin temporaire non contrôlé', `${B}services/pieces.js`, '  const tmpPath = tmpFile(receivedPath);', '  const tmpPath = receivedPath;', ['defense-e100.test.js']],
+  ['0.6.4 · Document final : chemin temporaire non contrôlé', `${B}services/outgoing.js`, '  const tmpPath = pieces.tmpFile(receivedPath);', '  const tmpPath = receivedPath;', ['defense-e100.test.js']],
+  ['0.6.4 · Chemin temporaire : sous-dossier accepté', `${B}services/pieces.js`, '  if (path.dirname(abs) !== root) return null;\n', '  if (!abs.startsWith(root + path.sep)) return null;\n', ['defense-e100.test.js']],
+  ['0.6.4 · Chemin temporaire : nom libre accepté', `${B}services/pieces.js`, '  if (!TMP_NAME.test(base)) return null;\n', '', ['defense-e100.test.js']],
+  ['0.6.4 · Série : entité en liste acceptée', `${B}services/outgoing-batch.js`, '  if (!Number.isInteger(entityId) || entityId < 1) throw bad', '  if (false) throw bad', ['defense-e100.test.js']],
+  ['0.6.4 · Série : date en liste acceptée', `${B}services/outgoing-batch.js`, "  if (typeof date !== 'string' || !DATE.test(date)) throw bad('date');", "  if (!DATE.test(date)) throw bad('date');", ['defense-e100.test.js']],
+  ['0.6.4 · Série : ids en liste acceptés', `${B}services/outgoing-batch.js`, "  if (typeof ids !== 'string' || ids.length > 2000 || !IDS.test(ids)) throw bad('ids');", "  if (!IDS.test(ids)) throw bad('ids');", ['defense-e100.test.js']],
+  ['0.6.4 · Série : langue en liste acceptée', `${B}services/outgoing-batch.js`, "  if (lang !== 'fr' && lang !== 'nl') throw bad('lang');", "  if (!['fr', 'nl'].includes(String(lang))) throw bad('lang');", ['defense-e100.test.js']],
+  ['0.6.4 · Envoi en série : ids d’un autre type', `${B}services/outgoing-batch.js`, "!ids.every((n) => Number.isInteger(n) && n > 0)) throw bad('ids');", "false) throw bad('ids');", ['defense-e100.test.js']],
 ];
 
 const INTERFACE = [
@@ -74,6 +83,12 @@ const INTERFACE = [
   ['0.6.3 · Impression sans la sélection', `${F}pages/OutgoingBatchPage.tsx`, "ids: selected.length ? selected.join(',') : undefined", 'ids: undefined', ['serie.test.tsx']],
   ['0.6.3 · Envoi en série ouvert à un agent', `${F}pages/OutgoingBatchPage.tsx`, "if (!roles.some((r) => ['secretariat', 'gestionnaire'].includes(r.role)))", 'if (false)', ['serie.test.tsx']],
   ['0.6.3 · Cadre de dépôt sans le droit', `${F}components/OutgoingDrawer.tsx`, '{out && !isNew && (out.document || out.rights?.document) && (', '{out && !isNew && (', ['serie.test.tsx']],
+  ['0.6.4 · Chatbot : lien proposé sans contrôle du rôle', `${F}components/Chatbot.tsx`, 'const allowed = it.routes.find((r) => !r.access || can(r.access));', 'const allowed = it.routes[0];', ['chatbot.test.tsx']],
+  ['0.6.4 · Chatbot : écrans du registre ouverts à l’agent', `${F}components/Chatbot.tsx`, "(a === 'register' ? register :", "(a === 'register' ? register || agentRoles(user).length > 0 :", ['chatbot.test.tsx']],
+  ['0.6.4 · Chatbot : phrase « pas ouvert à votre rôle » absente', `${F}components/Chatbot.tsx`, "                {m.restricted && <div><Typography.Text type=\"secondary\">{t('chat.restricted')}</Typography.Text></div>}\n", '', ['chatbot.test.tsx']],
+  ['0.6.4 · Chatbot : clé reconnue au milieu d’un mot', `${F}components/Chatbot.tsx`, "if ((i === 0 || text[i - 1] === ' ') &&", 'if (true &&', ['chatbot.test.tsx']],
+  ['0.6.4 · Chatbot : accents gardés', `${F}components/Chatbot.tsx`, ".normalize('NFD').replace(/\\p{M}/gu, '')", '', ['chatbot.test.tsx']],
+  ['0.6.4 · Chatbot : clés qui se recouvrent toutes comptées', `${F}components/Chatbot.tsx`, 'const kept = hits.filter(', 'const kept = hits || hits.filter(', ['chatbot.test.tsx']],
 ];
 
 const which = process.argv[2];

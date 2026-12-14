@@ -25,7 +25,36 @@ const COLUMNS = `o.id, o.number, o.status, o.lang, o.subject, o.validated_at, o.
   (SELECT COUNT(*) FROM outgoing_documents d WHERE d.outgoing_id = o.id AND d.is_current = 1) AS has_document`;
 const FROM = 'FROM outgoing_mails o JOIN contacts c ON c.id = o.recipient_contact_id';
 
-function scope(user, entityId, date) {
+/**
+ * Contrôle des paramètres dans le service (défense en profondeur, E100) : la route et l'outil MCP les valident déjà par leur schéma ;
+ * le service refuse lui aussi tout paramètre qui n'a pas le type attendu (une liste au lieu d'un texte, par un paramètre répété).
+ */
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const IDS = /^[0-9]+(,[0-9]+)*$/;
+const bad = (field) => new AppError(400, 'VALIDATION', [field]);
+function checkEntity(entityId) {
+  if (!Number.isInteger(entityId) || entityId < 1) throw bad('entity_id');
+  return entityId;
+}
+function checkDate(date) {
+  if (date === undefined || date === null || date === '') return null;
+  if (typeof date !== 'string' || !DATE.test(date)) throw bad('date');
+  return date;
+}
+function checkIds(ids) {
+  if (ids === undefined || ids === null || ids === '') return null;
+  if (typeof ids !== 'string' || ids.length > 2000 || !IDS.test(ids)) throw bad('ids');
+  return ids;
+}
+function checkLang(lang) {
+  if (lang === undefined || lang === null) return 'fr';
+  if (lang !== 'fr' && lang !== 'nl') throw bad('lang');
+  return lang;
+}
+
+function scope(user, rawEntityId, rawDate) {
+  const entityId = checkEntity(rawEntityId);
+  const date = checkDate(rawDate);
   assertRegister(user, entityId);
   if (!getDb().prepare('SELECT 1 FROM entities WHERE id = ?').get(entityId)) throw new AppError(409, 'REFERENCE_INVALID');
   const day = date || todayInInstance();
@@ -43,7 +72,7 @@ function day(user, { entity_id: entityId, date }) {
   return { entity_id: entityId, date: d, to_print: toPrint(entityId, bounds), posted: postedOn(entityId, bounds) };
 }
 
-const parseIds = (ids) => (ids ? [...new Set(String(ids).split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0))] : null);
+const parseIds = (ids) => (checkIds(ids) ? [...new Set(ids.split(',').map(Number).filter((n) => Number.isInteger(n) && n > 0))] : null);
 
 /** Les lettres produites par l'application, en un seul PDF ; ids (« 4,7,9 ») restreint la série à une sélection. */
 async function lettersPdf(user, { entity_id: entityId, date, ids }, channel = 'api') {
@@ -70,11 +99,12 @@ const recipientLines = (r) => {
 };
 
 /** Liste de dépôt postal d'un jour (PDF A4) : courriers envoyés ce jour-là par la poste ou en recommandé. */
-async function depositListPdf(user, { entity_id: entityId, date, lang = 'fr' }, channel = 'api') {
+async function depositListPdf(user, { entity_id: entityId, date, lang: rawLang }, channel = 'api') {
   const { day: d, bounds } = scope(user, entityId, date);
+  const lang = checkLang(rawLang);
   const rows = postedOn(entityId, bounds);
   if (rows.length === 0) throw new AppError(409, 'NOTHING_TO_PRINT');
-  const L = LIST_LABELS[lang] || LIST_LABELS.fr;
+  const L = LIST_LABELS[lang];
   const e = getDb().prepare('SELECT name_fr, name_nl FROM entities WHERE id = ?').get(entityId);
   const entityName = lang === 'nl' ? (e.name_nl || e.name_fr) : e.name_fr;
   const { doc, done } = letters.newDoc({ Title: `${L.title} ${d}`, Author: entityName });
@@ -125,8 +155,8 @@ async function depositListPdf(user, { entity_id: entityId, date, lang = 'fr' }, 
 /** « Envoyés par la poste » : des courriers validés de l'entité passent à « envoyé », mode poste, tout ou rien (CE-105, CE-106). */
 function sendBatch(user, { entity_id: entityId, ids }, channel = 'api') {
   scope(user, entityId, null);
-  const list = [...new Set(ids || [])];
-  if (list.length === 0) throw new AppError(400, 'VALIDATION', ['ids']);
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 200 || !ids.every((n) => Number.isInteger(n) && n > 0)) throw bad('ids');
+  const list = [...new Set(ids)];
   const db = getDb();
   const numbers = [];
   db.transaction(() => {

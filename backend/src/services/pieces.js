@@ -23,6 +23,24 @@ const consultations = require('./consultations');
 const access = require('./access');
 
 const TMP_DIR = path.join(FILES_DIR, 'tmp');
+/** Nom d'un fichier temporaire : généré par le serveur (multer « up- » ou outil MCP « mcp- »), 24 caractères hexadécimaux. */
+const TMP_NAME = /^(up|mcp)-[0-9a-f]{24}$/;
+
+/**
+ * Chemin sûr d'un fichier temporaire (défense en profondeur, E100 et E25) : le chemin reçu doit désigner un fichier au nom généré par le
+ * serveur, directement dans TMP_DIR. Le chemin rendu est reconstruit à partir de TMP_DIR et du seul nom ; tout autre chemin rend null,
+ * si bien qu'aucune lecture, déplacement ou effacement ne peut viser un fichier hors du dossier temporaire.
+ */
+function tmpFile(p) {
+  if (typeof p !== 'string' || p.length === 0 || p.length > 4096) return null;
+  const root = path.resolve(TMP_DIR);
+  const abs = path.resolve(p);
+  if (path.dirname(abs) !== root) return null;
+  const base = path.basename(abs);
+  if (!TMP_NAME.test(base)) return null;
+  const safe = path.join(root, base);
+  return safe.startsWith(root + path.sep) ? safe : null;
+}
 
 /** Signatures des types acceptés (premiers octets). */
 const SIGNATURES = [
@@ -165,8 +183,9 @@ function get(user, id) {
  * Enregistre un fichier reçu dans un fichier temporaire de TMP_DIR : contrôles, déplacement sous un nom généré, ligne en base.
  * Le fichier temporaire est toujours effacé, que le dépôt aboutisse ou non.
  */
-function storeFromTemp(user, { entity_id, mail_id }, tmpPath, originalName, channel = 'api') {
+function storeFromTemp(user, { entity_id, mail_id }, receivedPath, originalName, channel = 'api') {
   let finalPath = null;
+  const tmpPath = tmpFile(receivedPath);
   try {
     let entityId = entity_id;
     let mail = null;
@@ -321,6 +340,6 @@ function cleanTmp(maxAgeMs = 60 * 60 * 1000) {
 }
 
 module.exports = {
-  TMP_DIR, detectType, readHead, sha256File, absolutePath, limits, cleanName, multipartName, list, listForMail, get, create, update, cancel, content, contentBase64,
+  TMP_DIR, tmpFile, detectType, readHead, sha256File, absolutePath, limits, cleanName, multipartName, list, listForMail, get, create, update, cancel, content, contentBase64,
   storeFromBuffer, attachInTransaction, cleanTmp,
 };

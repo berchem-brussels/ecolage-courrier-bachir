@@ -1,8 +1,18 @@
 # Historique des versions
 
-Application courrier · version 0.6.3 · historique au 08/12/2026
+Application courrier · version 0.6.4 · historique au 09/12/2026
 
-## 0.6.3 du 08/12/2026, livrée, à installer et recetter
+## 0.6.4 du 09/12/2026, livrée, à installer sur NIXUS, recetter et publier
+
+Aucune migration, aucune dépendance changée : construction sans `--no-cache`.
+
+- **Défense en profondeur (E100)** : `pieces.tmpFile` reconstruit le chemin d'un fichier temporaire à partir du dossier temporaire et d'un nom généré (`up-` ou `mcp-` et 24 caractères hexadécimaux) ; tout autre chemin vaut « fichier absent » (400 `FILE_MISSING`) et n'est ni lu, ni déplacé, ni effacé. Appliqué au dépôt d'une pièce, au dépôt du document final et à l'effacement par `upload.js`. Le service de l'envoi en série contrôle le type de l'entité, de la date, des ids et de la langue (400 `VALIDATION`), en plus du schéma ; `letters.dmy` ne formate qu'un texte.
+- **Assistant (E70)** : 23 intentions FR et NL (14 nouvelles) ; question sans accent ni majuscule ; clé reconnue au début d'un mot, « = » final pour un mot entier, la plus longue l'emporte quand deux clés se recouvrent, l'intention qui compte le plus de clés est retenue ; bouton « Ouvrir l'écran » seulement si le rôle ouvre l'écran, sinon « Cet écran n'est pas ouvert à votre rôle » ; recherche vers « Registre des entrées » pour le registre et vers la recherche globale pour les autres. Défauts corrigés : « registre » ouvrait « Enregistrer un courrier », et les liens menaient un agent vers des écrans du registre.
+- **Aide** : une question sur l'assistant dans la fiche du mode d'emploi ; `docs/fonctionnel/aide.md`.
+- **Recette** : `recette-v064.mjs` (15 contrôles) ; `recette-tout.mjs` lance huit scripts ; `recette-v063.mjs` accepte une instance plus récente.
+- **Tests** : serveur 393 (8 nouveaux, `defense-e100.test.js`), sur sql.js et PostgreSQL 16 ; écrans 379 réussis et 1 ignoré (53 nouveaux, `chatbot.test.tsx`) ; `help:check` 22 ; typage, accessibilité, construction et audits à 0 ; `help:audit` réussi ; sur la démonstration, `recette-tout.mjs` 273 conformes ; preuves d'échec 15 sur 15.
+
+## 0.6.3 du 08/12/2026, installée sur NIXUS, recettée par scripts et publiée sur GitHub le 08/12/2026 (n° 17, `c1c6c25`, étiquette `v0.6.3`)
 
 Migration 017. Aucune dépendance changée : construction sans `--no-cache`.
 
@@ -13,6 +23,8 @@ Migration 017. Aucune dépendance changée : construction sans `--no-cache`.
 - **Aide** : fiche « Envoi en série » ; procédure « Déposer le document final signé » ; renvois ; données de démonstration avec trois courriers sortants ; captures régénérées.
 - **Recette** : `recette-v063.mjs` (21 contrôles) ; `recette-tout.mjs` lance sept scripts ; `recette.mjs` attend 21 fiches et la version 0.6.3.
 - **Tests** : `sortant-serie.test.js` (12), un test PostgreSQL du compteur de clés, `serie.test.tsx` (9) ; contrôle statique SQL étendu au nom de table contrôlé de `resetIdentities` ; 15 preuves d'échec, toutes détectées.
+- **Installation et recette sur NIXUS (08/12/2026)** : 43 sauvegardes, construction en 3 min 20 s environ, migration 017 appliquée, API 0.6.3 ; `recette-tout.mjs` : 258 contrôles conformes en une session ; trace : `D-AC-2026-000005` et `D-AC-2026-000006` (fictifs, envoyés par la poste).
+- **Publication** : demande de fusion n° 17, `tests` vert au premier passage, 11 alertes CodeQL nouvelles analysées et non exploitables (E100), fusion `c1c6c25`, étiquette `v0.6.3`, empreinte de l'archive identique sur le PC, sur NIXUS et sur GitHub.
 
 ## 0.6.2 du 08/12/2026, installée sur NIXUS, recettée par scripts et publiée sur GitHub le 08/12/2026 (n° 16, `4426867`, étiquette `v0.6.2`)
 

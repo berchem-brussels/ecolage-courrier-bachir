@@ -28,3 +28,12 @@ Sous les questions du mode d'emploi, l'application montre les questions ajoutée
 - L'administrateur et les gestionnaires du registre ajoutent une question avec « Ajouter une question » (centre d'aide), la corrigent avec « Modifier » et la retirent avec « Retirer ». Une question retirée n'est pas supprimée : elle reste visible de ceux qui gèrent la FAQ, avec la mention « Retirée ».
 - La question et la réponse s'écrivent en français et en néerlandais, sans nom, adresse ni donnée de courrier : toutes les personnes connectées, des deux entités, les lisent.
 - Depuis un ticket résolu, « Proposer pour la FAQ » ouvre la même fenêtre, avec le titre du ticket et sa résolution déjà écrits en français ; il reste à écrire le néerlandais et à relire le texte pour en retirer toute donnée personnelle.
+
+## L'assistant (version 0.6.4)
+
+Le bouton rond en bas à droite de chaque écran ouvre l'« Assistant ». On y tape une question courte, en français ou en néerlandais, avec ou sans accents : « déposer un scan », « liste de dépôt postal », « ik ben afwezig ». L'assistant répond par une phrase qui dit où et comment faire, et propose « Ouvrir l'écran » quand un écran convient.
+
+- Il couvre les écrans livrés jusqu'à la 0.6.4 : enregistrement et file « À enregistrer », registre et recherche, annulation, attribution et bannettes, prise en charge et clôture, échéances et rappels, tâches, suppléances, tableau de bord, confidentialité et demande d'enregistrement complet, accusé de réception, courrier sortant, document final, envoi et envoi en série, contacts, journal des consultations, tickets, raccourcis et visite guidée, entité active, mot de passe, mode d'emploi.
+- Le bouton « Ouvrir l'écran » n'apparaît que si le rôle de la personne ouvre cet écran. Sinon, la réponse est donnée avec la phrase « Cet écran n'est pas ouvert à votre rôle » : un agent qui demande « déposer un scan » apprend que c'est le travail du secrétariat, sans lien vers un écran qu'il ne peut pas ouvrir.
+- L'assistant fonctionne dans le navigateur, sans intelligence artificielle ni appel au serveur : la question n'est ni envoyée, ni gardée, ni inscrite dans un journal. Elle disparaît à la fermeture de la fenêtre.
+- Une question qu'il ne reconnaît pas renvoie au mode d'emploi et au support.

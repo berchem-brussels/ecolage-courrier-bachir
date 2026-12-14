@@ -99,8 +99,9 @@ function view(user, id) {
  * Dépôt du document final (CE-103) : PDF seulement, vérifié sur ses premiers octets, sous le plafond des pièces. Le fichier est rangé sous
  * un nom généré, hors racine web ; un dépôt précédent cesse d'être en vigueur mais reste conservé. Le fichier temporaire est toujours effacé.
  */
-function depositDocument(user, id, tmpPath, originalName, channel = 'api') {
+function depositDocument(user, id, receivedPath, originalName, channel = 'api') {
   let finalPath = null;
+  const tmpPath = pieces.tmpFile(receivedPath);
   try {
     const o = load(user, id);
     if (!rightsOf(user, o).document) {

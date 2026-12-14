@@ -45,6 +45,7 @@ const topic: HelpTopic = {
   ],
   faq: [
     { q: { fr: "Une procédure ne correspond pas à ce que je vois. Que faire ?", nl: "Een procedure komt niet overeen met wat ik zie. Wat moet ik doen?" }, a: { fr: "Signalez-le avec {{tickets.report}} en indiquant la fiche concernée : le mode d'emploi doit toujours décrire l'écran réel.", nl: "Meld het met {{tickets.report}} en vermeld de betrokken fiche: de handleiding moet altijd het echte scherm beschrijven." } },
+    { q: { fr: "À quoi sert le bouton rond en bas à droite ?", nl: "Waarvoor dient de ronde knop rechtsonder?" }, a: { fr: "Il ouvre {{chat.title}} : tapez une question courte, en français ou en néerlandais (« déposer un scan », « liste de dépôt postal »). La réponse renvoie à l'écran qui convient, avec {{chat.go}} si votre rôle l'ouvre. L'assistant fonctionne dans votre navigateur, sans intelligence artificielle : votre question n'est ni envoyée ni gardée.", nl: "Hij opent de {{chat.title}}: typ een korte vraag, in het Nederlands of het Frans (« bestand neerleggen », « lijst van postafgifte »). Het antwoord verwijst naar het juiste scherm, met {{chat.go}} als uw rol het opent. De assistent werkt in uw browser, zonder artificiële intelligentie: uw vraag wordt niet verstuurd of bewaard." } },
   ],
   seeAlso: ["tickets", "accessibility"],
   shots: [

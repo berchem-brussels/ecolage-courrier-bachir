@@ -50,7 +50,7 @@ function update(user, entityId, lang, data, channel = 'api') {
   return list(user, { entity_id: entityId }).find((t) => t.lang === lang);
 }
 
-const dmy = (d) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
+const dmy = (d) => (typeof d === 'string' && d ? `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}` : '');
 
 const newDoc = (info) => {
   const doc = new PDFDocument({ size: 'A4', margins: { top: 64, bottom: 72, left: 72, right: 72 }, info, autoFirstPage: false });
