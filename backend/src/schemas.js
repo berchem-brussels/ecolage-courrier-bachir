@@ -30,7 +30,7 @@ module.exports = {
     password: { type: 'string', minLength: 12, maxLength: 200 },
   }, ['email', 'first_name', 'last_name', 'password']),
   changePassword: obj({ current_password: T.reqStr(200), new_password: { type: 'string', minLength: 12, maxLength: 200 } }, ['current_password', 'new_password']),
-  preferences: obj({ preferred_lang: T.en('fr', 'nl'), ui_mode: T.en('simple', 'complet'), theme: T.en('clair', 'sombre') }),
+  preferences: obj({ preferred_lang: T.en('fr', 'nl'), ui_mode: T.en('simple', 'complet'), theme: T.en('clair', 'sombre'), notify_email: T.en('aucune', 'immediate', 'quotidien') }),
 
   // Connexion Microsoft (standard v3.3, section 8.6) : le secret n'est jamais renvoyé, l'adresse publique est en HTTPS.
   authSettings: obj({

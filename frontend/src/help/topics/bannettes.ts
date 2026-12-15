@@ -13,6 +13,18 @@ const topic: HelpTopic = {
   overviewShot: "bannettes-overview",
   procedures: [
     {
+      title: { fr: "Recevoir les notifications par courriel", nl: "De meldingen per e-mail ontvangen" },
+      when: { fr: "Quand vous voulez être prévenu par courriel d'un courrier attribué, d'un rappel, d'une échéance, d'une tâche ou d'une mention, sans garder l'application ouverte.", nl: "Wanneer u per e-mail verwittigd wilt worden van een toegewezen brief, een herinnering, een vervaldatum, een taak of een vermelding, zonder de toepassing open te houden." },
+      steps: [
+        { fr: "Ouvrez votre menu, en haut à droite, sur votre nom, puis choisissez {{notifmail.title}}.", nl: "Open uw menu, rechtsboven, op uw naam, en kies daarna {{notifmail.title}}." },
+        { fr: "Choisissez {{notifmail.immediate}} ou {{notifmail.quotidien}}, puis cliquez sur {{common.save}}.", nl: "Kies {{notifmail.immediate}} of {{notifmail.quotidien}} en klik daarna op {{common.save}}." },
+      ],
+      result: { fr: "Les notifications créées à partir de maintenant partent aussi par courriel, à votre adresse de connexion : quelques minutes après, réunies en un message, ou en un résumé chaque matin. Le courriel donne le numéro du courrier, son type et un lien, jamais l'objet ni l'expéditeur. Une notification déjà lue dans la cloche ne part pas.", nl: "De meldingen die vanaf nu ontstaan, vertrekken ook per e-mail naar uw aanmeldadres: enkele minuten later, samen in één bericht, of in een overzicht elke ochtend. De e-mail geeft het nummer van de brief, het type en een link, nooit het onderwerp of de afzender. Een melding die al in de bel gelezen is, vertrekt niet." },
+      errors: [
+        { problem: { fr: "Je ne reçois aucun courriel.", nl: "Ik ontvang geen enkele e-mail." }, solution: { fr: "La fenêtre le dit quand la messagerie de l'application n'est pas encore réglée : l'administrateur la règle dans Paramètres. Vérifiez aussi le dossier des indésirables, et qu'une notification n'a pas déjà été lue dans la cloche.", nl: "Het venster meldt het wanneer de berichtendienst van de toepassing nog niet ingesteld is: de beheerder stelt hem in bij Parameters. Controleer ook de map ongewenste e-mail, en of een melding niet al in de bel gelezen werd." } },
+      ],
+    },
+    {
       title: { fr: "Attribuer un courrier", nl: "Een brief toewijzen" },
       when: { fr: "Quand un courrier vient d'être enregistré et doit être confié à un service. Cette action revient au secrétariat et au gestionnaire du registre.", nl: "Wanneer een brief net geregistreerd is en aan een dienst moet worden toevertrouwd. Deze actie komt toe aan het secretariaat en aan de registerbeheerder." },
       steps: [

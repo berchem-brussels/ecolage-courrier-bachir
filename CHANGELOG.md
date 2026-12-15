@@ -1,8 +1,18 @@
 # Historique des versions
 
-Application courrier · version 0.6.4 · historique au 09/12/2026
+Application courrier · version 0.6.5 · historique au 15/12/2026
 
-## 0.6.4 du 09/12/2026, livrée, à installer sur NIXUS, recetter et publier
+## 0.6.5 du 15/12/2026, livrée, à installer sur NIXUS, recetter et publier
+
+Migration 018. Aucune dépendance changée : construction sans `--no-cache`.
+
+- **Notifications par courriel (CE-141, E92, E101)** : choix de chaque personne dans son menu (« Notifications par courriel ») : aucune (défaut), immédiate, résumé chaque matin ; préférence `notify_email` (route `PUT /api/auth/preferences`), date du choix notée, journal `user.notify_email`. Service `notify-mail.js` : passage immédiat toutes les deux minutes, notifications réunies par personne ; résumé une fois par jour à partir de 7 h 30 ; contenu limité au numéro, au type (masqué pour un pli confidentiel), à la nature et à un lien (adresse publique) ; visibilité relue à l'envoi ; ni notification lue, ni antérieure au choix, ni trop ancienne (24 h, 48 h) ; rien sans messagerie réglée ; refus du serveur retenté ; bilans `job.notify_email` sans adresse. Le profil indique `mail_ready`. Migration 018 (`users.notify_email`, `users.notify_email_since`, `notifications.emailed_at`, `notifications.email_state`).
+- **Code** : `rolesOf` extrait de `authMiddleware` (même calcul des rôles et des suppléances pour une requête et pour un envoi planifié) ; `jobs.js` lance les passages.
+- **Aide** : procédure « Recevoir les notifications par courriel » (fiche « Bannettes ») ; explication du champ ; `docs/fonctionnel/notifications-courriel.md`.
+- **Recette** : `recette-v065.mjs` (9 contrôles) ; `recette-tout.mjs` lance neuf scripts ; `recette-v064.mjs` accepte une instance plus récente ; `recette.mjs` attend la version 0.6.5.
+- **Tests** : serveur 402 (9 nouveaux, `notif-courriel.test.js`, vrai envoi contre un faux serveur SMTP), sur sql.js et PostgreSQL 16.15 ; écrans 381 réussis et 1 ignoré (2 nouveaux, `notifmail.test.tsx`) ; `help:check` 22 ; typage, accessibilité, construction et audits à 0 ; `help:audit` réussi ; sur la démonstration, `recette-tout.mjs` 282 conformes ; preuves d'échec 11 sur 11.
+
+## 0.6.4 du 09/12/2026, installée sur NIXUS, recettée par scripts et publiée sur GitHub le 15/12/2026 (n° 18, `ac686cd`, étiquette `v0.6.4`)
 
 Aucune migration, aucune dépendance changée : construction sans `--no-cache`.
 
@@ -11,6 +21,8 @@ Aucune migration, aucune dépendance changée : construction sans `--no-cache`.
 - **Aide** : une question sur l'assistant dans la fiche du mode d'emploi ; `docs/fonctionnel/aide.md`.
 - **Recette** : `recette-v064.mjs` (15 contrôles) ; `recette-tout.mjs` lance huit scripts ; `recette-v063.mjs` accepte une instance plus récente.
 - **Tests** : serveur 393 (8 nouveaux, `defense-e100.test.js`), sur sql.js et PostgreSQL 16 ; écrans 379 réussis et 1 ignoré (53 nouveaux, `chatbot.test.tsx`) ; `help:check` 22 ; typage, accessibilité, construction et audits à 0 ; `help:audit` réussi ; sur la démonstration, `recette-tout.mjs` 273 conformes ; preuves d'échec 15 sur 15.
+- **Installation et recette sur NIXUS (15/12/2026)** : `courrier-deploy` depuis le PC du conducteur ; 44 sauvegardes ; construction sans `--no-cache` en 8 min 1 s ; aucune migration ; API 0.6.4 ; `recette-tout.mjs` 273 contrôles conformes en une session (traces : `D-AC-2026-000008` et `D-AC-2026-000009`, fictifs).
+- **Publication** : demande de fusion n° 18 (commit `9e54f31`), quatre contrôles verts, fusion `ac686cd`, étiquette `v0.6.4`, archive jointe, empreinte identique ; après l'analyse CodeQL de `main`, les 18 alertes ouvertes (E25, E100) sont fermées comme corrigées.
 
 ## 0.6.3 du 08/12/2026, installée sur NIXUS, recettée par scripts et publiée sur GitHub le 08/12/2026 (n° 17, `c1c6c25`, étiquette `v0.6.3`)
 

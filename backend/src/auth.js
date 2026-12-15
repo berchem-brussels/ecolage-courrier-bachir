@@ -83,10 +83,15 @@ function authMiddleware(req, res, next) {
   if (byCookie && WRITE_METHODS.has(req.method) && !sameSecret(req.headers['x-csrf-token'], row.csrf_token)) {
     return fail(res, req, 403, 'CSRF');
   }
-  const roles = getDb().prepare('SELECT entity_id, role FROM user_roles WHERE user_id = ?').all(row.id);
-  const { acting, borrowed } = require('./services/substitutions').activeFor(row.id);
-  req.user = { id: row.id, email: row.email, role: row.user_role, lang: row.preferred_lang, sid, roles: [...roles, ...borrowed.filter((b) => !roles.some((r) => r.entity_id === b.entity_id && r.role === b.role))], acting };
+  req.user = { ...rolesOf(row.id), id: row.id, email: row.email, role: row.user_role, lang: row.preferred_lang, sid };
   next();
+}
+
+/** Rôles d'une personne, y compris ceux qu'elle tient en suppléance aujourd'hui (CE-003) : même calcul pour une requête et pour un envoi planifié. */
+function rolesOf(userId) {
+  const roles = getDb().prepare('SELECT entity_id, role FROM user_roles WHERE user_id = ?').all(userId);
+  const { acting, borrowed } = require('./services/substitutions').activeFor(userId);
+  return { roles: [...roles, ...borrowed.filter((b) => !roles.some((r) => r.entity_id === b.entity_id && r.role === b.role))], acting };
 }
 
 function requireRole(...roles) {
@@ -96,4 +101,4 @@ function requireRole(...roles) {
   };
 }
 
-module.exports = { COOKIE, readCookies, isHttps, appendCookie, openSession, closeSession, csrfOf, authMiddleware, requireRole, fingerprint };
+module.exports = { rolesOf, COOKIE, readCookies, isHttps, appendCookie, openSession, closeSession, csrfOf, authMiddleware, requireRole, fingerprint };
