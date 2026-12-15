@@ -1,5 +1,33 @@
 [
   {
+    "version": "0.9.2",
+    "date": "2026-12-15",
+    "fr": {
+      "title": "Ce qui change dans la version 0.9.2",
+      "items": [
+        {
+          "text": "Version technique : rien ne change dans vos écrans ni dans votre façon de travailler."
+        },
+        {
+          "text": "Administration : seuls les tests automatiques de l’application changent ; aucune action à faire.",
+          "admin": true
+        }
+      ]
+    },
+    "nl": {
+      "title": "Wat verandert in versie 0.9.2",
+      "items": [
+        {
+          "text": "Technische versie: er verandert niets in uw schermen of in uw manier van werken."
+        },
+        {
+          "text": "Beheer: alleen de automatische tests van de toepassing veranderen; er is niets te doen.",
+          "admin": true
+        }
+      ]
+    }
+  },
+  {
     "version": "0.9.1",
     "date": "2026-12-15",
     "fr": {

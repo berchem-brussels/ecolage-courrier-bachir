@@ -1,8 +1,19 @@
 # Historique des versions
 
-Application courrier · version 0.9.1 · historique au 15/12/2026
+Application courrier · version 0.9.2 · historique au 15/12/2026
 
-## 0.9.1 du 15/12/2026, livrée, à installer sur NIXUS (correctif de la 0.9.0)
+## 0.9.2 du 15/12/2026, livrée, à installer sur NIXUS (version technique)
+
+Aucune fonction, aucun écran, aucune route ne change. Aucune migration, aucune dépendance changée : construction sans `--no-cache`.
+
+- **Tests d'écran stabilisés (E114, clos)** : les messages, notifications et confirmations d'Ant Design ouverts hors de l'arbre rendu (`message.error(…)`, `Modal.confirm(…)`) sont rendus sans animation dans les tests d'écran et fermés à la fin de chaque fichier ; plus aucun rendu de React ne s'exécute après le retrait de jsdom. `frontend/src/test/fin-de-fichier.tsx` (`quietStaticHolders`, `endOfTestFile`), appelé par `frontend/src/test/setup.ts` ; `fin-de-fichier.test.tsx` (4 tests).
+- **Note de version** : entrée 0.9.2 dans `backend/config/notes-version.json` (FR et NL).
+- **Recette** : `recette.mjs` attend la 0.9.2 ; aucun script nouveau.
+- **Tests** : serveur 453 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 ; écrans 417 réussis et 1 ignoré (4 nouveaux) ; `help:check` 22 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit --omit=dev` à 0 dans les deux dossiers ; `help:audit` réussi ; captures refaites ; preuves d'échec : 3 contournements, tous détectés.
+- 226 routes, 188 outils MCP (212 exposés) : inchangés.
+- Écarts : E114 (clos).
+
+## 0.9.1 du 15/12/2026, installée sur NIXUS, recettée par scripts (456) et publiée sur GitHub le 15/12/2026 (n° 26, `907c83a`, étiquette `v0.9.1`) (correctif de la 0.9.0)
 
 Correction constatée à la recette de la 0.9.0, qui n'est pas publiée : l'archive 0.9.1 reprend tout le contenu de la 0.9.0. Sans migration autre que la 023 de la 0.9.0, aucune dépendance changée depuis la 0.9.0 : construction sans `--no-cache`.
 
@@ -10,8 +21,10 @@ Correction constatée à la recette de la 0.9.0, qui n'est pas publiée : l'arch
 - **Note de version** : entrée 0.9.1 dans `backend/config/notes-version.json` (FR et NL).
 - **Recette** : `recette-v091.mjs` (11 contrôles) dans `recette-tout.mjs` (quinze scripts) ; `recette.mjs` attend la 0.9.1.
 - **Tests** : serveur 453 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 (1 nouveau) ; écrans 413 réussis et 1 ignoré ; `help:check` 22 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit --omit=dev` à 0 dans les deux dossiers ; preuve d'échec : 1 contournement, détecté.
+- **Installation et recette sur NIXUS (15/12/2026)** : `courrier-deploy` depuis le PC du conducteur ; 52 sauvegardes ; construction sans `--no-cache` en 5 min 33 s ; aucune migration nouvelle ; API 0.9.1 ; `recette-tout.mjs` 456 contrôles conformes en une session (trace : une question fictive de la FAQ locale, désactivée).
+- **Publication** : demande de fusion n° 26 (commit `33b0638`), CodeQL vert, `tests` vert au second passage (erreur hors test d'un test d'écran préexistant au premier, E114), fusion `907c83a`, étiquette `v0.9.1`, archive jointe, empreinte identique (`2405e70f…0d5b90cc`, 5 567 558 octets) ; aucune alerte CodeQL ouverte après l'analyse de `main`.
 - 226 routes, 188 outils MCP (212 exposés) : inchangés.
-- Écarts : E113 (ouvert par la recette de la 0.9.0 et clos).
+- Écarts : E113 (ouvert par la recette de la 0.9.0 et clos), E114 (nouveau : test d'écran instable en CI).
 
 ## 0.9.0 du 15/12/2026, installée sur NIXUS le 15/12/2026, non publiée, remplacée par la 0.9.1 (préparation de l'étape 23)
 

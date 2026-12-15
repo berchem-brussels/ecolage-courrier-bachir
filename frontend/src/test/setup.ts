@@ -22,3 +22,10 @@ dayjs.extend(localizedFormat);
 // sans masquer un vrai défaut : une attente qui n'aboutit jamais échoue toujours.
 import { configure } from '@testing-library/react';
 configure({ asyncUtilTimeout: 5000 });
+
+// Messages et confirmations statiques d'Ant Design : sans animation, et fermés à la fin de chaque fichier, pour qu'aucun rendu
+// ne s'exécute après le retrait de jsdom (E114, `fin-de-fichier.tsx`).
+import { afterAll } from 'vitest';
+import { endOfTestFile, quietStaticHolders } from './fin-de-fichier';
+quietStaticHolders();
+afterAll(endOfTestFile);
