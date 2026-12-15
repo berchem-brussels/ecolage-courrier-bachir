@@ -81,3 +81,6 @@ body.app-dark ::-webkit-scrollbar-thumb { background: #424242; }
 .group-item-required { color: #ff4d4f; margin-inline-end: 4px; font-family: SimSun, sans-serif; line-height: 1; }
 .group-item-help { margin-inline-start: 4px; color: var(--app-text-tertiary); cursor: help; }
 .print-only { display: none; }
+
+/* Texte lu par les lecteurs d’écran seulement (titre de la colonne des étoiles, 0.6.7). */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

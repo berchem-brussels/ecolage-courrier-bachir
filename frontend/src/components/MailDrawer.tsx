@@ -3,6 +3,7 @@
  * fichiers joints dans un lecteur à côté des informations et ajout d'un fichier (CE-124, décision Q5 du 20/10/2026).
  * La fiche se relit par GET /api/mails/:id à l'ouverture : la consultation s'inscrit au journal (CG-003).
  */
+import FavoriteStar from './FavoriteStar';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Col, DatePicker, Descriptions, Drawer, Form, Grid, Input, InputNumber, Popconfirm, Radio, Row, Segmented, Tag, Typography, message } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -37,6 +38,7 @@ export interface Mail {
   agent_first_name: string | null; agent_last_name: string | null; return_reason: string | null; returned_at: string | null;
   taken_by_first_name?: string | null; taken_by_last_name?: string | null; taken_at?: string | null;
   closed_by_first_name?: string | null; closed_by_last_name?: string | null; closed_at?: string | null;
+  favorite?: boolean;
   close_reason_label_fr?: string | null; close_reason_label_nl?: string | null; close_note?: string | null; timeline?: TimelineItem[];
   copies?: MailAttribution['copies']; attributions?: MailAttribution['attributions']; rights?: MailAttribution['rights'];
   confidentiality?: Level; designees?: Designee[]; designated?: boolean; handed_at?: string | null; handed_by_first_name?: string | null; handed_by_last_name?: string | null;
@@ -126,7 +128,7 @@ export default function MailDrawer({ mail: row, onClose, onChanged, onReturned }
         <Row gutter={24}>
         {wide && <Col lg={13}>{files}</Col>}
         <Col xs={24} lg={wide ? 11 : 24}>
-          <Typography.Title level={2} style={{ fontSize: 24, marginTop: 0 }}>{mail.number}</Typography.Title>
+          <Typography.Title level={2} style={{ fontSize: 24, marginTop: 0 }}>{mail.number} {mail.status !== 'annule' && <FavoriteStar key={`${mail.id}-${mail.favorite ? 1 : 0}`} id={mail.id} value={!!mail.favorite} size="middle" />}</Typography.Title>
           <Descriptions column={1} size="small" style={{ marginBottom: 16 }}>
             <Descriptions.Item label={t('common.status')}><Tag color={STATUS_COLOR[mail.status]}>{t(`mail.status.${mail.status}`)}</Tag><LevelTag level={mail.confidentiality} /></Descriptions.Item>
             <Descriptions.Item label={t('mail.received_date')}>{dayjs(mail.received_date).format('L')}</Descriptions.Item>

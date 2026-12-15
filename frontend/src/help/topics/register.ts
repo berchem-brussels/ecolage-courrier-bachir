@@ -13,6 +13,15 @@ const topic: HelpTopic = {
   overviewShot: "register-overview",
   procedures: [
     {
+      title: { fr: "Attribuer ou exporter plusieurs courriers à la fois", nl: "Meerdere brieven tegelijk toewijzen of exporteren" },
+      when: { fr: "Quand plusieurs courriers du registre vont au même service, ou que vous voulez un fichier de quelques courriers choisis.", nl: "Wanneer meerdere brieven uit het register naar dezelfde dienst gaan, of wanneer u een bestand van enkele gekozen brieven wilt." },
+      steps: [
+        { fr: "Cochez la case au début de chaque ligne (au plus 100) ; un courrier annulé ne se coche pas.", nl: "Vink het vakje vooraan op elke rij aan (hoogstens 100); een geannuleerde brief kan niet aangevinkt worden." },
+        { fr: "Cliquez sur {{batch.attribute}}, choisissez le {{batch.service}}, puis confirmez ; ou ouvrez {{export.menu}} pour un fichier Excel ou CSV de la sélection.", nl: "Klik op {{batch.attribute}}, kies de {{batch.service}} en bevestig; of open {{export.menu}} voor een Excel- of CSV-bestand van de selectie." },
+      ],
+      result: { fr: "Le {{batch.result}} donne le nombre de courriers attribués et la raison de chaque refus. L'export de la sélection est inscrit au journal comme tout export.", nl: "Het {{batch.result}} geeft het aantal toegewezen brieven en de reden van elke weigering. De export van de selectie staat in het logboek zoals elke export." },
+    },
+    {
       title: { fr: "Changer le niveau de confidentialité d'un courrier", nl: "Het vertrouwelijkheidsniveau van een brief wijzigen" },
       when: { fr: "Quand un courrier enregistré doit devenir restreint, ou redevenir normal.", nl: "Wanneer een geregistreerde brief beperkt moet worden of weer normaal moet worden." },
       steps: [

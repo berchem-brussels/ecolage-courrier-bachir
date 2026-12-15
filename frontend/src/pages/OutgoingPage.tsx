@@ -15,6 +15,7 @@ import { useEntities } from '../hooks';
 import { contactLabel, pick } from '../labels';
 import EntityChoice, { useEntityParam } from '../components/EntityChoice';
 import OutgoingDrawer, { STATUS_COLOR, type Outgoing, type OutStatus } from '../components/OutgoingDrawer';
+import SavedFilters from '../components/SavedFilters';
 
 const STATUSES: OutStatus[] = ['brouillon', 'en_validation', 'valide', 'envoye', 'abandonne'];
 
@@ -30,6 +31,8 @@ export default function OutgoingPage() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [q, setQ] = useState(params.get('q') || '');
+  // Un filtre enregistré (0.6.7) change l'adresse : la zone de recherche la suit.
+  useEffect(() => { setQ(params.get('q') || ''); }, [params]);
   const status = (params.get('statut') as OutStatus | null) || undefined;
   const [target, setTarget] = useState<number | 'new' | null>(null);
   const fail = (e: unknown) => message.error(e instanceof ApiError ? e.message : t('common.error'));
@@ -61,6 +64,7 @@ export default function OutgoingPage() {
         <Input.Search name="out_q" aria-label={t('out.search')} placeholder={t('out.search')} allowClear style={{ width: 300 }} value={q} onChange={(e) => setQ(e.target.value)} onSearch={(v) => setFilter('q', v.trim() || undefined)} />
         <Select aria-label={t('common.status')} allowClear placeholder={t('common.status')} style={{ minWidth: 180 }} value={status} onChange={(v) => setFilter('statut', v)}
           options={STATUSES.map((s) => ({ value: s, label: t(`out.status.${s}`) }))} />
+        <SavedFilters screen="sortant" />
       </Space>
       <Table<Outgoing> rowKey="id" size="middle" loading={loading} dataSource={rows} scroll={{ x: 'max-content' }} locale={{ emptyText: t('out.empty') }}
         pagination={{ total, pageSize: 50, hideOnSinglePage: true, showSizeChanger: false }}

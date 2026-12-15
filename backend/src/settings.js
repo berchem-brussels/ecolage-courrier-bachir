@@ -25,6 +25,14 @@ const DEFAULTS = {
   'tickets.reopen_days': '14',
   'tickets.business_roles': 'gestionnaire',
   'tickets.it_roles': 'admin',
+  // Écran RGPD (0.6.7, CG-014) : textes du registre article 30 et des droits des personnes en FR et en NL, contact du DPO, état de l'AIPD.
+  'gdpr.register_fr': '',
+  'gdpr.register_nl': '',
+  'gdpr.rights_fr': '',
+  'gdpr.rights_nl': '',
+  'gdpr.dpo_contact': '',
+  'gdpr.aipd_status': 'a_faire',
+  'gdpr.aipd_ref': '',
 };
 const SECRETS = new Set(['auth.client_secret', 'mail.smtp_password']);
 

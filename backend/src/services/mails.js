@@ -96,7 +96,7 @@ function textMatch(user, q) {
 }
 
 /** Conditions d'une liste : droits (bannette ou registre), puis filtres. Renvoie null quand la personne n'a aucun registre à lister. */
-function listConditions(user, { q, entity_id, status, year, channel, box, date_from, date_to, type_id, service_id, sender_contact_id, urgency, confidentiality, late, due_from, due_to } = {}) {
+function listConditions(user, { q, entity_id, status, year, channel, box, date_from, date_to, type_id, service_id, sender_contact_id, urgency, confidentiality, late, due_from, due_to, ids } = {}) {
   const where = [];
   const params = [];
   if (box) {
@@ -126,6 +126,12 @@ function listConditions(user, { q, entity_id, status, year, channel, box, date_f
   if (due_from) { where.push('m.due_date >= ?'); params.push(due_from); }
   if (due_to) { where.push('m.due_date <= ?'); params.push(due_to); }
   if (q) { const t = textMatch(user, q); where.push(t.sql); params.push(...t.params); }
+  if (ids) {
+    // Sélection (traitement en lot, CE-154) : restreint la liste, ne l'élargit jamais ; les conditions de droits ci-dessus restent.
+    const list = [...new Set(String(ids).split(',').map(Number))].slice(0, 200);
+    where.push(`m.id IN (${list.map(() => '?').join(', ')})`);
+    params.push(...list);
+  }
   return { where, params };
 }
 
@@ -139,7 +145,15 @@ function list(user, { limit = 50, offset = 0, sort, order, ...filters } = {}) {
   const total = db.prepare(`SELECT COUNT(*) AS n FROM mails m JOIN contacts c ON c.id = m.sender_contact_id ${clause}`).get(...cond.params).n;
   const rows = db.prepare(`SELECT ${COLUMNS} ${FROM} ${clause} ORDER BY ${orderBy} LIMIT ? OFFSET ?`).all(...cond.params, limit, offset);
   const today = todayInInstance();
-  return { rows: rows.map((r) => deadlines.withLate(r, today)), pagination: { total, limit, offset } };
+  const stars = favoriteIds(user, rows.map((r) => r.id));
+  return { rows: rows.map((r) => ({ ...deadlines.withLate(r, today), favorite: stars.has(r.id) })), pagination: { total, limit, offset } };
+}
+
+/** Courriers parmi « ids » que la personne a marqués d'une étoile (CE-155). */
+function favoriteIds(user, ids) {
+  if (!ids.length) return new Set();
+  const clause = ids.map(() => '?').join(', ');
+  return new Set(getDb().prepare(`SELECT mail_id FROM mail_favorites WHERE user_id = ? AND mail_id IN (${clause})`).all(user.id, ...ids).map((r) => r.mail_id));
 }
 
 /** Plafond d'un export : au-delà, la personne affine ses filtres (aucun registre n'est exporté sans borne). */
@@ -189,7 +203,7 @@ function withAttribution(user, m) {
   const register = access.isRegister(user, m.entity_id);
   return { ...m, copies: attribution.copiesOf(m.id), attributions: attribution.history(m.id), rights: access.mailRights(user, m),
     designees: register ? conf.designeesOf(m.id) : [], designated: access.isDesignated(m.id, user.id),
-    comments: processing.commentsOf(user, m), timeline: processing.timeline(user, m) };
+    comments: processing.commentsOf(user, m), timeline: processing.timeline(user, m), favorite: favoriteIds(user, [m.id]).has(m.id) };
 }
 
 /** Vue de la fiche sans inscription au journal : sert après une écriture (attribution, renvoi). */

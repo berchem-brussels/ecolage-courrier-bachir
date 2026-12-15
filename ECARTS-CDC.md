@@ -1,6 +1,6 @@
 # Écarts mesurés
 
-Application courrier · version 0.6.6 · écarts au 15/12/2026 (0.6.6 livrée, à installer ; 0.6.5 en service)
+Application courrier · version 0.6.7 · écarts au 15/12/2026 (0.6.7 livrée, à installer ; 0.6.6 en service)
 
 Écarts entre le code livré, le cahier des charges (CDC, version 0.10) et le standard v3.2. Numérotation continue d'une version à l'autre ; un écart clos reste dans la liste avec sa date.
 
@@ -67,6 +67,7 @@ Application courrier · version 0.6.6 · écarts au 15/12/2026 (0.6.6 livrée, �
 | E99 | CE-157, CE-002, standard 12.9 | La visite guidée « déjà vue » et l'entité active sont retenues dans le navigateur de la personne (stockage local), pas dans son compte : sur un autre poste ou en navigation privée, la visite revient et l'entité repart de la première. La visite ne s'ouvre pas quand le navigateur est piloté par un outil d'essai (scripts de recette) | Acceptable pour l'acceptance ; à reprendre dans les préférences du compte si l'utilisatrice clé le demande |
 | E101 | CE-141, CI-003 | Notifications par courriel : envoyées par la messagerie SMTP de l'application (la variante Microsoft Graph attend l'inscription Entra ID, E90) à l'adresse de connexion de la personne ; choix par défaut « aucune » ; passage « immédiat » toutes les deux minutes, résumé à 7 h 30 (fuseau de l'instance), non réglables à l'écran ; pas d'arriéré (seules les notifications créées après le choix, 24 h au plus en immédiat, 48 h pour le résumé) ; le type du courrier est masqué pour un pli confidentiel | À confirmer avec l'utilisatrice clé (action 57) ; heure du résumé réglable si elle le demande |
 | E102 | CE-131, A12 (cloisonnement des entités) | Fusion de contacts (0.6.6) : tous les courriers du doublon passent sur le contact gardé, y compris ceux d'une entité que la personne qui fusionne ne voit pas (le contact est commun à l'AC et au CPAS). La personne n'en voit ni le contenu ni le nombre par entité ; le journal garde les nombres reportés. La fusion ne se défait pas d'un clic | À confirmer avec les utilisatrices clés de l'AC et du CPAS à l'ouverture du registre du CPAS (étape 13) ; si besoin, réserver la fusion au registre des deux entités |
+| E103 | CG-014, CG-010, CG-011, standard 9.4 | Écran RGPD (0.6.7) en première version : les durées de conservation par type de courrier se saisissent mais ne sont pas appliquées ; ni export des données d'une personne, ni anonymisation planifiée avec compte rendu (l'onglet « Historique des anonymisations » reste vide) ; registre article 30 et droits des personnes en texte libre FR et NL, sans modèle structuré ; pas de rôle DPO distinct (lecture : administrateur et auditeur) | Étape 20 : tâche de conservation, export d'une personne, historique des anonymisations ; rôle DPO à décider avec Renaud |
 
 ## 2. Écarts clos
 

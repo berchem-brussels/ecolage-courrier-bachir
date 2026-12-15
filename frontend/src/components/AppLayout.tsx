@@ -9,7 +9,7 @@ import type { MenuProps } from 'antd';
 import SubstitutionBanner from './SubstitutionBanner';
 import {
   TeamOutlined, QuestionCircleOutlined, EyeOutlined, MenuFoldOutlined, MenuUnfoldOutlined, LogoutOutlined, LockOutlined, SunOutlined, MoonOutlined,
-  BookOutlined, FormOutlined, ContactsOutlined, ApartmentOutlined, TagsOutlined, NumberOutlined, HomeOutlined,
+  BookOutlined, FormOutlined, ContactsOutlined, ApartmentOutlined, TagsOutlined, NumberOutlined, SafetyCertificateOutlined, HomeOutlined,
   InboxOutlined, AuditOutlined, FolderOpenOutlined, SettingOutlined, FlagOutlined, CustomerServiceOutlined, CheckSquareOutlined, DashboardOutlined, SwapOutlined, SendOutlined, PrinterOutlined, CompassOutlined,
   MailOutlined,
 } from '@ant-design/icons';
@@ -59,6 +59,7 @@ export default function AppLayout() {
       { key: '/admin/services', icon: <ApartmentOutlined />, label: t('nav.services') },
       { key: '/admin/parametres', icon: <SettingOutlined />, label: t('nav.settings') }] : []),
     ...(managesTypes ? [{ key: '/admin/types', icon: <TagsOutlined />, label: t('nav.types') }] : []),
+    ...(isAdmin || audits ? [{ key: '/rgpd', icon: <SafetyCertificateOutlined />, label: t('nav.gdpr') }] : []),
   ];
   const menuItems: MenuProps['items'] = [
     { type: 'group', label: t('nav.group.main'), children: [
