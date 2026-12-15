@@ -9,7 +9,7 @@ import type { MenuProps } from 'antd';
 import SubstitutionBanner from './SubstitutionBanner';
 import {
   TeamOutlined, QuestionCircleOutlined, EyeOutlined, MenuFoldOutlined, MenuUnfoldOutlined, LogoutOutlined, LockOutlined, SunOutlined, MoonOutlined,
-  BookOutlined, FormOutlined, ContactsOutlined, ApartmentOutlined, TagsOutlined, NumberOutlined, SafetyCertificateOutlined, BarChartOutlined, ImportOutlined, ApiOutlined, RobotOutlined, HomeOutlined,
+  BookOutlined, FormOutlined, ContactsOutlined, ApartmentOutlined, TagsOutlined, NumberOutlined, SafetyCertificateOutlined, BarChartOutlined, ImportOutlined, ApiOutlined, RobotOutlined, NotificationOutlined, HomeOutlined,
   InboxOutlined, AuditOutlined, FolderOpenOutlined, SettingOutlined, FlagOutlined, CustomerServiceOutlined, CheckSquareOutlined, DashboardOutlined, SwapOutlined, SendOutlined, PrinterOutlined, CompassOutlined,
   MailOutlined,
 } from '@ant-design/icons';
@@ -22,6 +22,7 @@ import Chatbot from './Chatbot';
 import PasswordModal from './PasswordModal';
 import NotifyEmailModal from './NotifyEmailModal';
 import GrantsModal from './GrantsModal';
+import ReleaseNotes from './ReleaseNotes';
 import ReportTicketModal from './ReportTicketModal';
 import HelpButton from '../help/HelpButton';
 import NotificationBell from './NotificationBell';
@@ -42,6 +43,7 @@ export default function AppLayout() {
   const [pwdOpen, setPwdOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [grantsOpen, setGrantsOpen] = useState(false);
+  const [releaseOpen, setReleaseOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const { user, isAdmin, logout, savePreferences } = useAuth();
   const { t, lang, setLang } = useI18n();
@@ -115,6 +117,7 @@ export default function AppLayout() {
       { key: 'shortcuts', icon: <QuestionCircleOutlined />, label: t('shortcut.title') },
       { key: 'notifmail', icon: <MailOutlined />, label: t('notifmail.title') },
       { key: 'grants', icon: <RobotOutlined />, label: t('grant.title') },
+      { key: 'release', icon: <NotificationOutlined />, label: t('release.menu') },
       { key: 'password', icon: <LockOutlined />, label: t('layout.password') },
       { key: 'logout', icon: <LogoutOutlined />, label: t('layout.logout') },
     ],
@@ -125,6 +128,7 @@ export default function AppLayout() {
       else if (key === 'password') setPwdOpen(true);
       else if (key === 'notifmail') setNotifOpen(true);
       else if (key === 'grants') setGrantsOpen(true);
+      else if (key === 'release') setReleaseOpen(true);
       else logout();
     },
   };
@@ -136,6 +140,7 @@ export default function AppLayout() {
       <ReportTicketModal open={reportOpen} onClose={() => setReportOpen(false)} />
       <NotifyEmailModal open={notifOpen} onClose={() => setNotifOpen(false)} />
       <GrantsModal open={grantsOpen} onClose={() => setGrantsOpen(false)} />
+      <ReleaseNotes open={releaseOpen} onClose={() => setReleaseOpen(false)} />
       <PasswordModal open={pwdOpen || user?.must_change_password === 1} forced={user?.must_change_password === 1} onClose={() => setPwdOpen(false)} />
       {!isMobile && (
         <Sider trigger={null} collapsible collapsed={collapsed} width={230}

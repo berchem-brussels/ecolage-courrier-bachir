@@ -45,6 +45,10 @@ const DEFAULTS = {
   'intake.last_purge': '',
   // Conservation (0.7.0, étape 20, CG-010) : dernier passage de la tâche quotidienne.
   'retention.last_run': '',
+  // Conservation étendue (0.9.0, E37, E103) : durées en années, vides tant que l'administrateur ne les a pas fixées (rien n'est alors touché).
+  'retention.outgoing_years': '',
+  'retention.journal_years': '',
+  'retention.tickets_years': '',
   // Rapport trimestriel (0.7.0, CE-128) : éteint par défaut ; dernier trimestre envoyé.
   'stats.quarterly_report': '0',
   'stats.last_quarter': '',

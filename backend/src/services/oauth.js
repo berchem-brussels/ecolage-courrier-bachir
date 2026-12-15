@@ -32,11 +32,24 @@ const random = (n = 32) => crypto.randomBytes(n).toString('base64url');
 /** Erreur au format OAuth (RFC 6749, section 5.2) : le code d'erreur voyage dans details[0]. */
 const oauthError = (status, code) => new AppError(status, 'OAUTH', [code]);
 
+/**
+ * Hôte annoncé par le proxy de l'instance (en-tête X-Forwarded-Host posé par nginx.conf avec $http_host, port compris). L'en-tête Host que
+ * nginx transmet ne porte que le nom : sans ceci, une instance servie sur un port non standard annonçait des adresses sans son port (E109).
+ * La valeur vient de la requête : elle n'est reprise que si elle a la forme stricte d'un hôte, avec ou sans port ; sinon l'en-tête Host sert.
+ */
+const HOST_RE = /^(?:[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?|\[[0-9A-Fa-f:]{2,45}\])(?::[0-9]{1,5})?$/;
+function requestHost(req) {
+  const fwd = String(req.headers['x-forwarded-host'] || '').split(',')[0].trim();
+  const port = /:([0-9]{1,5})$/.exec(fwd);
+  if (fwd && HOST_RE.test(fwd) && (!port || (Number(port[1]) >= 1 && Number(port[1]) <= 65535))) return fwd;
+  return req.get('host');
+}
+
 /** Adresse publique de l'instance : le paramètre de l'administration, sinon celle de la requête (derrière le proxy de l'instance). */
 function baseUrl(req) {
   const set = String(getSetting('auth.public_url') || '').replace(/\/+$/, '');
   if (set) return set;
-  return `${req.protocol}://${req.get('host')}`;
+  return `${req.protocol}://${requestHost(req)}`;
 }
 
 function metadata(req) {
@@ -214,4 +227,4 @@ function revokeAny(user, clientId, userId, channel = 'api') {
   return { revoked: true };
 }
 
-module.exports = { ACCESS_PREFIX, baseUrl, metadata, resourceMetadata, register, consentInfo, decide, token, userForAccessToken, myGrants, revokeMine, allGrants, revokeAny, checkRedirect };
+module.exports = { ACCESS_PREFIX, baseUrl, requestHost, metadata, resourceMetadata, register, consentInfo, decide, token, userForAccessToken, myGrants, revokeMine, allGrants, revokeAny, checkRedirect };

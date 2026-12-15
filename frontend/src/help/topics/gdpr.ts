@@ -5,7 +5,7 @@ const topic: HelpTopic = {
   purpose: { fr: "Cet écran réunit ce que demande la protection des données pour le courrier : durées de conservation par type, droits des personnes, registre article 30, analyse d'impact, tiers destinataires et journal des consultations. L'administrateur le modifie ; l'auditeur le lit. Il ne montre aucun courrier.", nl: "Dit scherm brengt samen wat de gegevensbescherming voor de post vraagt: bewaartermijnen per type, rechten van de personen, register artikel 30, effectbeoordeling, derde ontvangers en logboek van de raadplegingen. De beheerder wijzigt het; de auditor leest het. Het toont geen enkele brief." },
   layout: [
     { fr: "[[1]] Les onglets {{gdpr.tab.retention}}, {{gdpr.tab.rights}}, {{gdpr.tab.register}}, {{gdpr.tab.aipd}}, {{gdpr.tab.recipients}} et {{gdpr.tab.journal}} partagent l'écran.", nl: "[[1]] De tabbladen {{gdpr.tab.retention}}, {{gdpr.tab.rights}}, {{gdpr.tab.register}}, {{gdpr.tab.aipd}}, {{gdpr.tab.recipients}} en {{gdpr.tab.journal}} verdelen het scherm." },
-    { fr: "[[2]] Dans {{gdpr.tab.retention}}, chaque type de courrier a sa durée en années et sa référence ; un bandeau rappelle qu'elles sont appliquées chaque nuit ; les boutons {{gdpr.simulate}} et {{gdpr.run}} et l'historique des anonymisations sont en bas.", nl: "[[2]] In {{gdpr.tab.retention}} heeft elk brieftype zijn termijn in jaren en zijn referentie; een balk herinnert eraan dat ze elke nacht toegepast worden; de knoppen {{gdpr.simulate}} en {{gdpr.run}} en de geschiedenis van de anonimiseringen staan onderaan." },
+    { fr: "[[2]] Dans {{gdpr.tab.retention}}, chaque type de courrier a sa durée en années et sa référence ; un bandeau rappelle qu'elles sont appliquées chaque nuit ; les boutons {{gdpr.simulate}} et {{gdpr.run}} sont au-dessus du tableau. Sous le tableau, {{gdpr.general.title}} : une durée pour le courrier sortant, une pour le journal, une pour les tickets terminés.", nl: "[[2]] In {{gdpr.tab.retention}} heeft elk brieftype zijn termijn in jaren en zijn referentie; een balk herinnert eraan dat ze elke nacht toegepast worden; de knoppen {{gdpr.simulate}} en {{gdpr.run}} staan boven de tabel. Onder de tabel, {{gdpr.general.title}}: een termijn voor de uitgaande post, een voor het logboek, een voor de afgehandelde tickets." },
   ],
   overviewShot: "gdpr-overview",
   procedures: [
@@ -19,6 +19,20 @@ const topic: HelpTopic = {
         { fr: "Cliquez sur {{common.save}} sur cette ligne.", nl: "Klik op {{common.save}} op die rij." },
       ],
       result: { fr: "La durée est enregistrée et notée au journal d'audit. Elle est appliquée dès la nuit suivante aux courriers de ce type dont la durée est écoulée.", nl: "De termijn is bewaard en in het auditlogboek genoteerd. Hij wordt vanaf de volgende nacht toegepast op de brieven van dat type waarvan de termijn verstreken is." },
+    },
+    {
+      title: { fr: "Fixer les durées générales : courrier sortant, journal et tickets", nl: "De algemene termijnen vastleggen: uitgaande post, logboek en tickets" },
+      when: { fr: "Quand le DPO ou l'archiviste a fixé combien de temps garder le courrier sortant, les journaux et les tickets terminés.", nl: "Wanneer de DPO of de archivaris heeft vastgelegd hoelang de uitgaande post, de logboeken en de afgehandelde tickets bewaard worden." },
+      roles: ["admin"],
+      steps: [
+        { fr: "Ouvrez {{nav.gdpr}}, onglet {{gdpr.tab.retention}}, et descendez sous le tableau jusqu'à {{gdpr.general.title}}.", nl: "Open {{nav.gdpr}}, tabblad {{gdpr.tab.retention}}, en ga onder de tabel naar {{gdpr.general.title}}." },
+        { fr: "Tapez un nombre d'années, de 1 à 100, dans {{gdpr.retention_outgoing_years}}, {{gdpr.retention_journal_years}} et {{gdpr.retention_tickets_years}}. Un champ laissé vide n'efface rien.", nl: "Typ een aantal jaren, van 1 tot 100, in {{gdpr.retention_outgoing_years}}, {{gdpr.retention_journal_years}} en {{gdpr.retention_tickets_years}}. Een leeg gelaten veld wist niets." },
+        { fr: "Cliquez sur {{gdpr.general.save}}, puis sur {{gdpr.simulate}} pour voir ce qui est échu.", nl: "Klik op {{gdpr.general.save}} en daarna op {{gdpr.simulate}} om te zien wat vervallen is." },
+      ],
+      result: { fr: "Les durées sont enregistrées ; le journal d'audit note l'ancienne et la nouvelle valeur. Dès la nuit suivante : un courrier sortant envoyé ou abandonné depuis plus longtemps perd son objet, son texte et son document final, et garde son numéro de départ et ses dates ; les lignes de journal trop anciennes sont effacées ; un ticket terminé depuis plus longtemps perd son titre, ses textes, sa capture et ses messages.", nl: "De termijnen zijn bewaard; het auditlogboek noteert de oude en de nieuwe waarde. Vanaf de volgende nacht: een uitgaande brief die langer geleden verzonden of opgegeven is, verliest zijn onderwerp, zijn tekst en zijn einddocument en behoudt zijn vertreknummer en zijn data; de te oude logboekregels worden gewist; een ticket dat langer geleden afgehandeld is, verliest zijn titel, teksten, schermafdruk en berichten." },
+      errors: [
+        { problem: { fr: "Une valeur est refusée.", nl: "Een waarde wordt geweigerd." }, solution: { fr: "Une durée est un nombre entier d'années entre 1 et 100. Pour ne rien effacer, videz le champ.", nl: "Een termijn is een geheel aantal jaren tussen 1 en 100. Maak het veld leeg om niets te wissen." } },
+      ],
     },
     {
       title: { fr: "Tenir le registre article 30 et l'état de l'AIPD", nl: "Het register artikel 30 en de stand van de GEB bijhouden" },
@@ -45,14 +59,15 @@ const topic: HelpTopic = {
       when: { fr: "Après avoir changé une durée, pour voir combien de courriers sont échus sans attendre la nuit.", nl: "Na het wijzigen van een termijn, om te zien hoeveel brieven vervallen zijn zonder op de nacht te wachten." },
       roles: ["admin"],
       steps: [
-        { fr: "Onglet {{gdpr.tab.retention}}, cliquez sur {{gdpr.simulate}} : le nombre de courriers et de contacts à anonymiser s'affiche ; rien n'est modifié.", nl: "Tabblad {{gdpr.tab.retention}}, klik op {{gdpr.simulate}}: het aantal te anonimiseren brieven en contacten verschijnt; er wordt niets gewijzigd." },
+        { fr: "Onglet {{gdpr.tab.retention}}, cliquez sur {{gdpr.simulate}} : le nombre de courriers entrants et sortants, de contacts et de tickets à anonymiser et de lignes de journal à effacer s'affiche ; rien n'est modifié.", nl: "Tabblad {{gdpr.tab.retention}}, klik op {{gdpr.simulate}}: het aantal te anonimiseren inkomende en uitgaande brieven, contacten en tickets en het aantal te wissen logboekregels verschijnt; er wordt niets gewijzigd." },
         { fr: "Pour appliquer tout de suite, cliquez sur {{gdpr.run}} et confirmez.", nl: "Om onmiddellijk toe te passen, klik op {{gdpr.run}} en bevestig." },
       ],
-      result: { fr: "Les courriers échus sont anonymisés, leurs pièces supprimées ; une ligne s'ajoute à l'historique. L'action ne se défait pas.", nl: "De vervallen brieven worden geanonimiseerd, hun stukken verwijderd; een rij komt bij de geschiedenis. De handeling kan niet ongedaan worden." },
+      result: { fr: "Ce qui est échu est anonymisé ou effacé, les fichiers supprimés ; une ligne s'ajoute à l'historique de l'onglet {{gdpr.tab.journal}}, avec les nombres. L'action ne se défait pas.", nl: "Wat vervallen is, wordt geanonimiseerd of gewist, de bestanden verwijderd; een rij komt bij de geschiedenis van het tabblad {{gdpr.tab.journal}}, met de aantallen. De handeling kan niet ongedaan worden." },
     },
   ],
   faq: [
     { q: { fr: "Que reste-t-il d'un courrier anonymisé ?", nl: "Wat blijft er over van een geanonimiseerde brief?" }, a: { fr: "Son numéro, ses dates, son type et son service, pour les statistiques. L'objet, l'expéditeur, les commentaires et les pièces disparaissent. Un type sans durée n'est jamais anonymisé.", nl: "Zijn nummer, zijn data, zijn type en zijn dienst, voor de statistieken. Het onderwerp, de afzender, de opmerkingen en de stukken verdwijnen. Een type zonder termijn wordt nooit geanonimiseerd." } },
+    { q: { fr: "Une réponse suit-elle le sort du courrier auquel elle répond ?", nl: "Volgt een antwoord het lot van de brief waarop het antwoordt?" }, a: { fr: "Oui. Quand un courrier entrant est anonymisé, les courriers sortants envoyés ou abandonnés qui lui répondent le sont dans le même passage, même sans durée générale : ils portent les mêmes données. Un brouillon ou un courrier en cours de validation n'est jamais touché.", nl: "Ja. Wanneer een inkomende brief geanonimiseerd wordt, worden de verzonden of opgegeven uitgaande brieven die erop antwoorden in dezelfde doorgang geanonimiseerd, ook zonder algemene termijn: ze bevatten dezelfde gegevens. Een ontwerp of een brief in validatie wordt nooit aangeraakt." } },
     { q: { fr: "Que veut dire « Active » dans les tiers destinataires ?", nl: "Wat betekent « Actief » bij de derde ontvangers?" }, a: { fr: "Que l'instance est réglée pour envoyer des données à ce tiers : par exemple, la messagerie est réglée, ou la connexion Microsoft est en service.", nl: "Dat de instantie ingesteld is om gegevens naar die derde te sturen: bijvoorbeeld, de mail is ingesteld, of de Microsoft-aanmelding is in dienst." } },
   ],
   seeAlso: ["consultations", "types", "contacts"],
