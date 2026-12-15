@@ -67,7 +67,7 @@ try {
 
   await step('Préparation', async () => {
     const v = await admin.api('GET', '/api/version');
-    ok('0. L’instance répond en 0.6.x', v.status === 200 && /^0\.6\./.test(v.body.data.version), v.body && v.body.data ? v.body.data.version : `HTTP ${v.status}`);
+    ok('0. L’instance répond en 0.6.0 ou plus récente', v.status === 200 && /^0\.([6-9]|\d{2,})\./.test(v.body.data.version), v.body && v.body.data ? v.body.data.version : `HTTP ${v.status}`);
     ac = (await admin.api('GET', '/api/entities?limit=50')).body.data.find((e) => e.code === 'AC');
     const services = (await admin.api('GET', `/api/services?entity_id=${ac.id}&is_active=1&limit=200`)).body.data;
     ok('0. Au moins deux services actifs servent l’entité AC', services.length >= 2, `${services.length} services`);

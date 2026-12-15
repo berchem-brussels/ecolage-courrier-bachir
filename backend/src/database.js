@@ -874,6 +874,126 @@ const MIGRATIONS = [
     ALTER TABLE mail_types ADD COLUMN retention_years INTEGER CHECK (retention_years IS NULL OR retention_years BETWEEN 0 AND 100);
     ALTER TABLE mail_types ADD COLUMN retention_ref TEXT
   `],
+  // Version 0.7.0, étapes 12, 14 et 20 réunies.
+  // Étape 12 : courriels relevés dans les boîtes partagées (Graph) et scans des copieurs (dossier de dépôt), avec leur trace ; source,
+  // doublon probable et purge sur les pièces ; origine du courrier enregistré (le canal garde sa liste, E104).
+  // Étape 14 : circuits de visa paramétrables et règles de proposition du type et du service (aucune IA).
+  // Étape 20 : anonymisation à l'échéance (mails, contacts) et historique des passages de la tâche de conservation.
+  ['021_releve_circuits_conservation', `
+    CREATE TABLE inbound_emails (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entity_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE RESTRICT,
+      source TEXT NOT NULL CHECK (source IN ('graph', 'copieur')),
+      mailbox TEXT,
+      external_id TEXT,
+      from_address TEXT,
+      from_name TEXT,
+      forwarded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      subject TEXT,
+      received_at TEXT,
+      body_text TEXT,
+      refused_json TEXT,
+      duplicate_hint TEXT,
+      status TEXT NOT NULL DEFAULT 'a_enregistrer' CHECK (status IN ('a_enregistrer', 'enregistre', 'rejete', 'purge')),
+      mail_id INTEGER REFERENCES mails(id) ON DELETE SET NULL,
+      filed_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      UNIQUE (mailbox, external_id)
+    );
+    CREATE INDEX idx_inbound_status ON inbound_emails(entity_id, status);
+    ALTER TABLE pieces ADD COLUMN inbound_email_id INTEGER REFERENCES inbound_emails(id) ON DELETE SET NULL;
+    ALTER TABLE pieces ADD COLUMN source TEXT CHECK (source IS NULL OR source IN ('courriel', 'copieur'));
+    ALTER TABLE pieces ADD COLUMN duplicate_hint TEXT;
+    ALTER TABLE pieces ADD COLUMN purged_at TEXT;
+    ALTER TABLE mails ADD COLUMN origin TEXT CHECK (origin IS NULL OR origin IN ('courriel', 'copieur'));
+    ALTER TABLE mails ADD COLUMN anonymised_at TEXT;
+    ALTER TABLE contacts ADD COLUMN anonymised_at TEXT;
+    CREATE TABLE circuits (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entity_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE RESTRICT,
+      name_fr TEXT NOT NULL CHECK (length(name_fr) BETWEEN 1 AND 120),
+      name_nl TEXT,
+      type_id INTEGER REFERENCES mail_types(id) ON DELETE RESTRICT,
+      service_id INTEGER REFERENCES org_services(id) ON DELETE RESTRICT,
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      cancel_reason TEXT,
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE circuit_steps (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      circuit_id INTEGER NOT NULL REFERENCES circuits(id) ON DELETE CASCADE,
+      position INTEGER NOT NULL CHECK (position BETWEEN 1 AND 20),
+      kind TEXT NOT NULL CHECK (kind IN ('visa', 'connaissance', 'validation')),
+      actor TEXT NOT NULL CHECK (actor IN ('user', 'secretariat', 'chef_service')),
+      actor_user_id INTEGER REFERENCES users(id) ON DELETE RESTRICT,
+      label_fr TEXT NOT NULL CHECK (length(label_fr) BETWEEN 1 AND 120),
+      label_nl TEXT,
+      UNIQUE (circuit_id, position)
+    );
+    CREATE TABLE mail_circuits (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      mail_id INTEGER NOT NULL UNIQUE REFERENCES mails(id) ON DELETE CASCADE,
+      circuit_id INTEGER NOT NULL REFERENCES circuits(id) ON DELETE RESTRICT,
+      status TEXT NOT NULL DEFAULT 'en_cours' CHECK (status IN ('en_cours', 'termine', 'interrompu')),
+      position INTEGER NOT NULL DEFAULT 1,
+      started_at TEXT NOT NULL DEFAULT (datetime('now')),
+      ended_at TEXT
+    );
+    CREATE TABLE mail_circuit_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      mail_circuit_id INTEGER NOT NULL REFERENCES mail_circuits(id) ON DELETE CASCADE,
+      step_id INTEGER REFERENCES circuit_steps(id) ON DELETE SET NULL,
+      position INTEGER NOT NULL,
+      action TEXT NOT NULL CHECK (action IN ('vise', 'vise_remarque', 'reoriente')),
+      remark TEXT,
+      user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE proposal_rules (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      entity_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE RESTRICT,
+      position INTEGER NOT NULL DEFAULT 100,
+      match_kind TEXT NOT NULL CHECK (match_kind IN ('sender', 'subject', 'mailbox')),
+      match_value TEXT,
+      sender_contact_id INTEGER REFERENCES contacts(id) ON DELETE RESTRICT,
+      type_id INTEGER REFERENCES mail_types(id) ON DELETE RESTRICT,
+      service_id INTEGER REFERENCES org_services(id) ON DELETE RESTRICT,
+      is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE anonymisation_runs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      run_at TEXT NOT NULL DEFAULT (datetime('now')),
+      mode TEXT NOT NULL CHECK (mode IN ('auto', 'manuel')),
+      user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      mails INTEGER NOT NULL DEFAULT 0,
+      pieces INTEGER NOT NULL DEFAULT 0,
+      contacts INTEGER NOT NULL DEFAULT 0,
+      details_json TEXT
+    );
+    CREATE TABLE notifications_v21 (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      mail_id INTEGER NOT NULL REFERENCES mails(id) ON DELETE RESTRICT,
+      kind TEXT NOT NULL CHECK (kind IN ('attribue', 'service', 'copie', 'renvoye', 'commente', 'clos', 'rouvert', 'rappel', 'echeance', 'escalade', 'escalade_secretariat', 'tache', 'tache_faite', 'mention', 'demande_enregistrement', 'visa', 'visa_reoriente')),
+      author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      read_at TEXT,
+      emailed_at TEXT,
+      email_state TEXT CHECK (email_state IS NULL OR email_state IN ('envoye', 'ignore'))
+    );
+    INSERT INTO notifications_v21 (id, user_id, mail_id, kind, author_id, created_at, read_at, emailed_at, email_state) SELECT id, user_id, mail_id, kind, author_id, created_at, read_at, emailed_at, email_state FROM notifications;
+    DROP TABLE notifications;
+    ALTER TABLE notifications_v21 RENAME TO notifications;
+    CREATE INDEX idx_notifications_user ON notifications(user_id, read_at)
+  `],
 ];
 
 /**

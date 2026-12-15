@@ -100,10 +100,11 @@ function readHead(file) {
 }
 
 const COLUMNS = `p.id, p.entity_id, e.code AS entity_code, p.mail_id, m.number AS mail_number, p.status, p.original_name, p.mime,
-  p.size_bytes, p.sha256, p.position, p.origin, p.reject_reason, p.created_by, u.first_name AS created_by_first_name,
+  p.size_bytes, p.sha256, p.position, p.origin, p.source, p.inbound_email_id, p.duplicate_hint, p.purged_at, ie.from_address AS email_from, ie.from_name AS email_from_name,
+  ie.subject AS email_subject, ie.mailbox AS email_mailbox, ie.received_at AS email_received_at, ie.refused_json AS email_refused, ie.duplicate_hint AS email_duplicate, fu.first_name AS forwarded_by_first_name, fu.last_name AS forwarded_by_last_name, p.reject_reason, p.created_by, u.first_name AS created_by_first_name,
   u.last_name AS created_by_last_name, p.created_at, p.updated_at`;
 const FROM = `FROM pieces p JOIN entities e ON e.id = p.entity_id LEFT JOIN mails m ON m.id = p.mail_id
-  LEFT JOIN users u ON u.id = p.created_by`;
+  LEFT JOIN users u ON u.id = p.created_by LEFT JOIN inbound_emails ie ON ie.id = p.inbound_email_id LEFT JOIN users fu ON fu.id = ie.forwarded_by`;
 
 function load(id) {
   const p = getDb().prepare(`SELECT ${COLUMNS} ${FROM} WHERE p.id = ?`).get(id);
@@ -234,6 +235,40 @@ function storeFromTemp(user, { entity_id, mail_id }, receivedPath, originalName,
   }
 }
 
+/**
+ * Dépôt par la relève (0.7.0, étape 12) : courriel relevé ou scan d'un copieur, sans personne connectée. Mêmes contrôles que le dépôt à
+ * l'écran (taille, type lu sur les premiers octets, TIFF refusé) ; rend { id } ou { refused: code } sans rien écrire en cas de refus.
+ * Doublon probable (CE-027) : même empreinte qu'une pièce de la même entité reçue dans la période réglée ; signalé, jamais bloquant.
+ */
+function storeSystem(entityId, buffer, originalName, { source, inbound_email_id: inboundId, dedupDays = 30 } = {}) {
+  const { maxBytes } = limits();
+  if (!buffer || buffer.length === 0) return { refused: 'FILE_EMPTY' };
+  if (buffer.length > maxBytes) return { refused: 'FILE_TOO_LARGE' };
+  const type = detectType(buffer.subarray(0, 16));
+  if (type === 'tiff') return { refused: 'FILE_TIFF' };
+  if (!type) return { refused: 'FILE_TYPE' };
+  const sha = crypto.createHash('sha256').update(buffer).digest('hex');
+  const now = new Date();
+  const sub = `${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, '0')}`;
+  const storageName = `${sub}/${crypto.randomBytes(16).toString('hex')}.${type.ext}`;
+  const finalPath = absolutePath(storageName);
+  fs.mkdirSync(path.dirname(finalPath), { recursive: true });
+  fs.writeFileSync(finalPath, buffer);
+  const db = getDb();
+  const twin = db.prepare(`SELECT p.id, m.number FROM pieces p LEFT JOIN mails m ON m.id = p.mail_id WHERE p.entity_id = ? AND p.sha256 = ? AND p.purged_at IS NULL
+    AND p.created_at >= datetime('now', ?) ORDER BY p.id LIMIT 1`).get(entityId, sha, `-${Number(dedupDays) || 30} days`);
+  const hint = twin ? (twin.number || `piece:${twin.id}`) : null;
+  try {
+    const id = db.prepare(`INSERT INTO pieces (entity_id, status, storage_name, original_name, mime, size_bytes, sha256, position, source, inbound_email_id, duplicate_hint)
+      VALUES (?, 'a_enregistrer', ?, ?, ?, ?, ?, 1, ?, ?, ?)`).run(entityId, storageName, cleanName(originalName), type.mime, buffer.length, sha, source || null, inboundId || null, hint).lastInsertRowid;
+    logAudit(null, 'piece.intake', 'piece', id, { entity_id: entityId, source, mime: type.mime, size_bytes: buffer.length, sha256: sha, duplicate: !!hint }, 'job');
+    return { id: Number(id), duplicate: hint };
+  } catch (e) {
+    fs.rmSync(finalPath, { force: true });
+    throw e;
+  }
+}
+
 /** Dépôt depuis un contenu en mémoire (outil MCP) : passe par un fichier temporaire et les mêmes contrôles. */
 function storeFromBuffer(user, target, buffer, originalName, channel = 'mcp') {
   fs.mkdirSync(TMP_DIR, { recursive: true });
@@ -278,7 +313,18 @@ function cancel(user, id, reason, channel = 'api') {
   const p = writable(user, id);
   if (p.status === 'rejetee') throw new AppError(409, 'CANCELLED');
   if (p.status === 'rattachee') throw new AppError(409, 'PIECE_ATTACHED');
-  getDb().prepare("UPDATE pieces SET status = 'rejetee', reject_reason = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ? AND status = 'a_enregistrer'")
+  const db = getDb();
+  const row = db.prepare('SELECT inbound_email_id FROM pieces WHERE id = ?').get(id);
+  if (row && row.inbound_email_id) {
+    // Courriel relevé (0.7.0) : le courriel se rejette entier, avec toutes ses pièces ; il sera rangé dans la boîte (CE-023).
+    db.transaction(() => {
+      db.prepare("UPDATE pieces SET status = 'rejetee', reject_reason = ?, updated_by = ?, updated_at = datetime('now') WHERE inbound_email_id = ? AND status = 'a_enregistrer'").run(reason, user.id, row.inbound_email_id);
+      db.prepare("UPDATE inbound_emails SET status = 'rejete', updated_at = datetime('now') WHERE id = ? AND status = 'a_enregistrer'").run(row.inbound_email_id);
+    })();
+    logAudit(user.id, 'piece.reject', 'piece', id, { reason, inbound_email_id: row.inbound_email_id }, channel);
+    return load(id);
+  }
+  db.prepare("UPDATE pieces SET status = 'rejetee', reject_reason = ?, updated_by = ?, updated_at = datetime('now') WHERE id = ? AND status = 'a_enregistrer'")
     .run(reason, user.id, id);
   logAudit(user.id, 'piece.reject', 'piece', id, { reason }, channel);
   return load(id);
@@ -291,6 +337,8 @@ function cancel(user, id, reason, channel = 'api') {
 function content(user, id, channel = 'api') {
   const p = readable(user, id);
   if (p.status === 'rejetee') throw new AppError(409, 'CANCELLED');
+  // Fichier effacé par la purge de la file ou par la conservation (0.7.0) : la ligne reste, le contenu n'existe plus.
+  if (p.purged_at) throw new AppError(410, 'FILE_PURGED');
   const row = getDb().prepare('SELECT storage_name FROM pieces WHERE id = ?').get(id);
   const file = absolutePath(row.storage_name);
   if (!fs.existsSync(file)) {
@@ -341,5 +389,5 @@ function cleanTmp(maxAgeMs = 60 * 60 * 1000) {
 
 module.exports = {
   TMP_DIR, tmpFile, detectType, readHead, sha256File, absolutePath, limits, cleanName, multipartName, list, listForMail, get, create, update, cancel, content, contentBase64,
-  storeFromBuffer, attachInTransaction, cleanTmp,
+  storeFromBuffer, storeSystem, attachInTransaction, cleanTmp,
 };

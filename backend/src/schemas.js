@@ -127,12 +127,35 @@ module.exports = {
     register_fr: T.text(20000), register_nl: T.text(20000), rights_fr: T.text(20000), rights_nl: T.text(20000),
     dpo_contact: T.str(500), aipd_status: T.en('a_faire', 'en_cours', 'validee'), aipd_ref: T.str(500),
   }),
+  // Version 0.7.0, étape 14 : circuits de visa (CE-064, CE-065), règles de proposition (CE-047).
+  circuitList: obj({ entity_id: T.int(1), is_active: { type: 'integer', enum: [0, 1] } }),
+  circuitCreate: obj({ entity_id: T.int(1), name_fr: T.reqStr(120), name_nl: T.str(120), type_id: T.int(1), service_id: T.int(1),
+    steps: { type: 'array', minItems: 1, maxItems: 20, items: { type: 'object', additionalProperties: false, required: ['kind', 'actor', 'label_fr'],
+      properties: { kind: { type: 'string', enum: ['visa', 'connaissance', 'validation'] }, actor: { type: 'string', enum: ['user', 'secretariat', 'chef_service'] }, actor_user_id: { type: 'integer', minimum: 1 }, label_fr: { type: 'string', minLength: 1, maxLength: 120 }, label_nl: { type: 'string', maxLength: 120 } } } } }, ['entity_id', 'name_fr', 'steps']),
+  circuitUpdate: obj({ name_fr: T.reqStr(120), name_nl: T.str(120), type_id: { type: ['integer', 'null'], minimum: 1 }, service_id: { type: ['integer', 'null'], minimum: 1 },
+    steps: { type: 'array', minItems: 1, maxItems: 20, items: { type: 'object', additionalProperties: false, required: ['kind', 'actor', 'label_fr'],
+      properties: { kind: { type: 'string', enum: ['visa', 'connaissance', 'validation'] }, actor: { type: 'string', enum: ['user', 'secretariat', 'chef_service'] }, actor_user_id: { type: 'integer', minimum: 1 }, label_fr: { type: 'string', minLength: 1, maxLength: 120 }, label_nl: { type: 'string', maxLength: 120 } } } } }),
+  circuitAct: obj({ action: T.en('vise', 'vise_remarque', 'reoriente'), remark: T.str(1000) }, ['action']),
+  ruleList: obj({ entity_id: T.int(1) }),
+  ruleCreate: obj({ entity_id: T.int(1), position: T.int(1), match_kind: T.en('sender', 'subject', 'mailbox'), match_value: T.str(200), sender_contact_id: T.int(1), type_id: T.int(1), service_id: T.int(1) }, ['entity_id', 'match_kind']),
+  ruleUpdate: obj({ position: T.int(1), match_kind: T.en('sender', 'subject', 'mailbox'), match_value: T.str(200), sender_contact_id: T.int(1), type_id: { type: ['integer', 'null'], minimum: 1 }, service_id: { type: ['integer', 'null'], minimum: 1 }, is_active: { type: 'integer', enum: [0, 1] } }),
+  proposal: obj({ entity_id: T.int(1), sender_contact_id: T.int(1), subject: T.str(500), mailbox: T.str(200) }, ['entity_id']),
+  // Version 0.7.0, étape 12 : relève (CE-022 à CE-027) ; étape 20 : statistiques (CE-126), rapport (CE-128), conservation (CG-010).
+  intakeSettings: obj({
+    enabled: T.bool(), tenant_id: T.str(100), client_id: T.str(100), client_secret: T.str(500), depot_enabled: T.bool(),
+    dedup_days: { type: 'integer', minimum: 1, maximum: 365 }, purge_days: { type: 'integer', minimum: 7, maximum: 365 },
+    mailboxes: { type: 'array', maxItems: 20, items: { type: 'object', additionalProperties: false, required: ['address', 'entity_id', 'kind'],
+      properties: { address: { type: 'string', maxLength: 200 }, entity_id: { type: 'integer', minimum: 1 }, kind: { type: 'string', enum: ['courrier', 'transfert', 'copieur'] }, folder: { type: 'string', maxLength: 100 } } } },
+  }),
+  statsQuery: obj({ entity_id: T.int(1), from: T.date(), to: T.date(), group: T.en('service', 'type', 'channel', 'lang', 'month') }, ['entity_id']),
+  reportSettings: obj({ enabled: T.bool() }, ['enabled']),
+  empty: obj({}),
   gdprRetention: obj({ retention_years: { type: ['integer', 'null'], minimum: 0, maximum: 100 }, retention_ref: T.str(300) }),
 
   mailList: listQuery({
     entity_id: T.int(1), status: T.en('enregistre', 'en_traitement', 'clos', 'annule'), year: T.int(2000, 2999), channel: T.en('courrier', 'recommande', 'colis', 'guichet'),
     // Bannette (CE-120) : sans ce paramètre, le registre de l'entité.
-    box: T.en('a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos', 'favoris'),
+    box: T.en('a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos', 'favoris', 'a_viser'),
     // Filtres et tri (CE-121) : gardés dans l'adresse de la page.
     date_from: T.date(), date_to: T.date(), type_id: T.int(1), service_id: T.int(1), sender_contact_id: T.int(1),
     urgency: T.en('normale', 'urgente'), confidentiality: T.en('normal', 'restreint', 'confidentiel'),
@@ -142,7 +165,7 @@ module.exports = {
   // Export de toute liste avec ses filtres (CE-127) : mêmes paramètres que la liste, sans page.
   mailExport: obj({
     format: T.en('csv', 'xlsx'), lang: T.en('fr', 'nl'), q: T.str(100), entity_id: T.int(1), status: T.en('enregistre', 'en_traitement', 'clos', 'annule'), year: T.int(2000, 2999),
-    channel: T.en('courrier', 'recommande', 'colis', 'guichet'), box: T.en('a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos', 'favoris'),
+    channel: T.en('courrier', 'recommande', 'colis', 'guichet'), box: T.en('a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos', 'favoris', 'a_viser'),
     // Sélection d'une liste (traitement en lot, CE-154) : identifiants séparés par des virgules, au plus 200 ; les droits de la liste s'appliquent.
     ids: { type: 'string', maxLength: 1600, pattern: '^[1-9][0-9]{0,8}(,[1-9][0-9]{0,8}){0,199}$' },
     date_from: T.date(), date_to: T.date(), type_id: T.int(1), service_id: T.int(1), sender_contact_id: T.int(1),

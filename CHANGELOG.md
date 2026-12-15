@@ -1,8 +1,24 @@
 # Historique des versions
 
-Application courrier · version 0.6.7 · historique au 15/12/2026
+Application courrier · version 0.7.1 · historique au 15/12/2026
 
-## 0.6.7 du 15/12/2026, livrée, à installer, recetter et publier
+## 0.7.1 du 15/12/2026, livrée
+
+Correctif de la 0.7.0 avant publication : trois alertes CodeQL « élevées » de la demande de fusion n° 22 sur `services/intake.js` : contrôle de l'adresse d'une boîte relevée par une expression régulière à retours arrière coûteux (`js/polynomial-redos`, une adresse piégée de 20 000 caractères pouvait bloquer le serveur) remplacé par une fonction sans expression régulière ; texte d'un courriel HTML nettoyé par expressions régulières (`js/incomplete-multi-character-sanitization`, deux alertes) remplacé par une lecture caractère par caractère, entités décodées en un seul passage. Le texte ne sert qu'au PDF (jamais réaffiché en HTML) ; la relève est éteinte sur NIXUS : aucune exposition. Un test ajouté (serveur 427 sur sql.js et PostgreSQL).
+
+## 0.7.0 du 15/12/2026, installée sur NIXUS et recettée par scripts (351) le 15/12/2026, publiée avec la 0.7.1 (étapes 12, 14 et 20)
+
+Migration 021. Aucune dépendance changée : construction sans `--no-cache`.
+
+- **Relève (CE-022 à CE-027, CE-046)** : boîtes Microsoft 365 par Graph (client credentials, secret chiffré, jamais rendu), transferts des agents, copieurs par courriel ou par dossier de dépôt, doublons, purge, rangement après enregistrement ; `/api/intake`, outils `get_intake_settings`, `update_intake_settings`, `test_intake`, `run_intake` (deux temps) ; cadre « Relève automatique du courrier » dans Paramètres ; file regroupée par courriel.
+- **Circuits de visa (CE-064, CE-065)** : `/api/circuits`, `POST /api/mails/:id/circuit`, bannette `a_viser`, notifications `visa` et `visa_reoriente` ; outils `list_circuits`, `get_circuit`, `create_circuit`, `update_circuit`, `cancel_circuit`, `act_mail_circuit` ; écran « Circuits de visa », cadre sur la fiche, onglet « À viser ».
+- **Règles de proposition (CE-047)** : `/api/proposal-rules`, `GET /api/mails/proposal` ; outils `list_proposal_rules`, `create_proposal_rule`, `update_proposal_rule`, `delete_proposal_rule`, `propose_type_service` ; service traitant facultatif à l'enregistrement.
+- **Statistiques et rapport (CE-126, CE-128, CL-007)** : `/api/stats`, `/api/stats/export`, `/api/stats/report` ; outils `get_stats`, `export_stats`, `get_stats_report`, `update_stats_report`, `send_stats_report` ; écran « Statistiques ».
+- **Conservation et export (CG-010, CG-011, E103)** : tâche de nuit, `/api/gdpr/retention-run/preview` et `/run`, outils `preview_retention`, `run_retention` ; `GET /api/contacts/:id/export`, outil `export_contact_data` ; tiers « Microsoft 365 (relève) » dans l'écran RGPD.
+- **Aide et recette** : fiches « Circuits de visa » et « Statistiques », procédures nouvelles, captures ; `recette-v070.mjs`.
+- **Tests** : serveur 426 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 (11 nouveaux, `releve-circuits-stats.test.js`, avec un faux serveur Microsoft Graph) ; écrans 396 réussis et 1 ignoré (6 nouveaux, `releve-circuits-stats.test.tsx`, avec axe) ; `help:check` 22 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit --omit=dev` à 0 dans les deux dossiers ; `help:audit` réussi ; sur la démonstration, `recette-tout.mjs` : 41, 5, 36, 69, 37, 49, 21, 15, 9, 16, 26 et 27 contrôles conformes (351) ; preuves d'échec : 18 contournements, tous détectés (`docs/SECURITE.md`).
+
+## 0.6.7 du 15/12/2026, installée sur NIXUS, recettée par scripts et publiée sur GitHub le 15/12/2026 (n° 21, `54e55a9`, étiquette `v0.6.7`)
 
 Migration 020 (`mail_favorites`, `saved_filters`, `mail_types.retention_years`, `mail_types.retention_ref`). Aucune dépendance changée : construction sans `--no-cache`.
 
@@ -13,6 +29,8 @@ Migration 020 (`mail_favorites`, `saved_filters`, `mail_types.retention_years`, 
 - **Aide** : fiche « RGPD » ; quatre procédures nouvelles (Bannettes, Registre) ; captures refaites.
 - **Recette** : `recette-v067.mjs` (26 contrôles) ; `recette-tout.mjs` lance onze scripts ; `recette.mjs` attend la version 0.6.7 et 22 fiches ; `recette-agent.mjs` attend l'onglet « Favoris ».
 - **Tests** : serveur 415 (8 nouveaux, `lot-favoris-rgpd.test.js`), sur sql.js et PostgreSQL 16.15 ; écrans 390 réussis et 1 ignoré (5 nouveaux, `lot-favoris-rgpd.test.tsx`) ; `help:check` 22 ; typage, accessibilité, construction et audits à 0 ; `help:audit` réussi ; recette sur la démonstration 324 contrôles conformes ; preuves d'échec : 14 contournements, tous détectés.
+- **Installation et recette sur NIXUS (15/12/2026)** : `courrier-deploy` depuis le PC du conducteur ; 47 sauvegardes ; construction sans `--no-cache` en 2 min 55 s ; migration 020 appliquée ; API 0.6.7 ; `recette-tout.mjs` 324 contrôles conformes en une session (traces : `AC-2026-000097` et `AC-2026-000098` annulés, `D-AC-2026-000016` à `D-AC-2026-000018`).
+- **Publication** : demande de fusion n° 21 (commit `c6ece1d`), quatre contrôles verts, fusion `54e55a9`, étiquette `v0.6.7`, archive jointe, empreinte identique ; aucune alerte CodeQL ouverte.
 
 ## 0.6.6 du 15/12/2026, installée sur NIXUS, recettée par scripts et publiée sur GitHub le 15/12/2026 (n° 20, `c74c3ce`, étiquette `v0.6.6`)
 

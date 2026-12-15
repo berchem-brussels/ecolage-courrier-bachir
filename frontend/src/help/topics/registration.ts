@@ -65,6 +65,16 @@ const topic: HelpTopic = {
         { problem: { fr: "Le contact existe peut-être déjà.", nl: "Het contact bestaat misschien al." }, solution: { fr: "Cherchez d'abord par le nom, l'adresse e-mail ou le numéro d'entreprise dans {{nav.contacts}} : un doublon complique la recherche.", nl: "Zoek eerst op naam, e-mailadres of ondernemingsnummer in {{nav.contacts}}: een dubbel bemoeilijkt het zoeken." } },
       ],
     },
+    {
+      title: { fr: "Laisser une règle proposer le type et le service", nl: "Een regel het type en de dienst laten voorstellen" },
+      when: { fr: "Quand des règles de proposition existent pour votre registre.", nl: "Wanneer er voorstelregels bestaan voor uw register." },
+      steps: [
+        { fr: "Choisissez l'expéditeur et tapez l'objet : si une règle correspond, le type et le {{mail.service_initial}} se remplissent et un message {{mail.proposal.applied}} s'affiche.", nl: "Kies de afzender en typ het onderwerp: als een regel past, worden het type en de {{mail.service_initial}} ingevuld en verschijnt een bericht {{mail.proposal.applied}}." },
+        { fr: "Vérifiez et changez-les si besoin ; un champ déjà choisi par vous n'est jamais remplacé.", nl: "Controleer en wijzig ze indien nodig; een veld dat u al koos wordt nooit vervangen." },
+        { fr: "Enregistrez : avec un service choisi, le courrier lui est attribué directement.", nl: "Registreer: met een gekozen dienst wordt de brief er rechtstreeks aan toegewezen." },
+      ],
+      result: { fr: "Le courrier est enregistré et, si un service est choisi, il est dans la bannette de ce service.", nl: "De brief is geregistreerd en, als een dienst gekozen is, staat hij in het bakje van die dienst." },
+    },
   ],
   faq: [
     { q: { fr: "Pourquoi un collègue ne voit-il pas un courrier du service ?", nl: "Waarom ziet een collega een brief van de dienst niet?" }, a: { fr: "Le courrier est probablement {{mail.level.restreint}} ou {{mail.level.confidentiel}} : seules les personnes désignées le lisent, avec le secrétariat. Le niveau se vérifie et se change dans la fiche du courrier.", nl: "De brief is waarschijnlijk {{mail.level.restreint}} of {{mail.level.confidentiel}}: enkel de aangeduide personen lezen hem, samen met het secretariaat. Het niveau wordt in het dossier van de brief gecontroleerd en gewijzigd." } },

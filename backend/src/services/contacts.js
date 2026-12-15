@@ -156,4 +156,32 @@ function merge(user, id, intoId, reason, channel = 'api') {
   return { contact: load(intoId), merged: load(id), moved };
 }
 
-module.exports = { list, get, create, update, cancel, history, merge, normalizeBce };
+/**
+ * Export des données d'une personne (CG-011, droit d'accès, 0.7.0) : la fiche du contact et tous les courriers entrants et sortants où il
+ * figure, que la personne qui exporte voit (mêmes droits que les listes), en un fichier Excel ; l'export s'inscrit au journal d'audit
+ * avec les nombres, sans contenu. 2 000 courriers au plus par sens.
+ */
+function exportData(user, id, channel = 'api') {
+  assertContacts(user);
+  const c = load(id);
+  const nl = user.preferred_lang === 'nl';
+  const inc = require('./mails').list(user, { sender_contact_id: id, limit: 2000, offset: 0 });
+  const out = require('./outgoing').list(user, { recipient_contact_id: id, limit: 2000, offset: 0 });
+  const { buildXlsx } = require('../xlsx-writer');
+  const L = nl ? ['Richting', 'Nummer', 'Datum', 'Onderwerp', 'Status', 'Vertrouwelijkheid'] : ['Sens', 'Numéro', 'Date', 'Objet', 'Statut', 'Confidentialité'];
+  const head = [
+    [nl ? 'Contact' : 'Contact', [c.first_name, c.name].filter(Boolean).join(' ')], [nl ? 'Aard' : 'Nature', c.kind], ['E-mail', c.email || ''], [nl ? 'Telefoon' : 'Téléphone', c.phone || ''],
+    [nl ? 'Adres' : 'Adresse', [c.street, c.postal_code, c.city, c.country].filter(Boolean).join(', ')], [nl ? 'Taal' : 'Langue', c.lang], [nl ? 'KBO-nummer' : 'Numéro BCE', c.company_number || ''],
+    [nl ? 'Organisatie' : 'Organisation', c.organisation_name || c.organisation || ''], [nl ? 'Uitgevoerd op' : 'Exporté le', new Date().toISOString().slice(0, 10)], ['', ''],
+  ];
+  const rows = [
+    ...head.map(([a, b]) => [a, b, '', '', '', '']),
+    L,
+    ...inc.rows.map((m) => [nl ? 'Ontvangen' : 'Reçu', m.number, m.received_date, m.subject, m.status, m.confidentiality]),
+    ...out.rows.map((o) => [nl ? 'Verzonden' : 'Envoyé', o.number || '', (o.sent_at || o.created_at || '').slice(0, 10), o.subject, o.status, '']),
+  ];
+  logAudit(user.id, 'contact.export', 'contact', id, { incoming: inc.rows.length, outgoing: out.rows.length }, channel);
+  return { buffer: buildXlsx({ sheetName: nl ? 'Gegevens' : 'Données', headers: ['', '', '', '', '', ''], rows, widths: [18, 22, 14, 60, 16, 16] }), name: `contact-${id}-donnees.xlsx`, incoming: inc.rows.length, outgoing: out.rows.length };
+}
+
+module.exports = { list, get, create, update, cancel, history, merge, normalizeBce, exportData };

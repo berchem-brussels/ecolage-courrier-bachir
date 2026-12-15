@@ -216,7 +216,7 @@ function view(user, id) {
 function get(user, id, channel = 'api') {
   const m = readable(user, id);
   consultations.record(user, { entity_id: m.entity_id, mail_id: m.id, action: 'fiche' }, channel);
-  return { ...withAttribution(user, m), pieces: pieces.listForMail(m.id) };
+  return { ...withAttribution(user, m), pieces: pieces.listForMail(m.id), circuit: require('./circuits').view(user, m.id) };
 }
 
 function checkType(typeId, entityId) {
@@ -281,6 +281,10 @@ function create(user, data, channel = 'api') {
     const email = db.prepare('SELECT email FROM contacts WHERE id = ?').get(data.sender_contact_id);
     db.prepare('UPDATE mails SET ack_status = ? WHERE id = ?').run(email && email.email ? 'a_envoyer' : 'sans_adresse', done.mailId);
   }
+  // Étape 12 (0.7.0) : pièces venues d'un courriel relevé ou d'un copieur : origine du courrier et courriel marqué « enregistré ».
+  require('./intake').afterRegister(done.mailId, done.attached);
+  // Étape 14 (0.7.0) : circuit du type, s'il en existe un.
+  require('./circuits').startFor(done.mailId, user.id);
   const m = load(done.mailId);
   logAudit(user.id, 'mail.register', 'mail', m.id, { number: m.number, entity_id: m.entity_id, piece_ids: done.attached, confidentiality: level, designees: designees.length }, channel);
   for (const pid of done.attached) logAudit(user.id, 'piece.attach', 'piece', pid, { mail_id: m.id, number: m.number }, channel);

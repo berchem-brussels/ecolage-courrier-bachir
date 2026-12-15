@@ -4,6 +4,7 @@
  * La fiche se relit par GET /api/mails/:id à l'ouverture : la consultation s'inscrit au journal (CG-003).
  */
 import FavoriteStar from './FavoriteStar';
+import CircuitCard, { type CircuitView } from './CircuitCard';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Col, DatePicker, Descriptions, Drawer, Form, Grid, Input, InputNumber, Popconfirm, Radio, Row, Segmented, Tag, Typography, message } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -39,6 +40,8 @@ export interface Mail {
   taken_by_first_name?: string | null; taken_by_last_name?: string | null; taken_at?: string | null;
   closed_by_first_name?: string | null; closed_by_last_name?: string | null; closed_at?: string | null;
   favorite?: boolean;
+  circuit?: CircuitView | null;
+  origin?: 'courriel' | 'copieur' | null;
   close_reason_label_fr?: string | null; close_reason_label_nl?: string | null; close_note?: string | null; timeline?: TimelineItem[];
   copies?: MailAttribution['copies']; attributions?: MailAttribution['attributions']; rights?: MailAttribution['rights'];
   confidentiality?: Level; designees?: Designee[]; designated?: boolean; handed_at?: string | null; handed_by_first_name?: string | null; handed_by_last_name?: string | null;
@@ -144,6 +147,7 @@ export default function MailDrawer({ mail: row, onClose, onChanged, onReturned }
           {full && mail.id === full.id && <ReceivedDateCard mail={mail as Mail & MailReceived} onChanged={(m) => changed(m)} />}
           {full && mail.id === full.id && !!mail.due_date && <DueCard mail={mail as Mail & MailDue} onChanged={(m) => changed(m as Mail)} />}
           {mail.confidentiality !== 'confidentiel' && <AttributionCard mail={mail as Mail & MailAttribution} onChanged={(m) => changed(m as Mail)} onReturned={returned} />}
+          {full && mail.id === full.id && full.circuit && <CircuitCard mailId={full.id} circuit={full.circuit} onChanged={(c) => setFull((f) => (f ? { ...f, circuit: c } : f))} />}
           {full && mail.id === full.id && <ReplyCard mail={mail as Mail & MailReply} />}
           {full && mail.id === full.id && <AckCard mail={mail as Mail & MailAck} onChanged={(m) => changed(m)} />}
           {full && mail.id === full.id && mail.confidentiality !== 'confidentiel' && mail.status !== 'annule' && <TasksCard mail={mail as Mail & MailTasks} />}

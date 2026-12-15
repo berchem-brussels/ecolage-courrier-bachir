@@ -28,12 +28,12 @@ import BatchBar, { type BatchAction } from '../components/BatchBar';
 import FavoriteStar from '../components/FavoriteStar';
 import SavedFilters from '../components/SavedFilters';
 
-type Box = 'a_enregistrer' | 'a_attribuer' | 'mon_service' | 'moi' | 'en_copie' | 'clos' | 'favoris';
+type Box = 'a_enregistrer' | 'a_attribuer' | 'mon_service' | 'moi' | 'en_copie' | 'clos' | 'favoris' | 'a_viser';
 type Counts = Record<Box, number>;
-const REGISTER_BOXES: Box[] = ['a_enregistrer', 'a_attribuer', 'favoris'];
-const AGENT_BOXES: Box[] = ['mon_service', 'moi', 'en_copie', 'clos', 'favoris'];
+const REGISTER_BOXES: Box[] = ['a_enregistrer', 'a_attribuer', 'a_viser', 'favoris'];
+const AGENT_BOXES: Box[] = ['mon_service', 'moi', 'en_copie', 'clos', 'a_viser', 'favoris'];
 const PAGE_SIZE = 20;
-const ZERO: Counts = { a_enregistrer: 0, a_attribuer: 0, mon_service: 0, moi: 0, en_copie: 0, clos: 0, favoris: 0 };
+const ZERO: Counts = { a_enregistrer: 0, a_attribuer: 0, mon_service: 0, moi: 0, en_copie: 0, clos: 0, favoris: 0, a_viser: 0 };
 
 export default function BannettesPage() {
   const { t, lang } = useI18n();
@@ -117,7 +117,7 @@ export default function BannettesPage() {
   }
 
   // Actions en lot : le registre attribue ; l'agent prend en charge et clôt. La bannette « Clos » n'a que l'export.
-  const batchActions: BatchAction[] = box === 'clos' ? [] : (keepsRegister ? ['attribute'] : ['take', 'close']);
+  const batchActions: BatchAction[] = box === 'clos' || box === 'a_viser' ? [] : (keepsRegister ? ['attribute'] : ['take', 'close']);
   const columns = [
     { title: <span className="sr-only">{t('fav.column')}</span>, key: 'fav', width: 44, render: (_: unknown, m: Mail) => <FavoriteStar key={`${m.id}-${m.favorite ? 1 : 0}`} id={m.id} value={!!m.favorite} onChange={() => { if (box === 'favoris') load(); else api.get<Counts>(`/mails/counts${qs({ entity_id: entity?.id })}`).then((c) => setCounts({ ...ZERO, ...c })).catch(() => {}); }} /> },
     { title: t('mail.number'), dataIndex: 'number', key: 'number', ...sorterProps('number', params), render: (n: string, m: Mail) => (

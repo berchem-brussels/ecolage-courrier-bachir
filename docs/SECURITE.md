@@ -1,4 +1,4 @@
-# Grille de sécurité, version 0.6.7 du 15/12/2026
+# Grille de sécurité, version 0.7.1 du 15/12/2026
 
 Résultat de la grille de la section 10.2 du standard. « Automatisé » : test qui tourne à chaque `npm test`. « Non joué » : contrôle qui n'a pas pu tourner dans le bac à sable ; il se joue à la recette sur NIXUS. Décomptes relevés sous Node 22.22.2 dans le bac à sable de Claude ; les images utilisent Node 20.19.5.
 
@@ -604,3 +604,52 @@ Preuves d'échec, banc `node docs/essais/preuves-echec.mjs serveur 0.6.7` puis `
 | RGPD : écran modifiable par l’auditeur | `src/pages/GdprPage.tsx` | Détecté (1 en échec) |
 
 14 contournements détectés sur 14.
+
+## Version 0.7.0
+
+Relève (`services/intake.js`), circuits et règles (`services/circuits.js`), statistiques (`services/stats.js`), conservation (`services/retention.js`), export d'un contact (`services/contacts.js`), routes `routes/releve-circuits-stats.js`.
+
+- Relève : réglage et lecture par l'administrateur seul ; le secret client est chiffré en base (`enc:`), jamais rendu par l'API ni par MCP, jamais écrit au journal (le journal note les noms des champs changés). Graph est appelé seulement si la relève est réglée et allumée ; adresses de boîte contrôlées ; pièces jointes contrôlées comme un dépôt (type réel, taille) ; rien n'est enregistré sans une personne du registre. Le dossier de dépôt ne lit que les fichiers ordinaires posés directement dans le sous-dossier de chaque code de registre (ni sous-dossier ni lien symbolique). Purge : fichier supprimé, trace sans contenu gardée.
+- Circuits : paramétrage par l'administrateur ou un gestionnaire des types de l'entité ; acteur personne obligatoirement titulaire d'un rôle dans l'entité ; seul l'acteur de l'étape en cours (ou son suppléant) vise ; il lit le courrier pendant son étape seulement, jamais un pli confidentiel (qui n'entre pas dans un circuit) ; remarque obligatoire pour viser avec remarque et pour réorienter. Règles : proposition réservée au registre de l'entité, aucune IA.
+- Statistiques : registre, auditeur ou administrateur de l'entité ; nombres seulement, aucun objet ni expéditeur ; rapport trimestriel éteint par défaut.
+- Conservation : application manuelle par l'administrateur avec confirmation, simulation sans écriture ; numéro et dates gardés ; fichiers supprimés du disque ; une personne n'est anonymisée que si tous ses courriers le sont et qu'elle n'a reçu aucun courrier sortant. Export d'un contact : rôle de registre (`assertContacts`), courriers listés avec les droits de la personne qui exporte, journal `contact.export` avec les nombres.
+
+`npm audit --omit=dev` : 0 vulnérabilité dans les deux dossiers. Aucune dépendance ajoutée.
+
+Preuves d'échec, banc `node docs/essais/preuves-echec.mjs serveur 0.7.0` puis `interface 0.7.0` :
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| Circuit : n’importe qui vise | `src/services/circuits.js` | Détecté (2 en échec) |
+| Circuit : acteur d’une autre étape lit le courrier | `src/services/access.js` | Détecté (1 en échec) |
+| Circuit : remarque facultative pour réorienter | `src/services/circuits.js` | Détecté (1 en échec) |
+| Circuit : pli confidentiel mis en circuit | `src/services/circuits.js` | Détecté (1 en échec) |
+| Circuit : acteur sans rôle dans le registre | `src/services/circuits.js` | Détecté (1 en échec) |
+| Proposition lisible hors registre | `src/services/circuits.js` | Détecté (1 en échec) |
+| Relève : secret rendu par l’API | `src/services/intake.js` | Détecté (1 en échec) |
+| Relève : agent qui transfère pris pour l’expéditeur | `src/services/intake.js` | Détecté (1 en échec) |
+| Purge : fichier gardé sur le disque | `src/services/intake.js` | Détecté (1 en échec) |
+| Conservation : durée ignorée | `src/services/retention.js` | Détecté (2 en échec) |
+| Conservation : contact anonymisé malgré des courriers vivants | `src/services/retention.js` | Détecté (1 en échec) |
+| Statistiques lisibles par un agent | `src/services/stats.js` | Détecté (1 en échec) |
+| Export d’un contact par un agent | `src/services/contacts.js` | Détecté (1 en échec) |
+| Circuit : remarque vide acceptée à l’écran | `src/components/CircuitCard.tsx` | Détecté (1 en échec) |
+| Enregistrement : service proposé non attribué | `src/components/RegistrationForm.tsx` | Détecté (1 en échec) |
+| Enregistrement : règle ignorée | `src/components/RegistrationForm.tsx` | Détecté (1 en échec) |
+| Relève : secret vide envoyé | `src/components/IntakeSettingsCard.tsx` | Détecté (1 en échec) |
+| Conservation appliquée sans confirmation | `src/pages/GdprPage.tsx` | Détecté (1 en échec) |
+
+18 contournements détectés sur 18.
+
+## Version 0.7.1
+
+Correctif de la 0.7.0 avant publication : trois alertes CodeQL « élevées » de la demande de fusion n° 22 sur `services/intake.js` : contrôle de l'adresse d'une boîte relevée par une expression régulière à retours arrière coûteux (`js/polynomial-redos`, une adresse piégée de 20 000 caractères pouvait bloquer le serveur) remplacé par une fonction sans expression régulière ; texte d'un courriel HTML nettoyé par expressions régulières (`js/incomplete-multi-character-sanitization`, deux alertes) remplacé par une lecture caractère par caractère, entités décodées en un seul passage. Le texte ne sert qu'au PDF (jamais réaffiché en HTML) ; la relève est éteinte sur NIXUS : aucune exposition. Un test ajouté (serveur 427 sur sql.js et PostgreSQL). Alertes CodeQL `js/polynomial-redos` (1) et `js/incomplete-multi-character-sanitization` (2), demande de fusion n° 22.
+
+Preuves d'échec, banc `node docs/essais/preuves-echec.mjs serveur 0.7.1` :
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| Relève : adresse de boîte non contrôlée | `services/intake.js` | Détecté (3 en échec) |
+| Relève : balise script gardée dans le texte | `services/intake.js` | Détecté (1 en échec) |
+
+2 contournements détectés sur 2.

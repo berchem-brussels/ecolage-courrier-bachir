@@ -169,7 +169,7 @@ test('écran RGPD : lecture par l’administrateur et l’auditeur, écriture pa
   const g = await admin.get('/api/gdpr');
   assert.equal(g.status, 200, JSON.stringify(g.body));
   assert.equal(g.body.data.can_edit, true);
-  assert.deepEqual(g.body.data.recipients.map((r) => r.key), ['smtp', 'entra', 'mcp']);
+  assert.deepEqual(g.body.data.recipients.map((r) => r.key), ['smtp', 'graph', 'entra', 'mcp']);
   assert.equal(g.body.data.recipients.find((r) => r.key === 'smtp').active, false, 'messagerie non réglée');
   assert.ok(g.body.data.retention.some((t) => t.id === tAC && t.retention_years === null));
   assert.equal(g.body.data.aipd_status, 'a_faire');

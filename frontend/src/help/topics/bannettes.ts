@@ -159,6 +159,16 @@ const topic: HelpTopic = {
         { problem: { fr: "Le bouton {{conf.full_request}} n'apparaît pas.", nl: "De knop {{conf.full_request}} verschijnt niet." }, solution: { fr: "Seul le destinataire nommé le voit, après la remise du pli, et une seule demande peut être en cours. Si le registre n'a pas encore enregistré la remise, demandez-le-lui.", nl: "Enkel de genoemde bestemmeling ziet hem, na de overhandiging van de omslag, en er kan maar één aanvraag lopen. Als het register de overhandiging nog niet heeft geregistreerd, vraag het hem dan." } },
       ],
     },
+    {
+      title: { fr: "Viser un courrier", nl: "Een brief viseren" },
+      when: { fr: "Quand un circuit de visa vous désigne : le courrier est dans l'onglet {{box.a_viser}}.", nl: "Wanneer een visumcircuit u aanduidt: de brief staat in het tabblad {{box.a_viser}}." },
+      steps: [
+        { fr: "Ouvrez l'onglet {{box.a_viser}} et cliquez sur le courrier.", nl: "Open het tabblad {{box.a_viser}} en klik op de brief." },
+        { fr: "Dans le cadre {{circuit.card}}, cliquez sur {{circuit.act.vise}} ; pour ajouter une remarque, écrivez-la puis cliquez sur {{circuit.act.vise_remarque}}.", nl: "Klik in het kader {{circuit.card}} op {{circuit.act.vise}}; om een opmerking toe te voegen, schrijf ze en klik op {{circuit.act.vise_remarque}}." },
+        { fr: "Si le courrier n'est pas pour ce circuit, écrivez pourquoi et cliquez sur {{circuit.act.reoriente}}.", nl: "Als de brief niet voor dit circuit is, schrijf waarom en klik op {{circuit.act.reoriente}}." },
+      ],
+      result: { fr: "Le courrier passe à l'étape suivante, ou le circuit est terminé ; une réorientation prévient le secrétariat.", nl: "De brief gaat naar de volgende stap, of het circuit is afgerond; een heroriëntatie verwittigt het secretariaat." },
+    },
   ],
   faq: [
     { q: { fr: "Qui voit un courrier ?", nl: "Wie ziet een brief?" }, a: { fr: "Le secrétariat et le gestionnaire du registre voient tout le registre de leur entité. Un agent ou un responsable voit les courriers attribués à son service, ceux où son service est en copie et ceux où il est nommé. Les autres personnes, l'administrateur compris, ne voient rien.", nl: "Het secretariaat en de registerbeheerder zien het hele register van hun entiteit. Een bediende of diensthoofd ziet de brieven die aan zijn dienst zijn toegewezen, die waar zijn dienst in kopie staat en die waarvoor hij is aangeduid. De andere personen, de beheerder inbegrepen, zien niets." } },

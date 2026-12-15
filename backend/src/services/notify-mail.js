@@ -38,6 +38,8 @@ const KIND = {
   tache_faite: ['Une tâche que vous aviez confiée est terminée', 'Een taak die u had toevertrouwd is afgewerkt'],
   mention: ['Vous êtes mentionné dans un commentaire', 'U wordt vermeld in een opmerking'],
   demande_enregistrement: ['Enregistrement complet d’un pli demandé', 'Volledige registratie van een omslag aangevraagd'],
+  visa: ['Courrier à viser', 'Te viseren brief'],
+  visa_reoriente: ['Circuit de visa réorienté vers le secrétariat', 'Visumcircuit teruggestuurd naar het secretariaat'],
 };
 
 const TEXT = {

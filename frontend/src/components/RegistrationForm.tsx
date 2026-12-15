@@ -5,9 +5,9 @@
  * du formulaire (piège SAGA 84). Après chaque enregistrement, le formulaire est prêt pour le suivant avec la même date
  * et le même mode d'arrivée.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Col, DatePicker, Form, Input, InputNumber, Radio, Row, Select, Space, Typography, message } from 'antd';
-import { SaveOutlined } from '@ant-design/icons';
+import { BulbOutlined, SaveOutlined } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import api, { ApiError, qs } from '../api';
 import { useAuth } from '../contexts/AuthContext';
@@ -22,8 +22,13 @@ interface Person { id: number; first_name: string; last_name: string }
 export interface SavedMail { id: number; number: string }
 const CHANNELS = ['courrier', 'recommande', 'colis', 'guichet'] as const;
 
-export default function RegistrationForm({ entity, pieceIds, onSaved, saveLabel }: {
-  entity: Entity; pieceIds?: number[]; onSaved: (m: SavedMail) => void; saveLabel?: string;
+/** Courriel relevé (0.7.0, CE-046) : objet prérempli, expéditeur proposé d'après l'adresse, boîte pour les règles de proposition. */
+export interface Prefill { subject?: string | null; senderEmail?: string | null; mailbox?: string | null }
+interface ServiceOption { id: number; name_fr: string; name_nl: string | null }
+interface Proposal { type_id: number | null; type_rule_id: number | null; service_id: number | null; service_rule_id: number | null }
+
+export default function RegistrationForm({ entity, pieceIds, onSaved, saveLabel, prefill }: {
+  entity: Entity; pieceIds?: number[]; onSaved: (m: SavedMail) => void; saveLabel?: string; prefill?: Prefill;
 }) {
   const { t, lang, hint } = useI18n();
   const { user } = useAuth();
@@ -36,13 +41,49 @@ export default function RegistrationForm({ entity, pieceIds, onSaved, saveLabel 
   const level: Level = Form.useWatch('confidentiality', form) || 'normal';
   const sealed = level === 'confidentiel';
   const simple = user?.ui_mode !== 'complet';
+  const [services, setServices] = useState<ServiceOption[]>([]);
+  const [suggested, setSuggested] = useState<Contact | null>(null);
+  const [proposal, setProposal] = useState<Proposal | null>(null);
+  const senderId = Form.useWatch('sender_contact_id', form);
+  const subject = Form.useWatch('subject', form);
+  const timer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     api.page<MailType>(`/mail-types${qs({ entity_id: entity.id, is_active: 1, limit: 200 })}`).then((r) => setTypes(r.data)).catch(() => setTypes([]));
     form.setFieldValue('type_id', undefined);
     form.setFieldValue('designee_ids', []);
     api.get<Person[]>(`/mails/designable-users${qs({ entity_id: entity.id })}`).then(setPeople).catch(() => setPeople([]));
+    api.page<ServiceOption>(`/services${qs({ entity_id: entity.id, is_active: 1, limit: 200 })}`).then((r) => setServices(Array.isArray(r.data) ? r.data : [])).catch(() => setServices([]));
   }, [entity, form]);
+
+  // Courriel relevé : objet prérempli ; expéditeur proposé quand une seule fiche active porte cette adresse (CE-046).
+  const prefillKey = `${pieceIds?.join(',') || ''}|${prefill?.subject || ''}|${prefill?.senderEmail || ''}`;
+  useEffect(() => {
+    setSuggested(null);
+    if (prefill?.subject && !form.isFieldTouched('subject')) form.setFieldValue('subject', prefill.subject);
+    const email = (prefill?.senderEmail || '').trim().toLowerCase();
+    if (!email) return;
+    api.page<Contact>(`/contacts${qs({ q: email, is_active: 1, limit: 5 })}`).then((r) => {
+      const hits = (Array.isArray(r.data) ? r.data : []).filter((c) => (c.email || '').toLowerCase() === email);
+      if (hits.length === 1 && !form.getFieldValue('sender_contact_id')) { setSuggested(hits[0]); form.setFieldValue('sender_contact_id', hits[0].id); form.setFieldValue('lang', hits[0].lang); }
+    }).catch(() => {});
+   
+  }, [prefillKey]);
+
+  // Proposition du type et du service par les règles (CE-047, aucune IA) : elle remplit seulement ce que la personne n'a pas choisi.
+  useEffect(() => {
+    window.clearTimeout(timer.current);
+    if (!senderId && !(subject && subject.length >= 3) && !prefill?.mailbox) { setProposal(null); return undefined; }
+    timer.current = window.setTimeout(() => {
+      api.get<Proposal>(`/mails/proposal${qs({ entity_id: entity.id, sender_contact_id: senderId, subject: subject || undefined, mailbox: prefill?.mailbox || undefined })}`).then((p) => {
+        if (!p || typeof p !== 'object') return;
+        setProposal(p);
+        if (p.type_id && !form.isFieldTouched('type_id')) form.setFieldValue('type_id', p.type_id);
+        if (p.service_id && !form.isFieldTouched('service_id')) form.setFieldValue('service_id', p.service_id);
+      }).catch(() => setProposal(null));
+    }, 400);
+    return () => window.clearTimeout(timer.current);
+  }, [senderId, subject, entity, form, prefill?.mailbox]);
 
   const submit = async (v: Record<string, unknown> & { received_date: Dayjs; document_date?: Dayjs | null }) => {
     setSaving(true);
@@ -56,12 +97,20 @@ export default function RegistrationForm({ entity, pieceIds, onSaved, saveLabel 
       if (body.confidentiality === 'confidentiel') body.subject = t('mail.confidential.subject');
       if (body.confidentiality === 'normal' || body.confidentiality === undefined) delete body.designee_ids;
       else body.designee_ids = Array.isArray(body.designee_ids) ? body.designee_ids : [body.designee_ids];
+      const serviceId = body.service_id as number | undefined;
+      delete body.service_id;
       const m = await api.post<SavedMail>('/mails', body);
+      // Service choisi ou proposé : attribution juste après l'enregistrement (mêmes contrôles que l'écran d'attribution).
+      if (serviceId && body.confidentiality !== 'confidentiel') {
+        try { await api.put(`/mails/${m.id}/attribution`, { service_id: serviceId }); } catch (e) { message.warning(e instanceof ApiError ? e.message : t('common.error')); }
+      }
       message.success(`${t('mail.saved')} : ${m.number}`);
       const keep = { received_date: v.received_date, channel: v.channel, lang: 'fr', urgency: 'normale', confidentiality: 'normal', designee_ids: [] };
       form.resetFields();
       form.setFieldsValue(keep);
       setMore(false);
+      setProposal(null);
+      setSuggested(null);
       onSaved(m);
     } catch (e) {
       message.error(e instanceof ApiError ? `${e.message}${e.details ? ` (${e.details.join(', ')})` : ''}` : t('common.error'));
@@ -89,7 +138,7 @@ export default function RegistrationForm({ entity, pieceIds, onSaved, saveLabel 
           <Form.Item name="tracking_number" tooltip={hint('mail.tracking_number')} label={t('mail.tracking_number')} rules={[{ max: 50 }]}><Input autoComplete="off" style={{ maxWidth: 280 }} /></Form.Item>
         )}
         <Form.Item name="sender_contact_id" tooltip={hint('mail.sender')} label={t('mail.sender')} rules={[{ required: true }]}>
-          <ContactPicker onPicked={(c: Contact) => form.setFieldValue('lang', c.lang)} />
+          <ContactPicker key={suggested ? `s${suggested.id}` : 'none'} initial={suggested} onPicked={(c: Contact) => form.setFieldValue('lang', c.lang)} />
         </Form.Item>
         <GroupItem name="confidentiality" tooltip={hint('mail.confidentiality')} label={t('mail.confidentiality')}>
           <Radio.Group aria-label={t('mail.confidentiality')} {...RADIOGROUP} optionType="button"
@@ -109,6 +158,13 @@ export default function RegistrationForm({ entity, pieceIds, onSaved, saveLabel 
           <Radio.Group aria-label={t('mail.type')} {...RADIOGROUP} optionType="button" style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}
             options={types.map((ty) => ({ value: ty.id, label: pick(ty, 'label', lang) }))} />
         </GroupItem>
+        {!sealed && (
+          <Form.Item name="service_id" tooltip={hint('mail.service_initial')} label={t('mail.service_initial')}
+            extra={proposal && (proposal.type_id || proposal.service_id) ? <span><BulbOutlined /> {t('mail.proposal.applied')}</span> : undefined}>
+            <Select allowClear showSearch optionFilterProp="label" aria-label={t('mail.service_initial')} style={{ maxWidth: 420 }}
+              options={services.map((sv) => ({ value: sv.id, label: pick({ x_fr: sv.name_fr, x_nl: sv.name_nl }, 'x', lang) }))} />
+          </Form.Item>
+        )}
         <Row gutter={16}>
           <Col xs={24} sm={14}>
             <GroupItem name="lang" tooltip={hint('mail.lang')} label={t('mail.lang')}>

@@ -4,6 +4,7 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Descriptions, Drawer, Form, Input, Modal, Space, Table, Tag, Typography, message } from 'antd';
+import { DownloadOutlined } from '@ant-design/icons';
 import api, { ApiError } from '../api';
 import { useI18n } from '../contexts/I18nContext';
 import { contactLabel } from '../labels';
@@ -94,11 +95,11 @@ export default function ContactDrawer({ id, onClose, onChanged, onOpen }: { id: 
               )}
             </div>
           )}
-          {c.is_active ? (
-            <div>
-              <Button danger onClick={() => { form.resetFields(); setMerging(true); }}>{t('contact.merge')}</Button>
-            </div>
-          ) : null}
+          <Space wrap>
+            {/* Droit d'accès (CG-011, 0.7.0) : fiche et courriers visibles en un fichier Excel ; l'export est inscrit au journal. */}
+            <Button icon={<DownloadOutlined />} href={`/api/contacts/${c.id}/export`}>{t('contact.export')}</Button>
+            {c.is_active ? <Button danger onClick={() => { form.resetFields(); setMerging(true); }}>{t('contact.merge')}</Button> : null}
+          </Space>
         </Space>
       )}
       <Modal open={merging} title={t('contact.merge')} okText={t('contact.merge.confirm')} cancelText={t('common.cancel')} okButtonProps={{ danger: true }}

@@ -31,6 +31,8 @@ const RegistrationPage = React.lazy(() => import('./pages/RegistrationPage'));
 const InboxPage = React.lazy(() => import('./pages/InboxPage'));
 const ConsultationsPage = React.lazy(() => import('./pages/ConsultationsPage'));
 const GdprPage = React.lazy(() => import('./pages/GdprPage'));
+const CircuitsPage = React.lazy(() => import('./pages/CircuitsPage'));
+const StatsPage = React.lazy(() => import('./pages/StatsPage'));
 const SettingsPage = React.lazy(() => import('./pages/SettingsPage'));
 const ContactsPage = React.lazy(() => import('./pages/ContactsPage'));
 const HomePage = React.lazy(() => import('./pages/HomePage'));
@@ -127,6 +129,8 @@ function AppRoutes() {
           <Route path="admin/services" element={<AdminOnly><ServicesPage /></AdminOnly>} />
           <Route path="admin/types" element={<TypesPage />} />
           <Route path="rgpd" element={<GdprOnly><GdprPage /></GdprOnly>} />
+          <Route path="admin/circuits" element={<CircuitsPage />} />
+          <Route path="statistiques" element={<StatsPage />} />
           <Route path="admin/parametres" element={<AdminOnly><SettingsPage /></AdminOnly>} />
           <Route path="tickets" element={<TicketsPage />} />
           <Route path="help" element={<HelpPage />} />

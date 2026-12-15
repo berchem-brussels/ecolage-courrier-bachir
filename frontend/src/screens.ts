@@ -25,6 +25,8 @@ export const SCREENS: ScreenInfo[] = [
   { id: 'types', path: '/admin/types', titleKey: 'nav.types' },
   { id: 'settings', path: '/admin/parametres', titleKey: 'nav.settings' },
   { id: 'gdpr', path: '/rgpd', titleKey: 'nav.gdpr' },
+  { id: 'circuits', path: '/admin/circuits', titleKey: 'nav.circuits' },
+  { id: 'stats', path: '/statistiques', titleKey: 'nav.stats' },
   { id: 'tickets', path: '/tickets', titleKey: 'nav.tickets' },
   { id: 'help', path: '/help', titleKey: 'nav.help' },
   { id: 'accessibility', path: '/accessibility', titleKey: 'nav.accessibility' },

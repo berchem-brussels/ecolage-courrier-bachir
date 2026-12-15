@@ -12,6 +12,10 @@ export interface Piece {
   id: number; entity_id: number; entity_code: string; mail_id: number | null; mail_number: string | null; status: 'a_enregistrer' | 'rattachee' | 'rejetee';
   original_name: string; mime: 'application/pdf' | 'image/jpeg' | 'image/png'; size_bytes: number; sha256: string; position: number;
   reject_reason: string | null; created_by_first_name: string | null; created_by_last_name: string | null; created_at: string;
+  // 0.7.0 (étape 12) : source de la relève, courriel d'origine, doublon probable, purge.
+  source?: 'courriel' | 'copieur' | null; inbound_email_id?: number | null; duplicate_hint?: string | null; purged_at?: string | null;
+  email_from?: string | null; email_from_name?: string | null; email_subject?: string | null; email_mailbox?: string | null; email_received_at?: string | null;
+  email_refused?: string | null; email_duplicate?: string | null; forwarded_by_first_name?: string | null; forwarded_by_last_name?: string | null;
 }
 
 /** Taille lisible : ko ou Mo selon la langue. */
