@@ -24,8 +24,11 @@ import outgoingBatch from './topics/outgoingBatch';
 import tasks from './topics/tasks';
 import circuits from './topics/circuits';
 import stats from './topics/stats';
+import connectors from './topics/connectors';
+import imports from './topics/imports';
+import college from './topics/college';
 
-export const TOPICS: HelpTopic[] = [home, dashboard, bannettes, register, search, tasks, substitutions, outgoing, outgoingBatch, inbox, registration, contacts, stats, consultations, users, entities, services, types, circuits, settings, gdpr, tickets, help, accessibility];
+export const TOPICS: HelpTopic[] = [home, dashboard, bannettes, register, search, tasks, substitutions, outgoing, outgoingBatch, college, inbox, registration, contacts, stats, consultations, users, entities, services, imports, types, circuits, settings, connectors, gdpr, tickets, help, accessibility];
 
 export function topicForPath(path: string): HelpTopic | undefined {
   const clean = path.replace(/\/+$/, '') || '/';

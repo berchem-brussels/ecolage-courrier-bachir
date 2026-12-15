@@ -176,6 +176,16 @@ const topic: HelpTopic = {
         { problem: { fr: "La date est refusée parce qu'elle sort de l'année du numéro.", nl: "De datum wordt geweigerd omdat ze buiten het jaar van het nummer valt." }, solution: { fr: "Un numéro garde toujours son année. Annulez le courrier avec un motif et enregistrez-le à nouveau : il recevra le numéro de la bonne année.", nl: "Een nummer behoudt altijd zijn jaar. Annuleer de brief met een reden en registreer hem opnieuw: hij krijgt het nummer van het juiste jaar." } },
       ],
     },
+    {
+      title: { fr: "Relier un courrier à un dossier ou à un autre courrier", nl: "Een brief koppelen aan een dossier of aan een andere brief" },
+      when: { fr: "Quand un courrier fait suite à un autre, ou qu'il a un dossier dans une application métier (BOS, STEGA, Population, Finances).", nl: "Wanneer een brief volgt op een andere, of een dossier heeft in een vaktoepassing (BOS, STEGA, Bevolking, Financiën)." },
+      steps: [
+        { fr: "Ouvrez la fiche du courrier et, dans le cadre {{link.card}}, cliquez sur {{link.add}}.", nl: "Open de fiche van de brief en klik in het kader {{link.card}} op {{link.add}}." },
+        { fr: "Choisissez {{link.kind}} : pour un autre courrier, tapez son numéro ; pour un dossier, sa référence, un intitulé et, si vous l'avez, son adresse.", nl: "Kies {{link.kind}}: typ voor een andere brief zijn nummer; voor een dossier de referentie, een titel en, als u het hebt, het adres." },
+        { fr: "Validez par {{link.add}}.", nl: "Bevestig met {{link.add}}." },
+      ],
+      result: { fr: "Le lien paraît sur la fiche ; un lien entre deux courriers se voit depuis les deux. Les notes laissées par une application métier paraissent dans le même cadre.", nl: "De link verschijnt op de fiche; een link tussen twee brieven is vanuit beide zichtbaar. De nota's van een vaktoepassing verschijnen in hetzelfde kader." },
+    },
   ],
   faq: [
     { q: { fr: "Comment le numéro d'un courrier est-il choisi ?", nl: "Hoe wordt het nummer van een brief gekozen?" }, a: { fr: "L'application attribue le numéro suivant du registre de l'entité au moment de l'enregistrement. Il suit l'année de la date de réception : un courrier reçu le 31 décembre et enregistré le 2 janvier prend un numéro de l'année écoulée. Deux personnes qui enregistrent en même temps n'obtiennent jamais le même numéro.", nl: "De toepassing kent het volgende nummer van het register van de entiteit toe op het moment van de inschrijving. Het volgt het jaar van de ontvangstdatum: een brief ontvangen op 31 december en ingeschreven op 2 januari krijgt een nummer van het voorbije jaar. Twee personen die gelijktijdig inschrijven krijgen nooit hetzelfde nummer." } },

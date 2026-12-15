@@ -94,6 +94,25 @@ function rolesOf(userId) {
   return { roles: [...roles, ...borrowed.filter((b) => !roles.some((r) => r.entity_id === b.entity_id && r.role === b.role))], acting };
 }
 
+/**
+ * Accès au connecteur MCP (0.8.0, standard 7.4) : jeton d'accès OAuth 2.1 de la personne, ou sa session comme avant. Sans identité valable,
+ * la réponse 401 porte l'en-tête WWW-Authenticate qui indique à l'assistant où lire la description du serveur d'autorisation.
+ */
+function mcpAuth(req, res, next) {
+  const oauth = require('./services/oauth');
+  res.setHeader('WWW-Authenticate', `Bearer resource_metadata="${oauth.baseUrl(req)}/.well-known/oauth-protected-resource"`);
+  const hdr = req.headers.authorization || '';
+  const bearer = hdr.startsWith('Bearer ') ? hdr.slice(7) : '';
+  if (bearer.startsWith(oauth.ACCESS_PREFIX)) {
+    const row = oauth.userForAccessToken(bearer);
+    if (!row) return fail(res, req, 401, 'BAD_TOKEN');
+    res.removeHeader('WWW-Authenticate');
+    req.user = { ...rolesOf(row.id), id: row.id, email: row.email, role: row.user_role, lang: row.preferred_lang, oauth_client: row.client_id };
+    return next();
+  }
+  return authMiddleware(req, res, () => { res.removeHeader('WWW-Authenticate'); next(); });
+}
+
 function requireRole(...roles) {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role)) return fail(res, req, 403, 'FORBIDDEN');
@@ -101,4 +120,4 @@ function requireRole(...roles) {
   };
 }
 
-module.exports = { rolesOf, COOKIE, readCookies, isHttps, appendCookie, openSession, closeSession, csrfOf, authMiddleware, requireRole, fingerprint };
+module.exports = { rolesOf, COOKIE, readCookies, isHttps, appendCookie, openSession, closeSession, csrfOf, authMiddleware, mcpAuth, requireRole, fingerprint };

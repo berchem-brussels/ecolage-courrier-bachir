@@ -8,6 +8,8 @@ function logAudit(userId, action, entityType, entityId, details, channel = 'api'
   } catch (e) {
     console.error('[AUDIT] Écriture impossible :', e.message);
   }
+  // 0.8.0 : après le journal, les webhooks abonnés à cet événement (standard 7.3 ; chargement tardif, le service dépend du journal).
+  if (entityType === 'mail' || action === 'outgoing.send') require('./services/webhooks').onAudit(action, entityType, entityId);
 }
 
 module.exports = { logAudit };

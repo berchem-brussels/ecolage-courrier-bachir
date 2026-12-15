@@ -52,8 +52,8 @@ export interface HelpTopic {
 export const PATHS: Record<Role, string[]> = {
   agent: ['bannettes', 'home', 'tickets', 'help', 'accessibility'],
   chef_service: ['bannettes', 'home', 'tickets', 'help', 'accessibility'],
-  secretariat: ['bannettes', 'registration', 'inbox', 'register', 'outgoing-batch', 'contacts', 'stats', 'tickets', 'help', 'accessibility'],
-  gestionnaire: ['bannettes', 'registration', 'inbox', 'register', 'outgoing-batch', 'contacts', 'types', 'circuits', 'stats', 'tickets', 'help', 'accessibility'],
+  secretariat: ['bannettes', 'registration', 'inbox', 'register', 'outgoing-batch', 'college', 'contacts', 'stats', 'tickets', 'help', 'accessibility'],
+  gestionnaire: ['bannettes', 'registration', 'inbox', 'register', 'outgoing-batch', 'college', 'contacts', 'types', 'circuits', 'stats', 'tickets', 'help', 'accessibility'],
   auditeur: ['home', 'consultations', 'stats', 'gdpr', 'tickets', 'help', 'accessibility'],
-  admin: ['home', 'users', 'entities', 'services', 'types', 'circuits', 'settings', 'stats', 'gdpr', 'tickets', 'help', 'accessibility'],
+  admin: ['home', 'users', 'entities', 'services', 'import', 'types', 'circuits', 'settings', 'connectors', 'stats', 'gdpr', 'tickets', 'help', 'accessibility'],
 };
