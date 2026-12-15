@@ -1,4 +1,4 @@
-# Grille de sécurité, version 0.6.4 du 09/12/2026
+# Grille de sécurité, version 0.6.5 du 15/12/2026
 
 Résultat de la grille de la section 10.2 du standard. « Automatisé » : test qui tourne à chaque `npm test`. « Non joué » : contrôle qui n'a pas pu tourner dans le bac à sable ; il se joue à la recette sur NIXUS. Décomptes relevés sous Node 22.22.2 dans le bac à sable de Claude ; les images utilisent Node 20.19.5.
 
@@ -504,3 +504,34 @@ Preuves d'échec, banc `node docs/essais/preuves-echec.mjs serveur 0.6.4` puis `
 | Chatbot : clés qui se recouvrent toutes comptées | `src/components/Chatbot.tsx` | Détecté (3 en échec) |
 
 15 contournements détectés sur 15.
+
+## Version 0.6.5
+
+Notifications par courriel (CE-141, E92), `services/notify-mail.js`.
+
+- Contenu minimal : numéro, type (masqué pour un pli confidentiel), nature, lien ; jamais l'objet, l'expéditeur, une note ni une pièce jointe. Le texte est construit par le code, sans modèle modifiable ; aucun champ libre du courrier n'est lu par la requête qui prépare l'envoi.
+- Droits relus à l'envoi : la visibilité du courrier est recalculée pour chaque destinataire (`canSeeMail`, rôles et suppléances du jour par `rolesOf`, le même calcul que pour une requête) ; un courrier devenu invisible ne part pas (CR-008).
+- Pas d'arriéré : seules les notifications créées après le choix partent, et pas au-delà de 24 h (immédiat) ou 48 h (résumé).
+- Rien ne part sans messagerie réglée ; un refus du serveur ne marque rien et se retente. Un seul passage à la fois.
+- Journal : choix de la personne (ancien et nouveau) et bilans chiffrés, sans adresse ni numéro.
+- `rolesOf` est extrait de `authMiddleware`, sans changement de comportement (toutes les suites de droits passent).
+
+`npm audit --omit=dev` : 0 vulnérabilité dans les deux dossiers. Aucune dépendance ajoutée (`nodemailer` déjà présent).
+
+Preuves d'échec, banc `node docs/essais/preuves-echec.mjs serveur 0.6.5` puis `interface 0.6.5` :
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| Courriel : notification déjà lue envoyée | `services/notify-mail.js` | Détecté (4 en échec) |
+| Courriel : courrier devenu invisible envoyé | `services/notify-mail.js` | Détecté (1 en échec) |
+| Courriel : notification trop ancienne envoyée | `services/notify-mail.js` | Détecté (1 en échec) |
+| Courriel : notifications antérieures au choix envoyées | `services/notify-mail.js` | Détecté (1 en échec) |
+| Courriel : type d'un pli confidentiel montré | `services/notify-mail.js` | Détecté (1 en échec) |
+| Courriel : passage sans messagerie réglée | `services/notify-mail.js` | Détecté (1 en échec) |
+| Courriel : envoi refusé marqué envoyé | `services/notify-mail.js` | Détecté (2 en échec) |
+| Courriel : résumé avant 7 h 30 | `services/notify-mail.js` | Détecté (1 en échec) |
+| Courriel : résumé deux fois le même jour | `services/notify-mail.js` | Détecté (1 en échec) |
+| Préférence : date du choix non notée | `routes/auth.js` | Détecté (6 en échec) |
+| Avertissement « messagerie non réglée » absent | `src/components/NotifyEmailModal.tsx` | Détecté (1 en échec) |
+
+11 contournements détectés sur 11.

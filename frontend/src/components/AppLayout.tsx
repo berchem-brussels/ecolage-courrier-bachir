@@ -11,6 +11,7 @@ import {
   TeamOutlined, QuestionCircleOutlined, EyeOutlined, MenuFoldOutlined, MenuUnfoldOutlined, LogoutOutlined, LockOutlined, SunOutlined, MoonOutlined,
   BookOutlined, FormOutlined, ContactsOutlined, ApartmentOutlined, TagsOutlined, NumberOutlined, HomeOutlined,
   InboxOutlined, AuditOutlined, FolderOpenOutlined, SettingOutlined, FlagOutlined, CustomerServiceOutlined, CheckSquareOutlined, DashboardOutlined, SwapOutlined, SendOutlined, PrinterOutlined, CompassOutlined,
+  MailOutlined,
 } from '@ant-design/icons';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { agentRoles, auditRoles, registerRoles, useAuth } from '../contexts/AuthContext';
@@ -19,6 +20,7 @@ import { useSettings } from '../contexts/SettingsContext';
 import AppMark from './AppMark';
 import Chatbot from './Chatbot';
 import PasswordModal from './PasswordModal';
+import NotifyEmailModal from './NotifyEmailModal';
 import ReportTicketModal from './ReportTicketModal';
 import HelpButton from '../help/HelpButton';
 import NotificationBell from './NotificationBell';
@@ -37,6 +39,7 @@ export default function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [pwdOpen, setPwdOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const { user, isAdmin, logout, savePreferences } = useAuth();
   const { t, lang, setLang } = useI18n();
@@ -102,6 +105,7 @@ export default function AppLayout() {
       ...(compact ? [{ key: 'theme', icon: dark ? <SunOutlined /> : <MoonOutlined />, label: dark ? t('layout.theme.light') : t('layout.theme.dark') }] : []),
       { key: 'tour', icon: <CompassOutlined />, label: t('tour.replay') },
       { key: 'shortcuts', icon: <QuestionCircleOutlined />, label: t('shortcut.title') },
+      { key: 'notifmail', icon: <MailOutlined />, label: t('notifmail.title') },
       { key: 'password', icon: <LockOutlined />, label: t('layout.password') },
       { key: 'logout', icon: <LogoutOutlined />, label: t('layout.logout') },
     ],
@@ -110,6 +114,7 @@ export default function AppLayout() {
       else if (key === 'tour') window.dispatchEvent(new Event('courrier:tour'));
       else if (key === 'shortcuts') window.dispatchEvent(new Event('courrier:shortcuts'));
       else if (key === 'password') setPwdOpen(true);
+      else if (key === 'notifmail') setNotifOpen(true);
       else logout();
     },
   };
@@ -119,6 +124,7 @@ export default function AppLayout() {
     <Layout style={{ minHeight: '100vh' }}>
       <a className="skip-link" href="#main-content">{t('layout.skip')}</a>
       <ReportTicketModal open={reportOpen} onClose={() => setReportOpen(false)} />
+      <NotifyEmailModal open={notifOpen} onClose={() => setNotifOpen(false)} />
       <PasswordModal open={pwdOpen || user?.must_change_password === 1} forced={user?.must_change_password === 1} onClose={() => setPwdOpen(false)} />
       {!isMobile && (
         <Sider trigger={null} collapsible collapsed={collapsed} width={230}

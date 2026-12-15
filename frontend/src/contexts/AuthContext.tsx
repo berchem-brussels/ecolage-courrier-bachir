@@ -11,6 +11,9 @@ export interface User {
   preferred_lang: 'fr' | 'nl';
   ui_mode: 'simple' | 'complet';
   theme: 'clair' | 'sombre';
+  /** Notifications par courriel (CE-141, 0.6.5) et messagerie réglée ou non sur l'instance. */
+  notify_email?: 'aucune' | 'immediate' | 'quotidien';
+  mail_ready?: boolean;
   must_change_password: number;
   entity_roles: EntityRole[];
   /** Suppléances en cours (CE-003) : les personnes que celle-ci remplace aujourd'hui. */
@@ -40,7 +43,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
-  savePreferences: (p: Partial<Pick<User, 'preferred_lang' | 'ui_mode' | 'theme'>>) => Promise<void>;
+  savePreferences: (p: Partial<Pick<User, 'preferred_lang' | 'ui_mode' | 'theme' | 'notify_email'>>) => Promise<void>;
   isAdmin: boolean;
 }
 
@@ -70,7 +73,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try { await api.post('/auth/logout', {}); } finally { setCsrfToken(null); setUser(null); window.location.assign('/login?deconnecte=1'); }
   }, []);
 
-  const savePreferences = useCallback(async (p: Partial<Pick<User, 'preferred_lang' | 'ui_mode' | 'theme'>>) => {
+  const savePreferences = useCallback(async (p: Partial<Pick<User, 'preferred_lang' | 'ui_mode' | 'theme' | 'notify_email'>>) => {
     setUser((u) => (u ? { ...u, ...p } : u));
     try { setUser(await api.put<User>('/auth/preferences', p)); } catch { /* le choix reste appliqué à l'écran */ }
   }, []);

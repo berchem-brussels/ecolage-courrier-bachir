@@ -1,6 +1,6 @@
 # Décisions et actions
 
-Application courrier · version 0.6.4 · journal au 09/12/2026 (0.6.4 livrée, à installer ; 0.6.3 en service)
+Application courrier · version 0.6.5 · journal au 15/12/2026 (0.6.5 livrée, à installer ; 0.6.4 en service)
 
 Ce fichier réunit les décisions prises pendant le développement, les règles de travail convenues avec le conducteur du projet et les actions à faire. Les décisions de périmètre du 13/10/2026 (A1 à A12) sont dans le cahier des charges, section 2.
 
@@ -148,6 +148,11 @@ Ce fichier réunit les décisions prises pendant le développement, les règles 
 | 09/12/2026 | Version 0.6.4 | « Je t'ai dit de lancer la prochaine version » : lot annoncé dans la conversation, d'après la section 4 d'ETAT.md : défense en profondeur sur les alertes CodeQL (E100), audit du chatbot (E70) ; les notifications par courriel (E92) attendent la messagerie de NIXUS ; le retour de l'utilisatrice clé sur la liste de dépôt postal (action 54) sera intégré dès qu'il arrive | Conducteur du projet |
 | 09/12/2026 | Choix de conception de l'assistant | Reconnaissance par mots clés dans le navigateur, sans modèle de langage ni appel au serveur ; bouton vers un écran seulement si le rôle l'ouvre, réponse donnée dans tous les cas avec la phrase « pas ouvert à votre rôle » ; la question n'est ni envoyée ni gardée | Claude (proposition, à valider avec l'utilisatrice clé, action 55) |
 | 09/12/2026 | Déploiement de la 0.6.4 | L'accord pour `courrier-deploy` sans mot de passe valait pour le 08/12/2026 : il est redemandé au conducteur avant l'installation de la 0.6.4 | Claude |
+| 15/12/2026 | Installation de la 0.6.4 | Accord du conducteur pour le déploiement par `courrier-deploy` sans mot de passe, pour le 15/12/2026 (« vas y », 00:30) ; installée, recettée (273 conformes) et publiée le même jour | Conducteur du projet |
+| 15/12/2026 | Fichiers du projet Claude | Le conducteur a versé les fichiers de la 0.6.4 au projet, enregistrés avec un suffixe `_1` ; Claude réécrit les cinq fichiers de suivi sous leurs noms (`ETAT.md`, `ECARTS-CDC.md`, `CHANGELOG.md`, `DECISIONS.md`, `APRES-DEPLOIEMENT.md`) | Claude |
+| 15/12/2026 | Double authentification GitHub | Vérifiée par Claude à la demande du conducteur : l'organisation `berchem-brussels` l'impose à ses membres, le compte du conducteur en est administrateur actif et aucun membre n'est sans double authentification ; action 20 close | Conducteur du projet (« vérifie directement ») |
+| 15/12/2026 | Version 0.6.5 | « Si c'est fait avance » : lot annoncé dans la conversation, les notifications par courriel (CE-141, E92) ; Teams (CE-142) hors lot | Conducteur du projet |
+| 15/12/2026 | Choix de conception de la 0.6.5 | Trois choix par personne, « aucune » par défaut ; passage immédiat toutes les deux minutes avec regroupement ; résumé à 7 h 30 ; pas d'arriéré (après le choix seulement, 24 h et 48 h au plus) ; contenu limité au numéro, au type (masqué pour un pli confidentiel), à la nature et au lien ; adresse de connexion ; SMTP de l'application ; rien sans messagerie réglée (E101) | Claude, à confirmer avec l'utilisatrice clé (action 57) |
 
 ## 2. Règles de travail convenues
 
@@ -197,7 +202,7 @@ Elles s'ajoutent aux règles du standard (section 2).
 | 17 | Examiner l'alerte Dependabot n° 29 sur GitHub (Security › Dependabot) et dire s'il s'agit de la chaîne `eslint` (E34, E38) | Conducteur du projet | Avant la 0.2.8 |
 | 18 | Faire créer par l'administrateur du locataire l'inscription d'application Entra ID (annuaire, identifiant, secret, adresse de retour `https://<adresse>/api/auth/callback`, consentement pour `openid profile email`) puis jouer la recette réelle en 7 points | Administrateur du locataire Microsoft 365, conducteur du projet | Dès que l'inscription existe |
 | 19 | Informer Renaud : FAQ gérée par les gestionnaires (E40) et commune aux deux entités (E41) | Conducteur du projet | Avec la 0.2.8 |
-| 20 | Activer la double authentification du compte GitHub avant le 12/12/2026 (annonce affichée par GitHub : obligatoire après cette date) | Conducteur du projet | Avant le 12/12/2026 |
+| 20 | Activer la double authentification du compte GitHub avant le 12/12/2026 (annonce affichée par GitHub : obligatoire après cette date) | Conducteur du projet | Fait : vérifié le 15/12/2026 (exigée par l'organisation, aucun membre sans) |
 | 21 | Vérifier dans GitHub › Security › Dependabot ce qu'est devenue l'alerte n° 29 (plus rappelée à l'envoi depuis la 0.2.9) (E38) | Conducteur du projet | Avant la 0.3.0 |
 | 22 | Informer Renaud de l'écart E43 (outils hors image corrigés après l'archive publiée) | Conducteur du projet | Avec les autres écarts de l'action 19 |
 | 23 | Informer Renaud de l'étape 3 : les agents et responsables lisent maintenant le courrier de leurs services (périmètre de lecture élargi, lecture seule) ; écarts E44 à E48 | Conducteur du projet | Avant la mise en production, avec l'action 19 |
@@ -233,3 +238,5 @@ Elles s'ajoutent aux règles du standard (section 2).
 | 53 | Valider avec l'utilisatrice clé les choix de la 0.6.2 : entité dans l'en-tête, demande d'enregistrement complet d'un pli, raccourcis clavier, visite guidée et son contenu (E99) | Conducteur du projet, Julie Schmitz | À la recette avec l'utilisatrice clé |
 | 54 | Valider avec l'utilisatrice clé l'envoi en série de la 0.6.3 : la série (validés du jour ou d'avant, pas encore envoyés), l'impression en un PDF sans les documents finals, « Envoyés par la poste » pour la poste ordinaire seulement, la liste de dépôt postal (colonnes, cadres de signature et de cachet) et le document final d'un courrier sortant (E66, E89) | Conducteur du projet, Julie Schmitz | À la recette avec l'utilisatrice clé |
 | 55 | Faire essayer l'assistant (bouton rond en bas à droite) à l'utilisatrice clé de l'AC : ses questions habituelles trouvent-elles la bonne réponse ? Faire relire les réponses en néerlandais | Conducteur du projet, Julie Schmitz | À la recette avec l'utilisatrice clé |
+| 56 | Obtenir l'échéance du contrat Inforius, sa clause de restitution et le format d'export (I-06) : elle fixe la date butoir du projet et conditionne la reprise de l'historique (étape 22) | Conducteur du projet, Renaud | Dès que possible |
+| 57 | Régler la messagerie sortante de l'application avec le service informatique (Paramètres › Messagerie sortante, message d'essai) et l'adresse publique (Paramètres › Connexion) ; puis faire choisir et essayer les notifications par courriel à l'utilisatrice clé (choix par défaut, heure du résumé, contenu du courriel, E101) | Conducteur du projet, service informatique, Julie Schmitz | Après l'installation de la 0.6.5 |

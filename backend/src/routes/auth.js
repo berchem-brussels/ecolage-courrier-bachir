@@ -35,7 +35,7 @@ const loginLimiter = rateLimit({
   handler: (req, res) => fail(res, req, 429, 'TOO_MANY'),
 });
 
-const PROFILE = 'id, email, first_name, last_name, user_role, preferred_lang, ui_mode, theme, must_change_password';
+const PROFILE = 'id, email, first_name, last_name, user_role, preferred_lang, ui_mode, theme, notify_email, must_change_password';
 
 /** Profil rendu à l'interface : identité, préférences et rôles par entité (pour les menus ; le serveur recontrôle tout). */
 function profile(id) {
@@ -51,7 +51,8 @@ function profile(id) {
   for (const s of substituting) {
     if (!withServices.some((r) => r.entity_id === s.entity_id && r.role === 'agent')) withServices.push({ entity_id: s.entity_id, entity_code: s.entity_code, role: 'agent', service_ids: [] });
   }
-  return { ...db.prepare(`SELECT ${PROFILE} FROM users WHERE id = ?`).get(id), entity_roles: withServices, substituting };
+  // mail_ready : la messagerie sortante est réglée ; sinon l'écran dit que le choix de notification par courriel n'a pas encore d'effet.
+  return { ...db.prepare(`SELECT ${PROFILE} FROM users WHERE id = ?`).get(id), entity_roles: withServices, substituting, mail_ready: require('../services/mailer').isReady() };
 }
 
 router.post('/login', loginLimiter, validate(S.login), handle((req, res) => {
@@ -89,11 +90,21 @@ router.put('/password', authMiddleware, validate(S.changePassword), handle((req,
   ok(res, { changed: true }, { resource: 'session' });
 }));
 
-/** Préférences par utilisateur, en base (patron PILOT pref_utilisateur) : langue, niveau de détail, thème. */
+/**
+ * Préférences par utilisateur, en base (patron PILOT pref_utilisateur) : langue, niveau de détail, thème et, depuis la 0.6.5, la
+ * notification par courriel (CE-141). Un changement de cette dernière note sa date : seules les notifications créées après partent,
+ * pour que choisir « immédiate » n'envoie pas d'un coup les notifications anciennes. Il entre au journal d'audit (sans adresse).
+ */
 router.put('/preferences', authMiddleware, validate(S.preferences), handle((req, res) => {
   const db = getDb();
+  const before = db.prepare('SELECT notify_email FROM users WHERE id = ?').get(req.user.id);
   for (const [k, v] of Object.entries(req.body)) {
+    if (k === 'notify_email') continue;
     db.prepare(`UPDATE users SET ${k} = ?, updated_at = datetime('now') WHERE id = ?`).run(v, req.user.id);
+  }
+  if (req.body.notify_email && req.body.notify_email !== before.notify_email) {
+    db.prepare("UPDATE users SET notify_email = ?, notify_email_since = datetime('now'), updated_at = datetime('now') WHERE id = ?").run(req.body.notify_email, req.user.id);
+    logAudit(req.user.id, 'user.notify_email', 'user', req.user.id, { from: before.notify_email, to: req.body.notify_email });
   }
   ok(res, profile(req.user.id), { resource: 'session' });
 }));

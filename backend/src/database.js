@@ -836,6 +836,16 @@ const MIGRATIONS = [
     ALTER TABLE outgoing_events_v17 RENAME TO outgoing_events;
     CREATE INDEX idx_outgoing_events ON outgoing_events(outgoing_id)
   `],
+  // Version 0.6.5, notifications par courriel (CDC CE-141, E92) : choix de chaque personne (aucune, immédiate, résumé quotidien) et date
+  // du choix (seules les notifications créées après partent) ; sur chaque notification, l'heure et l'issue du traitement par courriel
+  // (envoyé, ou ignoré : déjà lue, courrier devenu invisible, trop ancienne). Aucun texte du courrier n'est gardé.
+  ['018_notif_courriel', `
+    ALTER TABLE users ADD COLUMN notify_email TEXT NOT NULL DEFAULT 'aucune' CHECK (notify_email IN ('aucune', 'immediate', 'quotidien'));
+    ALTER TABLE users ADD COLUMN notify_email_since TEXT;
+    ALTER TABLE notifications ADD COLUMN emailed_at TEXT;
+    ALTER TABLE notifications ADD COLUMN email_state TEXT CHECK (email_state IS NULL OR email_state IN ('envoye', 'ignore'));
+    CREATE INDEX idx_notifications_email ON notifications(emailed_at, user_id)
+  `],
 ];
 
 /**
