@@ -1,6 +1,6 @@
 # Décisions et actions
 
-Application courrier · version 0.7.0 · journal au 15/12/2026 (0.7.0 livrée le 15/12/2026)
+Application courrier · version 0.7.1 · journal au 15/12/2026 (0.7.0 installée, 0.7.1 livrée le 15/12/2026)
 
 Ce fichier réunit les décisions prises pendant le développement, les règles de travail convenues avec le conducteur du projet et les actions à faire. Les décisions de périmètre du 13/10/2026 (A1 à A12) sont dans le cahier des charges, section 2.
 
@@ -167,6 +167,7 @@ Ce fichier réunit les décisions prises pendant le développement, les règles 
 | 15/12/2026 | Version 0.7.0 | « Tu me fais le 14, le 20 et le 12 directement en même temps. On avance au plus vite possible, au maximum. On ne traîne plus. » : étapes 12, 14 et 20 dans une seule version ; plusieurs étapes peuvent désormais être regroupées dans une version | Conducteur du projet |
 | 15/12/2026 | Démonstrations et RGPD | Les démonstrations à l'utilisatrice clé (« montrer à Julie ») et les sujets RGPD et DPO sont reportés à la fin du développement ; Claude ne les propose plus comme prochaine étape | Conducteur du projet |
 | 15/12/2026 | Choix de conception de la 0.7.0 | Choix de Claude : relève par Microsoft Graph en flux « client credentials » avec une inscription dédiée (permission `Mail.ReadWrite`), éteinte tant que l'administrateur ne la règle pas ; rien n'est enregistré sans une personne ; texte du courriel mis en PDF par `pdfkit` (déjà au stack) ; transfert : expéditeur réel lu dans le texte transféré ; doublon par empreinte du fichier ou par expéditeur et objet ; circuit déclenché par un type ou un service, acteur personne, secrétariat ou chef du service, jamais de pli confidentiel ; l'acteur de l'étape en cours lit le courrier ; règles sans IA ; anonymisation plutôt que suppression, numéro et dates gardés ; statistiques sans bibliothèque de graphiques (E105) ; origine du courrier dans une colonne à part (E104) | Claude, à valider par le conducteur |
+| 15/12/2026 | Installation de la 0.7.0 et correctif 0.7.1 | 0.7.0 installée et recettée (351) par Claude dans le cadre de l'accord du jour ; CodeQL ayant relevé trois alertes élevées sur la demande de fusion n° 22, Claude corrige dans une 0.7.1 au lieu de fusionner, sur le précédent de la 0.6.0 publiée avec la 0.6.1 | Claude |
 
 ## 2. Règles de travail convenues
 

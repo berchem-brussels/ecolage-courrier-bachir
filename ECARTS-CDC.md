@@ -1,6 +1,6 @@
 # Écarts mesurés
 
-Application courrier · version 0.7.0 · écarts au 15/12/2026 (0.7.0 livrée)
+Application courrier · version 0.7.1 · écarts au 15/12/2026 (0.7.0 installée, 0.7.1 livrée)
 
 Écarts entre le code livré, le cahier des charges (CDC, version 0.10) et le standard v3.2. Numérotation continue d'une version à l'autre ; un écart clos reste dans la liste avec sa date.
 

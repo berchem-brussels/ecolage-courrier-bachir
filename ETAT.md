@@ -1,8 +1,10 @@
 # État de l'application courrier
 
-Application courrier · version 0.7.0 · état au 15/12/2026 (0.7.0 livrée le 15/12/2026, à installer sur NIXUS, recetter et publier)
+Application courrier · version 0.7.1 · état au 15/12/2026 (0.7.0 installée et recettée le 15/12/2026 ; 0.7.1, correctif CodeQL, à installer et publier)
 
-Version livrée le 15/12/2026 : 0.7.0 (`courrier-v0_7_0.tar.gz`, taille et empreinte dans les notes de livraison ; relève du courrier électronique et des copieurs (étape 12), circuits de visa et règles de proposition (étape 14), statistiques, rapport trimestriel, conservation appliquée et export des données d'une personne (étape 20), CE-022 à CE-027, CE-046, CE-047, CE-064, CE-065, CE-126, CE-128, CG-010, CG-011).
+Version livrée le 15/12/2026 : 0.7.1 (`courrier-v0_7_1.tar.gz` ; correctif de trois alertes CodeQL de la 0.7.0, aucune fonction nouvelle).
+
+Version installée et recettée par scripts le 15/12/2026, publiée avec la 0.7.1 : 0.7.0 (`courrier-v0_7_0.tar.gz`, taille et empreinte dans les notes de livraison ; relève du courrier électronique et des copieurs (étape 12), circuits de visa et règles de proposition (étape 14), statistiques, rapport trimestriel, conservation appliquée et export des données d'une personne (étape 20), CE-022 à CE-027, CE-046, CE-047, CE-064, CE-065, CE-126, CE-128, CG-010, CG-011).
 
 Version installée, recettée par scripts et publiée le 15/12/2026 : 0.6.7 (`courrier-v0_6_7.tar.gz`, 4 681 158 octets, SHA-256 `c0ff3337…ad080cf59e5` ; fin de l'étape 15 : traitement en lot, favoris et filtres enregistrés, écran RGPD, CE-154, CE-155, CG-014).
 
@@ -180,7 +182,14 @@ Version suivante lancée le 15/12/2026 par le conducteur (« go ») ; lot annonc
 
 Installée sur NIXUS le 15/12/2026 par Claude depuis le PC du conducteur (`courrier-deploy`, accord du jour) : archive déposée sur le PC puis copiée par `scp`, 4 536 188 octets, SHA-256 `7f575f70…7129c0ce8` identique sur le PC, sur NIXUS et sur GitHub ; 409 entrées ; 46 sauvegardes conservées (10:53:09) ; une première construction s'est arrêtée à l'étape 8 parce que la fenêtre PowerShell du PC s'est fermée (la 0.6.5 est restée en service, conteneurs sains), relancée à la demande du conducteur : 10 min 27 s, code 0, aucune ligne `ERROR` ; `[DB] Migration 019_contacts_liens appliquée`, `[APP] API 0.6.6 sur le port 3001` ; deux conteneurs démarrés. Recette par `recette-tout.mjs` à 11:09, mot de passe tapé par le conducteur dans une fenêtre PowerShell, masqué et jamais écrit : une seule session, 41, 5, 36, 69, 37, 49, 21, 15, 9 et 16 contrôles conformes (298). Trace : courriers sortants fictifs `D-AC-2026-000013` à `D-AC-2026-000015` ; trois contacts fictifs « Recette … » (une organisation fusionnée dans l'autre, puis les deux restants désactivés). Publiée sur GitHub le 15/12/2026 : demande de fusion n° 20 (commit `fa3707b`, 7 fichiers nouveaux, 41 modifiés, aucun supprimé), quatre contrôles verts (`tests` en 3 min 12 s, CodeQL sans alerte nouvelle), fusion `c74c3ce`, branche supprimée, étiquette `v0.6.6`, publication avec l'archive, empreinte relue après téléchargement : identique ; CodeQL de `main` : aucune alerte ouverte. Le manifeste compte 40 fichiers modifiés : il ne se compte pas lui-même.
 
-## 1 tervicies. Version 0.7.0, livrée le 15/12/2026
+## 1 quatervicies. Version 0.7.1, livrée le 15/12/2026
+
+Correctif de la 0.7.0 avant publication : trois alertes CodeQL « élevées » de la demande de fusion n° 22 sur `services/intake.js` : contrôle de l'adresse d'une boîte relevée par une expression régulière à retours arrière coûteux (`js/polynomial-redos`, une adresse piégée de 20 000 caractères pouvait bloquer le serveur) remplacé par une fonction sans expression régulière ; texte d'un courriel HTML nettoyé par expressions régulières (`js/incomplete-multi-character-sanitization`, deux alertes) remplacé par une lecture caractère par caractère, entités décodées en un seul passage. Le texte ne sert qu'au PDF (jamais réaffiché en HTML) ; la relève est éteinte sur NIXUS : aucune exposition. Un test ajouté (serveur 427 sur sql.js et PostgreSQL). Aucune migration, aucune dépendance changée.
+
+## 1 tervicies. Version 0.7.0, installée et recettée par scripts le 15/12/2026, publiée avec la 0.7.1
+
+Installée sur NIXUS le 15/12/2026 par Claude depuis le PC du conducteur (`courrier-deploy`, accord du jour) : 4 988 223 octets, SHA-256 `48832f78…4d25156fcc` identique sur le PC et sur NIXUS, 445 entrées ; 48 sauvegardes conservées (15:07:43) ; construction en 2 min 39 s, code 0, aucune ligne `ERROR` ; `[DB] Migration 021_releve_circuits_conservation appliquée`, `[APP] API 0.7.0 sur le port 3001`. Recette `recette-tout.mjs`, une session, lancée par Claude : 351 contrôles conformes ; trace fictive `AC-2026-000110` (annulé). Demande de fusion n° 22 : tests verts, CodeQL trois alertes élevées, d'où la 0.7.1.
+
 
 Lancée le 15/12/2026 par le conducteur : « Tu me fais le 14, le 20 et le 12 directement en même temps. On avance au plus vite possible ». Une seule version pour les trois étapes. Migration 021 (tables `inbound_emails`, `circuits`, `circuit_steps`, `mail_circuits`, `mail_circuit_events`, `proposal_rules`, `anonymisation_runs` ; colonnes `pieces.inbound_email_id`, `pieces.source`, `pieces.duplicate_hint`, `pieces.purged_at`, `mails.origin`, `mails.anonymised_at`, `contacts.anonymised_at` ; table `notifications` reconstruite pour les sortes `visa` et `visa_reoriente`). Aucune dépendance changée : construction sans `--no-cache`.
 
@@ -281,12 +290,12 @@ Chaque étape est une version complète au standard, déployable sur NIXUS en qu
 
 ## 4. Prochaine étape
 
-1. Installer la 0.7.0 sur NIXUS (migration 021 : sauvegarde obligatoire), la recetter par `recette-tout.mjs` (351 contrôles sur la démonstration) et la publier sur GitHub.
+1. Installer la 0.7.1 sur NIXUS (sans migration), la recetter par `recette-tout.mjs` et la publier sur GitHub avec la 0.7.0.
 2. Version suivante, sur le même principe (plusieurs étapes à la fois) : étape 18 (services et agents importés depuis Excel en attendant SAGA), étape 19 (webhooks, liste Collège et Bureau permanent) et étape 21 (MCP complet : OAuth 2.1, invites métier), toutes trois sans brique hors stack ; l'ouverture du registre du CPAS (étape 13) attend le service qui enregistre son courrier (D-17, D-22) ; la bascule PostgreSQL (étape 8) attend l'accord de Renaud (action 45) ; la reprise d'iCourrier (étape 22) attend l'export Inforius (I-06).
 3. Pour la recette réelle de la relève : inscription d'application Entra ID dédiée avec la permission `Mail.ReadWrite` (action 61) et copieurs réglés en PDF (action 2).
 4. Démonstrations à l'utilisatrice clé et travail avec le DPO : regroupés à la fin du développement, à la demande du conducteur (15/12/2026).
 
-## 5. Limites de la version 0.7.0
+## 5. Limites de la version 0.7.1
 
 - Base `sql.js` en service tant que la bascule n'est pas faite : données fictives uniquement. Le pont PostgreSQL est livré et prouvé (340 tests sur PostgreSQL 16.15 dans l'atelier), mais il n'a jamais tourné dans Docker ni sur NIXUS, et il travaille sur une seule connexion (E85).
 - Relève livrée mais jamais jouée contre un vrai tenant : testée contre un faux serveur Graph ; pièces jointes Word ou Excel refusées (pas d'aperçu des fichiers Office ni d'antivirus) ; texte du courriel mis en PDF sans sa mise en forme ; le canal d'un courrier relevé reste « courrier postal » dans la liste des canaux, son origine « courriel » ou « copieur » est gardée à part (E104).

@@ -1,8 +1,12 @@
 # Historique des versions
 
-Application courrier · version 0.7.0 · historique au 15/12/2026
+Application courrier · version 0.7.1 · historique au 15/12/2026
 
-## 0.7.0 du 15/12/2026, livrée (étapes 12, 14 et 20)
+## 0.7.1 du 15/12/2026, livrée
+
+Correctif de la 0.7.0 avant publication : trois alertes CodeQL « élevées » de la demande de fusion n° 22 sur `services/intake.js` : contrôle de l'adresse d'une boîte relevée par une expression régulière à retours arrière coûteux (`js/polynomial-redos`, une adresse piégée de 20 000 caractères pouvait bloquer le serveur) remplacé par une fonction sans expression régulière ; texte d'un courriel HTML nettoyé par expressions régulières (`js/incomplete-multi-character-sanitization`, deux alertes) remplacé par une lecture caractère par caractère, entités décodées en un seul passage. Le texte ne sert qu'au PDF (jamais réaffiché en HTML) ; la relève est éteinte sur NIXUS : aucune exposition. Un test ajouté (serveur 427 sur sql.js et PostgreSQL).
+
+## 0.7.0 du 15/12/2026, installée sur NIXUS et recettée par scripts (351) le 15/12/2026, publiée avec la 0.7.1 (étapes 12, 14 et 20)
 
 Migration 021. Aucune dépendance changée : construction sans `--no-cache`.
 

@@ -27,7 +27,16 @@ const pieces = require('./pieces');
 const GRAPH = () => (process.env.GRAPH_BASE_URL || 'https://graph.microsoft.com').replace(/\/$/, '');
 const LOGIN = () => (process.env.GRAPH_LOGIN_URL || 'https://login.microsoftonline.com').replace(/\/$/, '');
 const KINDS = ['courrier', 'transfert', 'copieur'];
-const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+// Adresse de boîte : contrôle sans expression régulière à retours arrière (alerte CodeQL js/polynomial-redos de la 0.7.0).
+function isEmail(v) {
+  const s = String(v || '');
+  if (s.length < 5 || s.length > 200 || /\s/.test(s)) return false;
+  const at = s.indexOf('@');
+  if (at < 1 || at !== s.lastIndexOf('@')) return false;
+  const domain = s.slice(at + 1);
+  const dot = domain.lastIndexOf('.');
+  return dot > 0 && dot < domain.length - 1;
+}
 let token = null;
 
 // ---------------------------------------------------------------- réglages
@@ -52,7 +61,7 @@ function update(user, data, channel = 'api') {
   if (data.mailboxes !== undefined) {
     const seen = new Set();
     for (const b of data.mailboxes) {
-      if (!EMAIL.test(String(b.address || '')) || !KINDS.includes(b.kind) || seen.has(b.address.toLowerCase())) throw new AppError(400, 'VALIDATION', ['mailboxes']);
+      if (!isEmail(String(b.address || '')) || !KINDS.includes(b.kind) || seen.has(b.address.toLowerCase())) throw new AppError(400, 'VALIDATION', ['mailboxes']);
       seen.add(b.address.toLowerCase());
       if (!db.prepare('SELECT 1 AS x FROM entities WHERE id = ? AND is_active = 1').get(b.entity_id)) throw new AppError(409, 'REFERENCE_INVALID', ['mailboxes.entity_id']);
     }
@@ -113,9 +122,32 @@ async function test(user) {
 
 // ---------------------------------------------------------------- texte du courriel en PDF
 
+// Texte brut du corps HTML, pour le PDF (jamais réaffiché en HTML) : lecture caractère par caractère, sans nettoyage par expressions
+// régulières (alertes CodeQL js/incomplete-multi-character-sanitization de la 0.7.0) ; entités décodées en un seul passage.
+const BLOCK_END = new Set(['p', 'div', 'tr', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
+const ENTITIES = { nbsp: ' ', lt: '<', gt: '>', quot: '"', '#39': "'", amp: '&' };
 function htmlToText(html) {
-  return String(html || '').replace(/<(script|style)[\s\S]*?<\/\1>/gi, '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|tr|li|h[1-6])>/gi, '\n')
-    .replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&')
+  const s = String(html || '');
+  const low = s.toLowerCase();
+  let out = '';
+  let i = 0;
+  while (i < s.length) {
+    if (s[i] !== '<') { out += s[i]; i += 1; continue; }
+    const end = s.indexOf('>', i);
+    if (end === -1) break;
+    const tag = low.slice(i + 1, end).trim();
+    const closing = tag.startsWith('/');
+    const name = (closing ? tag.slice(1) : tag).split(/[\s/]/)[0];
+    if (!closing && (name === 'script' || name === 'style')) {
+      const close = low.indexOf(`</${name}`, end);
+      const closeEnd = close === -1 ? -1 : s.indexOf('>', close);
+      i = closeEnd === -1 ? s.length : closeEnd + 1;
+      continue;
+    }
+    if (name === 'br' || (closing && BLOCK_END.has(name))) out += '\n';
+    i = end + 1;
+  }
+  return out.replace(/&(nbsp|lt|gt|quot|#39|amp);/g, (m, e) => ENTITIES[e])
     .replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 

@@ -111,6 +111,8 @@ const SERVEUR = [
   ['0.7.0 · Conservation : contact anonymisé malgré des courriers vivants', `${B}services/retention.js`, "    AND NOT EXISTS (SELECT 1 FROM mails m WHERE m.sender_contact_id = c.id AND m.anonymised_at IS NULL)\n", '', ['releve-circuits-stats.test.js']],
   ['0.7.0 · Statistiques lisibles par un agent', `${B}services/stats.js`, "  assertRead(user, entityId);", '', ['releve-circuits-stats.test.js']],
   ['0.7.0 · Export d’un contact par un agent', `${B}services/contacts.js`, "function exportData(user, id, channel = 'api') {\n  assertContacts(user);", "function exportData(user, id, channel = 'api') {", ['releve-circuits-stats.test.js']],
+  ['0.7.1 · Relève : adresse de boîte non contrôlée', `${B}services/intake.js`, "if (!isEmail(String(b.address || '')) ||", 'if (', ['releve-circuits-stats.test.js']],
+  ['0.7.1 · Relève : balise script gardée dans le texte', `${B}services/intake.js`, "    if (!closing && (name === 'script' || name === 'style')) {", '    if (false) {', ['releve-circuits-stats.test.js']],
 ];
 
 const INTERFACE = [

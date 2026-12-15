@@ -349,3 +349,12 @@ test('MCP : visa, proposition, statistiques ; conservation en deux temps', async
   assert.equal(parse(await admin.mcp('tools/call', { name: 'confirm_run_retention', arguments: { confirmation_token: prep.data.confirmation_token } })).data.mails, 0);
   assert.equal(parse(await secAC.mcp('tools/call', { name: 'get_intake_settings', arguments: {} })).code, 'FORBIDDEN');
 });
+
+test('relève : texte d’un courriel HTML sans balise ni script, entités décodées une fois ; adresse de boîte contrôlée', async () => {
+  const { htmlToText } = require('../src/services/intake');
+  assert.equal(htmlToText('<p>Bonjour&nbsp;<b>Marie</b></p><script>alert(1)</script><STYLE>x{}</STYLE>Ligne<br/>2 &amp;lt;i&amp;gt; &lt;b&gt;'), 'Bonjour Marie\nLigne\n2 &lt;i&gt; <b>');
+  assert.ok(!htmlToText('<scr<script>ipt>alert(1)</script>fin').includes('<'), 'balise imbriquée : aucun « < » ne reste');
+  for (const address of ['sans-arobase.exemple.test', 'a@b', '@exemple.test', 'a@@exemple.test', 'a b@exemple.test', `${'!@!.'.repeat(5000)}`]) {
+    assert.equal((await admin.put('/api/intake', { mailboxes: [{ address, entity_id: AC, kind: 'courrier' }] })).status, 400, address.slice(0, 30));
+  }
+});
