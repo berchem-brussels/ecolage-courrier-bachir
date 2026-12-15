@@ -105,7 +105,7 @@ describe('0.6.7 : lot, favoris, filtres, RGPD', () => {
     const { unmount } = wrap(<GdprPage />, '/rgpd');
     expect(await screen.findByRole('heading', { name: 'Protection des données (RGPD)' })).toBeTruthy();
     for (const tab of ['Conservation', 'Droits des personnes', 'Registre article 30', 'AIPD et DPO', 'Tiers destinataires', 'Journal et anonymisations']) expect(screen.getByRole('tab', { name: tab })).toBeTruthy();
-    expect(screen.getByText(/ne sont pas encore appliquées/)).toBeTruthy();
+    expect(screen.getByText(/appliquée chaque nuit/)).toBeTruthy();
     fireEvent.change(screen.getByRole('spinbutton', { name: /Durée en années pour Type fictif/ }), { target: { value: '12' } });
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     await waitFor(() => expect(calls.find((c) => c.url === '/api/gdpr/retention/3')?.body).toEqual({ retention_years: 12, retention_ref: 'Tableau fictif' }));

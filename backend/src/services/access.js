@@ -98,8 +98,22 @@ function readableSql(user) {
 }
 
 /** Vrai si la personne peut lire la fiche et les pièces de ce courrier (m : id, entity_id, service_id, agent_id). */
+/**
+ * Circuit de visa (0.7.0, CE-064) : la personne est-elle l'acteur de l'étape en cours ? Personne nommée (ou la personne qu'elle remplace),
+ * registre de l'entité, ou responsable du service traitant. Un pli restreint ou confidentiel n'est jamais ouvert par un circuit.
+ */
+function isCircuitActor(user, m) {
+  const step = getDb().prepare(`SELECT cs.actor, cs.actor_user_id FROM mail_circuits mc JOIN circuit_steps cs ON cs.circuit_id = mc.circuit_id AND cs.position = mc.position
+    WHERE mc.mail_id = ? AND mc.status = 'en_cours'`).get(m.id);
+  if (!step) return false;
+  if (step.actor === 'secretariat') return isRegister(user, m.entity_id);
+  if (step.actor === 'chef_service') return !!m.service_id && hasEntityRole(user, m.entity_id, ['chef_service']) && serviceIdsOf(user.id, m.entity_id).includes(m.service_id);
+  return actingIds(user, m.entity_id).includes(step.actor_user_id);
+}
+
 function canSeeMail(user, m) {
   if (isRegister(user, m.entity_id)) return true;
+  if (levelOf(m.id) === 'normal' && isCircuitActor(user, m)) return true;
   if (!isAgent(user, m.entity_id)) return false;
   if (levelOf(m.id) !== 'normal') return isDesignated(m.id, user.id);
   if (m.agent_id && actingIds(user, m.entity_id).includes(m.agent_id)) return true;
@@ -158,4 +172,4 @@ function canSeeComment(user, m, c) {
   return isRegister(user, m.entity_id) || isMemberOf(user, m.entity_id, c.service_id);
 }
 
-module.exports = { STATUS_SQL, effectiveStatus, serviceIdsOf, isRegister, isAgent, isMemberOf, canSeeMail, mailForAccess, mailRights, canSeeComment, levelOf, isDesignated, visibilitySql, readableSql, actingIds };
+module.exports = { isCircuitActor, STATUS_SQL, effectiveStatus, serviceIdsOf, isRegister, isAgent, isMemberOf, canSeeMail, mailForAccess, mailRights, canSeeComment, levelOf, isDesignated, visibilitySql, readableSql, actingIds };

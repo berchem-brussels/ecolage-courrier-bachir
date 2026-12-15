@@ -98,6 +98,19 @@ const SERVEUR = [
   ['0.6.4 · Série : ids en liste acceptés', `${B}services/outgoing-batch.js`, "  if (typeof ids !== 'string' || ids.length > 2000 || !IDS.test(ids)) throw bad('ids');", "  if (!IDS.test(ids)) throw bad('ids');", ['defense-e100.test.js']],
   ['0.6.4 · Série : langue en liste acceptée', `${B}services/outgoing-batch.js`, "  if (lang !== 'fr' && lang !== 'nl') throw bad('lang');", "  if (!['fr', 'nl'].includes(String(lang))) throw bad('lang');", ['defense-e100.test.js']],
   ['0.6.4 · Envoi en série : ids d’un autre type', `${B}services/outgoing-batch.js`, "!ids.every((n) => Number.isInteger(n) && n > 0)) throw bad('ids');", "false) throw bad('ids');", ['defense-e100.test.js']],
+  ['0.7.0 · Circuit : n’importe qui vise', `${B}services/circuits.js`, "  if (!access.isCircuitActor(user, m)) throw new AppError(403, 'FORBIDDEN');", '', ['releve-circuits-stats.test.js']],
+  ['0.7.0 · Circuit : acteur d’une autre étape lit le courrier', `${B}services/access.js`, "  if (step.actor === 'secretariat') return isRegister(user, m.entity_id);", "  if (step.actor === 'secretariat') return true;", ['releve-circuits-stats.test.js']],
+  ['0.7.0 · Circuit : remarque facultative pour réorienter', `${B}services/circuits.js`, "  if ((data.action === 'vise_remarque' || data.action === 'reoriente') && !remark) throw new AppError(400, 'REMARK_REQUIRED');", '', ['releve-circuits-stats.test.js']],
+  ['0.7.0 · Circuit : pli confidentiel mis en circuit', `${B}services/circuits.js`, "  if (!m || m.confidentiality === 'confidentiel' || m.status === 'annule'", "  if (!m || m.status === 'annule'", ['releve-circuits-stats.test.js']],
+  ['0.7.0 · Circuit : acteur sans rôle dans le registre', `${B}services/circuits.js`, "      if (!ok) throw new AppError(409, 'CIRCUIT_ACTOR');", '', ['releve-circuits-stats.test.js']],
+  ['0.7.0 · Proposition lisible hors registre', `${B}services/circuits.js`, "function propose(user, { entity_id, sender_contact_id, subject, mailbox }) {\n  assertRegister(user, entity_id);", "function propose(user, { entity_id, sender_contact_id, subject, mailbox }) {", ['releve-circuits-stats.test.js']],
+  ['0.7.0 · Relève : secret rendu par l’API', `${B}services/intake.js`, "    secret_set: isSet('intake.client_secret'),", "    secret_set: isSet('intake.client_secret'), client_secret: getSetting('intake.client_secret'),", ['releve-circuits-stats.test.js']],
+  ['0.7.0 · Relève : agent qui transfère pris pour l’expéditeur', `${B}services/intake.js`, "  const m = /^(?:De|From|Van)", "  const m = null && /^(?:De|From|Van)", ['releve-circuits-stats.test.js']],
+  ['0.7.0 · Purge : fichier gardé sur le disque', `${B}services/intake.js`, "    fs.rmSync(pieces.absolutePath(p.storage_name), { force: true });\n", '', ['releve-circuits-stats.test.js']],
+  ['0.7.0 · Conservation : durée ignorée', `${B}services/retention.js`, "    .filter((m) => addYears(m.received_date, m.retention_years) <= today);", "    .filter(() => true);", ['releve-circuits-stats.test.js']],
+  ['0.7.0 · Conservation : contact anonymisé malgré des courriers vivants', `${B}services/retention.js`, "    AND NOT EXISTS (SELECT 1 FROM mails m WHERE m.sender_contact_id = c.id AND m.anonymised_at IS NULL)\n", '', ['releve-circuits-stats.test.js']],
+  ['0.7.0 · Statistiques lisibles par un agent', `${B}services/stats.js`, "  assertRead(user, entityId);", '', ['releve-circuits-stats.test.js']],
+  ['0.7.0 · Export d’un contact par un agent', `${B}services/contacts.js`, "function exportData(user, id, channel = 'api') {\n  assertContacts(user);", "function exportData(user, id, channel = 'api') {", ['releve-circuits-stats.test.js']],
 ];
 
 const INTERFACE = [
@@ -131,6 +144,11 @@ const INTERFACE = [
   ['0.6.4 · Chatbot : clé reconnue au milieu d’un mot', `${F}components/Chatbot.tsx`, "if ((i === 0 || text[i - 1] === ' ') &&", 'if (true &&', ['chatbot.test.tsx']],
   ['0.6.4 · Chatbot : accents gardés', `${F}components/Chatbot.tsx`, ".normalize('NFD').replace(/\\p{M}/gu, '')", '', ['chatbot.test.tsx']],
   ['0.6.4 · Chatbot : clés qui se recouvrent toutes comptées', `${F}components/Chatbot.tsx`, 'const kept = hits.filter(', 'const kept = hits || hits.filter(', ['chatbot.test.tsx']],
+  ['0.7.0 · Circuit : remarque vide acceptée à l’écran', `${F}components/CircuitCard.tsx`, "okButtonProps={{ disabled: !remark.trim(),", "okButtonProps={{ disabled: false,", ['releve-circuits-stats.test.tsx']],
+  ['0.7.0 · Enregistrement : service proposé non attribué', `${F}components/RegistrationForm.tsx`, "if (serviceId && body.confidentiality !== 'confidentiel') {", "if (false) {", ['releve-circuits-stats.test.tsx']],
+  ['0.7.0 · Enregistrement : règle ignorée', `${F}components/RegistrationForm.tsx`, "        if (p.service_id && !form.isFieldTouched('service_id')) form.setFieldValue('service_id', p.service_id);\n", '', ['releve-circuits-stats.test.tsx']],
+  ['0.7.0 · Relève : secret vide envoyé', `${F}components/IntakeSettingsCard.tsx`, "...(v.client_secret ? { client_secret: v.client_secret } : {}),", "client_secret: v.client_secret,", ['releve-circuits-stats.test.tsx']],
+  ['0.7.0 · Conservation appliquée sans confirmation', `${F}pages/GdprPage.tsx`, "  const runRetention = () => Modal.confirm({", "  const runRetention = () => ((o) => o.onOk())({", ['releve-circuits-stats.test.tsx']],
 ];
 
 const which = process.argv[2];

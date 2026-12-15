@@ -114,12 +114,12 @@ try {
     const g = await api('GET', '/api/gdpr');
     if (g.status === 403) { ok('6. Écran RGPD fermé à un compte sans rôle d’administrateur ni d’auditeur (403)', true, 'compte de recette sans ces rôles'); return; }
     ok('6. L’écran RGPD répond', g.status === 200, `HTTP ${g.status}`);
-    ok('6. Tiers destinataires tenus avec le code (messagerie, Microsoft, assistant)', JSON.stringify(g.body.data.recipients.map((r) => r.key)) === '["smtp","entra","mcp"]');
+    ok('6. Tiers destinataires tenus avec le code (messagerie, Microsoft, assistant)', ['smtp', 'entra', 'mcp'].every((k) => g.body.data.recipients.some((r) => r.key === k)));
     ok('6. Les types de courrier ont leur ligne de conservation', Array.isArray(g.body.data.retention) && g.body.data.retention.length > 0, `${g.body.data.retention.length} types`);
     await page.goto(`${BASE}/rgpd`); await page.waitForSelector('h1'); await pause(800);
     const tabs = await page.getByRole('tab').allInnerTexts();
     ok('6. L’écran montre ses six onglets', ['Conservation', 'Droits des personnes', 'Registre article 30', 'AIPD et DPO', 'Tiers destinataires', 'Journal et anonymisations'].every((x) => tabs.includes(x)), tabs.join(', '));
-    ok('6. Le bandeau dit que les durées ne sont pas encore appliquées', await page.getByText(/ne sont pas encore appliquées/).isVisible());
+    ok('6. Le bandeau dit où en est l’application des durées (0.7.0 : appliquées chaque nuit)', await page.getByText(/ne sont pas encore appliquées|appliquée chaque nuit/).isVisible());
   });
 } catch (e) {
   failed += 1; say(`ÉCHEC interruption avant la fin : ${String(e.message).split('\n')[0]}`);

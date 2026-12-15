@@ -11,6 +11,7 @@ import { useSettings } from '../contexts/SettingsContext';
 import AuthSettingsCard from '../components/AuthSettingsCard';
 import TicketSettingsCard from '../components/TicketSettingsCard';
 import MailSettingsCard from '../components/MailSettingsCard';
+import IntakeSettingsCard from '../components/IntakeSettingsCard';
 
 interface Settings { pieces_max_mb: number; pieces_mcp_read_max_mb: number; defaults?: { pieces_max_mb: number; pieces_mcp_read_max_mb: number } }
 
@@ -50,6 +51,7 @@ export default function SettingsPage() {
         </Form>
       </Card>
       <MailSettingsCard />
+      <IntakeSettingsCard />
       <TicketSettingsCard />
       <AuthSettingsCard />
     </div>

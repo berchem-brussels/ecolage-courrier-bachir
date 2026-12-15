@@ -5,9 +5,20 @@
  */
 const reminders = require('./services/reminders');
 const notifyMail = require('./services/notify-mail');
+const intake = require('./services/intake');
+const retention = require('./services/retention');
+const stats = require('./services/stats');
 
 function safeRun() {
   try { reminders.runOncePerDay(); } catch (e) { console.error('[JOB] Rappels impossibles :', e.message); }
+  // 0.7.0 : conservation (CG-010) une fois par jour ; rapport trimestriel (CE-128) au premier passage d'un trimestre, s'il est allumé.
+  try { retention.runOncePerDay(); } catch (e) { console.error('[JOB] Conservation impossible :', e.message); }
+  stats.sendQuarterly().catch((e) => console.error('[JOB] Rapport trimestriel impossible :', e.message));
+}
+
+/** 0.7.0, étape 12 : relève des boîtes partagées et du dossier des copieurs, rangement, purge quotidienne de la file. */
+async function safeIntake() {
+  try { await intake.run(); } catch (e) { console.error('[JOB] Relève impossible :', e.message); }
 }
 
 async function safeMail() {
@@ -23,6 +34,8 @@ function start() {
   setInterval(safeRun, 60 * 60 * 1000).unref();
   setTimeout(safeMail, 40 * 1000).unref();
   setInterval(safeMail, 2 * 60 * 1000).unref();
+  setTimeout(safeIntake, 60 * 1000).unref();
+  setInterval(safeIntake, 5 * 60 * 1000).unref();
 }
 
-module.exports = { start, safeRun, safeMail };
+module.exports = { start, safeRun, safeMail, safeIntake };

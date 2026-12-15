@@ -68,6 +68,16 @@ const topic: HelpTopic = {
       ],
       result: { fr: "Le contact n'est plus proposé pour les nouveaux courriers. Rien n'est supprimé : les courriers déjà enregistrés le gardent, et le bouton {{common.inactive}} le montre.", nl: "Het contact wordt niet meer voorgesteld voor nieuwe brieven. Niets wordt gewist: de reeds ingeschreven brieven behouden het en de knop {{common.inactive}} toont het." },
     },
+    {
+      title: { fr: "Exporter les données d'une personne", nl: "De gegevens van een persoon exporteren" },
+      when: { fr: "Quand une personne exerce son droit d'accès.", nl: "Wanneer een persoon zijn recht op toegang uitoefent." },
+      roles: ["secretariat", "gestionnaire"],
+      steps: [
+        { fr: "Ouvrez la fiche de la personne.", nl: "Open de fiche van de persoon." },
+        { fr: "Cliquez sur {{contact.export}}.", nl: "Klik op {{contact.export}}." },
+      ],
+      result: { fr: "Un fichier Excel est téléchargé : fiche, courriers reçus et envoyés, pièces. L'export est noté au journal d'audit.", nl: "Een Excel-bestand wordt gedownload: fiche, ontvangen en verzonden brieven, stukken. De export wordt in het auditlogboek genoteerd." },
+    },
   ],
   faq: [
     { q: { fr: "Les contacts de démonstration portent la mention « Fictif ». Que faire ?", nl: "De demonstratiecontacten dragen de vermelding « Fictief ». Wat moet ik doen?" }, a: { fr: "Ce sont des données d'essai. Ne les utilisez pas pour du courrier réel.", nl: "Dit zijn proefgegevens. Gebruik ze niet voor echte post." } },

@@ -47,6 +47,8 @@ module.exports = {
   DB_PATH,
   // Fichiers déposés : dans le même volume que la base, hors de toute racine web (standard v3.2, section 10.2).
   FILES_DIR: path.join(path.dirname(DB_PATH), 'pieces'),
+  // Dépôt des copieurs (0.7.0, CE-024) : un sous-dossier par code d'entité (AC, CPAS), dans le volume des données ou un dossier réseau monté.
+  DEPOT_DIR: process.env.DEPOT_DIR || path.join(path.dirname(DB_PATH), 'depot'),
   JWT_SECRET: secret('JWT_SECRET'),
   CONFIG_ENC_KEY: secret('CONFIG_ENC_KEY'),
   VERSION: require('../package.json').version,

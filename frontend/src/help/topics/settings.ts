@@ -66,6 +66,18 @@ const topic: HelpTopic = {
         { problem: { fr: "Le secret n'apparaît plus après l'enregistrement.", nl: "Het geheim verschijnt niet meer na het opslaan." }, solution: { fr: "C'est voulu : le secret est chiffré et jamais réaffiché. Laissez le champ vide pour le garder, ou encodez-en un nouveau pour le remplacer.", nl: "Dat is de bedoeling: het geheim is versleuteld en wordt nooit opnieuw getoond. Laat het veld leeg om het te behouden of vul een nieuw in om het te vervangen." } },
       ],
     },
+    {
+      title: { fr: "Régler la relève automatique des boîtes aux lettres", nl: "De automatische ophaling van de postvakken instellen" },
+      when: { fr: "Quand le service informatique a inscrit l'application dans Entra ID avec la permission Mail.ReadWrite.", nl: "Wanneer de IT-dienst de toepassing in Entra ID heeft geregistreerd met de toelating Mail.ReadWrite." },
+      roles: ["admin"],
+      steps: [
+        { fr: "Dans le cadre {{intake.title}}, remplissez l'{{intake.tenant_id}}, l'{{intake.client_id}} et le {{intake.client_secret}}.", nl: "Vul in het kader {{intake.title}} de {{intake.tenant_id}}, de {{intake.client_id}} en het {{intake.client_secret}} in." },
+        { fr: "Cliquez sur {{intake.mailbox.add}} pour chaque boîte : adresse, registre, usage et dossier des courriels traités.", nl: "Klik op {{intake.mailbox.add}} voor elk postvak: adres, register, gebruik en map van de verwerkte e-mails." },
+        { fr: "Cliquez sur {{common.save}}, puis {{intake.test}} : chaque boîte doit répondre.", nl: "Klik op {{common.save}} en daarna op {{intake.test}}: elk postvak moet antwoorden." },
+        { fr: "Cochez {{intake.enabled}} et enregistrez.", nl: "Vink {{intake.enabled}} aan en bewaar." },
+      ],
+      result: { fr: "Les courriels arrivent dans « À enregistrer » toutes les 5 minutes ; le secret n'est jamais réaffiché.", nl: "De e-mails komen om de 5 minuten in « Te registreren »; het geheim wordt nooit opnieuw getoond." },
+    },
   ],
   faq: [
     { q: { fr: "Où donner le secret de l'inscription ?", nl: "Waar geef ik het geheim van de registratie op?" }, a: { fr: "Uniquement dans cet écran. Ne l'écrivez jamais dans un message, un ticket ou un fichier.", nl: "Enkel in dit scherm. Schrijf het nooit in een bericht, een ticket of een bestand." } },

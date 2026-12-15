@@ -21,7 +21,7 @@ const USER = process.env.RECETTE_USER;
 const PASSWORD = process.env.RECETTE_PASSWORD;
 if (!BASE || !USER || !PASSWORD) { console.error('Définissez RECETTE_URL, RECETTE_USER et RECETTE_PASSWORD dans cette fenêtre PowerShell.'); process.exit(2); }
 
-const VERSION = process.env.RECETTE_VERSION || '0.6.7';
+const VERSION = process.env.RECETTE_VERSION || '0.7.0';
 const OUT = path.resolve('captures');
 fs.mkdirSync(OUT, { recursive: true });
 const lines = [];
@@ -183,7 +183,7 @@ await step('Clés brutes', async () => {
   await pause(800);
   const text = await page.locator('.help-topics').innerText();
   ok('5. Plus aucune clé brute entre accolades dans les fiches', !text.includes('{{'));
-  ok('5. Vingt-deux fiches en « Tout le mode d’emploi » (0.6.7 : RGPD)', (await page.locator('.help-topic').count()) === 22);
+  ok('5. Vingt-quatre fiches en « Tout le mode d’emploi » (0.7.0 : circuits, statistiques)', (await page.locator('.help-topic').count()) === 24);
 });
 
 await step('Parcours', async () => {
@@ -193,7 +193,7 @@ await step('Parcours', async () => {
   await page.locator('.ant-select-item-option:has-text("Administrateur")').click();
   await pause(800);
   const second = await page.locator('.help-topic').count();
-  ok('6. Parcours avec # : le choix « Administrateur » est respecté', first === 22 && second === 10, `${first} fiches d’abord, puis ${second}`);
+  ok('6. Parcours avec # : le choix « Administrateur » est respecté', first === 24 && second === 12, `${first} fiches d’abord, puis ${second}`);
 });
 
 await step('Création de compte', async () => {

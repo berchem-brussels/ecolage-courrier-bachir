@@ -12,11 +12,11 @@
 const { getDb } = require('../database');
 const { AppError } = require('../envelope');
 const { logAudit } = require('../audit');
-const { REGISTER_ROLES, AGENT_ROLES, assertRegister, registerEntities, rolesOf } = require('../rights');
+const { REGISTER_ROLES, AGENT_ROLES, assertRegister, registerEntities, rolesOf, hasEntityRole } = require('../rights');
 const { STATUS_SQL, serviceIdsOf, isRegister, isMemberOf, mailRights, visibilitySql, levelOf, actingIds } = require('./access');
 const { notify } = require('./notifications');
 
-const BOXES = ['a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos', 'favoris'];
+const BOXES = ['a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos', 'favoris', 'a_viser'];
 
 function loadMail(id) {
   const m = getDb().prepare(`SELECT m.id, m.number, m.entity_id, ${STATUS_SQL} AS status, m.processing, m.service_id, m.agent_id, m.return_reason
@@ -131,6 +131,8 @@ function attribute(user, mailId, data, channel = 'api') {
     for (const c of added) notify(memberIds(c, m.entity_id), m.id, 'copie', user.id);
   })();
   logAudit(user.id, 'mail.attribute', 'mail', m.id, { number: m.number, kind, service_id: data.service_id, agent_id: agentId || null, copy_service_ids: copies, reason }, channel);
+  // Étape 14 (0.7.0) : circuit du service (ou du type et du service), si le courrier n'en a pas encore.
+  require('./circuits').startFor(m.id, user.id);
   return loadMail(m.id);
 }
 
@@ -172,7 +174,7 @@ function returnToSecretariat(user, mailId, reason, channel = 'api') {
 /** Entités où la personne a un rôle qui ouvre cette bannette. */
 function boxEntities(user, box) {
   if (box === 'a_attribuer') return registerEntities(user);
-  if (box === 'favoris') return [...new Set(rolesOf(user).filter((r) => [...REGISTER_ROLES, ...AGENT_ROLES].includes(r.role)).map((r) => r.entity_id))];
+  if (box === 'favoris' || box === 'a_viser') return [...new Set(rolesOf(user).filter((r) => [...REGISTER_ROLES, ...AGENT_ROLES].includes(r.role)).map((r) => r.entity_id))];
   return [...new Set(rolesOf(user).filter((r) => AGENT_ROLES.includes(r.role)).map((r) => r.entity_id))];
 }
 
@@ -202,6 +204,23 @@ function boxConditionRaw(user, box, entityId) {
       named.push(e, ...ids);
     }
     return { sql: `((${groups.join(' OR ')} OR (m.id IN (SELECT mail_id FROM mail_designees WHERE user_id = ?) AND m.entity_id IN (${marks(ents)}))) AND m.status = 'enregistre' AND m.processing <> 'clos')`, params: [...named, user.id, ...ents] };
+  }
+  if (box === 'a_viser') {
+    // À viser (0.7.0, CE-065) : courriers dont l'étape de circuit en cours revient à la personne : nommée (ou la personne qu'elle remplace),
+    // registre de l'entité, ou responsable du service traitant. Pli normal seulement (access.isCircuitActor).
+    const parts = [];
+    const vParams = [];
+    for (const e of ents) {
+      const named = actingIds(user, e);
+      let cond = `(cs.actor = 'user' AND cs.actor_user_id IN (${marks(named)}))`;
+      vParams.push(e, ...named);
+      if (isRegister(user, e)) cond += " OR cs.actor = 'secretariat'";
+      const chefOf = hasEntityRole(user, e, ['chef_service']) ? serviceIdsOf(user.id, e) : [];
+      if (chefOf.length > 0) { cond += ` OR (cs.actor = 'chef_service' AND m.service_id IN (${marks(chefOf)}))`; vParams.push(...chefOf); }
+      parts.push(`(m.entity_id = ? AND (${cond}))`);
+    }
+    return { sql: `(m.confidentiality = 'normal' AND m.status <> 'annule' AND EXISTS (SELECT 1 FROM mail_circuits mc JOIN circuit_steps cs ON cs.circuit_id = mc.circuit_id AND cs.position = mc.position
+      WHERE mc.mail_id = m.id AND mc.status = 'en_cours' AND (${parts.join(' OR ')})))`, params: vParams };
   }
   if (box === 'favoris') {
     // Favoris (CE-155, 0.6.7) : courriers marqués d'une étoile par la personne, que la personne lit encore aujourd'hui. Registre : toute
@@ -270,7 +289,7 @@ function counts(user, { entity_id: entityId } = {}) {
   const db = getDb();
   const hasRole = rolesOf(user).some((r) => (!entityId || r.entity_id === Number(entityId)) && [...REGISTER_ROLES, ...AGENT_ROLES].includes(r.role));
   if (entityId && !hasRole) throw new AppError(403, 'FORBIDDEN');
-  const out = { a_enregistrer: 0, a_attribuer: 0, mon_service: 0, moi: 0, en_copie: 0, clos: 0, favoris: 0 };
+  const out = { a_enregistrer: 0, a_attribuer: 0, mon_service: 0, moi: 0, en_copie: 0, clos: 0, favoris: 0, a_viser: 0 };
   const ents = registerEntities(user).filter((e) => !entityId || e === Number(entityId));
   if (ents.length > 0) {
     out.a_enregistrer = db.prepare(`SELECT COUNT(*) AS n FROM pieces WHERE status = 'a_enregistrer' AND entity_id IN (${ents.map(() => '?').join(', ')})`).get(...ents).n;

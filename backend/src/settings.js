@@ -33,8 +33,23 @@ const DEFAULTS = {
   'gdpr.dpo_contact': '',
   'gdpr.aipd_status': 'a_faire',
   'gdpr.aipd_ref': '',
+  // Relève du courrier électronique (0.7.0, étape 12, CE-022 à CE-027, CI-002) : éteinte tant que l'administrateur ne l'a pas réglée.
+  'intake.enabled': '0',
+  'intake.tenant_id': '',
+  'intake.client_id': '',
+  'intake.client_secret': '',
+  'intake.mailboxes': '[]',
+  'intake.depot_enabled': '0',
+  'intake.dedup_days': '30',
+  'intake.purge_days': '31',
+  'intake.last_purge': '',
+  // Conservation (0.7.0, étape 20, CG-010) : dernier passage de la tâche quotidienne.
+  'retention.last_run': '',
+  // Rapport trimestriel (0.7.0, CE-128) : éteint par défaut ; dernier trimestre envoyé.
+  'stats.quarterly_report': '0',
+  'stats.last_quarter': '',
 };
-const SECRETS = new Set(['auth.client_secret', 'mail.smtp_password']);
+const SECRETS = new Set(['auth.client_secret', 'mail.smtp_password', 'intake.client_secret']);
 
 function getSetting(key) {
   const row = getDb().prepare('SELECT value FROM app_settings WHERE key = ?').get(key);

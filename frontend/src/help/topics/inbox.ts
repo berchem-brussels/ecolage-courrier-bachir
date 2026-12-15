@@ -50,6 +50,18 @@ const topic: HelpTopic = {
         { problem: { fr: "Le fichier rejeté était un vrai courrier.", nl: "Het afgewezen bestand was een echte brief." }, solution: { fr: "Redéposez le fichier dans le cadre de dépôt, puis enregistrez-le.", nl: "Plaats het bestand opnieuw in het kader en schrijf het daarna in." } },
       ],
     },
+    {
+      title: { fr: "Enregistrer un courrier arrivé par courriel", nl: "Een per e-mail aangekomen brief registreren" },
+      when: { fr: "Quand une ligne porte l'étiquette {{inbox.source.courriel}} : le courriel a été relevé automatiquement dans une boîte de l'administration.", nl: "Wanneer een rij het label {{inbox.source.courriel}} draagt: de e-mail werd automatisch opgehaald uit een postvak van het bestuur." },
+      roles: ["secretariat", "gestionnaire"],
+      steps: [
+        { fr: "Cliquez sur la ligne : le texte du courriel et ses pièces jointes acceptées sont regroupés ; l'{{inbox.email.from}} et la {{inbox.email.mailbox}} sont affichés.", nl: "Klik op de rij: de tekst van de e-mail en de aanvaarde bijlagen zijn gegroepeerd; de {{inbox.email.from}} en het {{inbox.email.mailbox}} worden getoond." },
+        { fr: "Si un bandeau {{inbox.email.refused}} apparaît, prévenez l'expéditeur : ces fichiers n'ont pas été repris.", nl: "Als er een balk {{inbox.email.refused}} verschijnt, verwittig de afzender: die bestanden werden niet overgenomen." },
+        { fr: "Une étiquette {{inbox.duplicate}} signale un envoi déjà reçu récemment : vérifiez avant d'enregistrer, ou rejetez.", nl: "Een label {{inbox.duplicate}} meldt een zending die onlangs al ontvangen werd: controleer voor het registreren, of weiger." },
+        { fr: "Complétez le formulaire : l'objet et l'expéditeur sont déjà proposés d'après le courriel.", nl: "Vul het formulier aan: het onderwerp en de afzender worden al voorgesteld op basis van de e-mail." },
+      ],
+      result: { fr: "Le courrier est enregistré avec toutes les pièces du courriel ; le courriel est classé dans la boîte d'origine.", nl: "De brief is geregistreerd met alle stukken van de e-mail; de e-mail wordt in het oorspronkelijke postvak geklasseerd." },
+    },
   ],
   faq: [
     { q: { fr: "La file est vide. Que faire ?", nl: "De wachtrij is leeg. Wat moet ik doen?" }, a: { fr: "Déposez les fichiers scannés dans le cadre en haut de l'écran : chacun deviendra un courrier enregistré.", nl: "Plaats de gescande bestanden in het kader bovenaan het scherm: elk wordt een ingeschreven brief." } },

@@ -3,18 +3,23 @@
  * Six onglets : conservation par type de courrier, droits des personnes, registre article 30, AIPD et DPO, tiers destinataires, journal des
  * consultations et historique des anonymisations. Aucun contenu de courrier. Les durées sont saisies ici ; la tâche qui les applique arrive
  * à l'étape 20 (CG-010) : un bandeau le dit.
+ * Version 0.7.0 (étape 20) : la tâche quotidienne applique les durées ; simulation et passage à la main pour l'administrateur ; historique
+ * des anonymisations ; la relève Microsoft Graph figure parmi les tiers.
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Button, Card, Form, Input, InputNumber, Select, Space, Table, Tabs, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Form, Input, InputNumber, Modal, Select, Space, Table, Tabs, Tag, Typography, message } from 'antd';
+import dayjs from 'dayjs';
 import { useNavigate } from 'react-router-dom';
 import api, { ApiError } from '../api';
 import { useI18n } from '../contexts/I18nContext';
 
 interface RetentionRow { id: number; entity_code: string; label_fr: string; label_nl: string | null; is_active: number; retention_years: number | null; retention_ref: string | null }
-interface Recipient { key: 'smtp' | 'entra' | 'mcp'; active: boolean; data: string }
+interface Recipient { key: 'smtp' | 'graph' | 'entra' | 'mcp'; active: boolean; data: string }
+interface Run { id: number; run_at: string; mode: 'auto' | 'manuel'; mails: number; pieces: number; contacts: number; first_name: string | null; last_name: string | null; details: { label_fr: string; entity_code: string; mails: number }[] }
+interface Preview { today: string; mails: number; contacts: number; by_type: { type_id: number; entity_code: string; label_fr: string; retention_years: number; mails: number }[] }
 interface Gdpr {
   register_fr: string; register_nl: string; rights_fr: string; rights_nl: string; dpo_contact: string; aipd_status: 'a_faire' | 'en_cours' | 'validee'; aipd_ref: string;
-  retention: RetentionRow[]; recipients: Recipient[]; can_edit: boolean; anonymisations: unknown[];
+  retention: RetentionRow[]; recipients: Recipient[]; can_edit: boolean; anonymisations: Run[];
 }
 type TextField = 'register_fr' | 'register_nl' | 'rights_fr' | 'rights_nl' | 'dpo_contact' | 'aipd_status' | 'aipd_ref';
 
@@ -45,6 +50,8 @@ export default function GdprPage() {
   const navigate = useNavigate();
   const [data, setData] = useState<Gdpr | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [busy, setBusy] = useState(false);
   const [form] = Form.useForm();
 
   const load = useCallback(() => {
@@ -61,6 +68,15 @@ export default function GdprPage() {
       load();
     } catch (e) { message.error(e instanceof ApiError ? e.message : t('common.error')); }
   };
+
+  const simulate = async () => { try { setPreview(await api.get<Preview>('/gdpr/retention-run/preview')); } catch (e) { message.error(e instanceof ApiError ? e.message : t('common.error')); } };
+  const runRetention = () => Modal.confirm({
+    title: t('gdpr.run.confirm.title'), content: t('gdpr.run.confirm'), okText: t('gdpr.run'), okButtonProps: { danger: true }, cancelText: t('common.cancel'),
+    onOk: async () => {
+      setBusy(true);
+      try { const r = await api.post<{ mails: number; contacts: number }>('/gdpr/retention-run/run', {}); message.success(`${t('gdpr.run.done')} ${r.mails} · ${t('gdpr.run.contacts')} ${r.contacts}`); setPreview(null); load(); } catch (e) { message.error(e instanceof ApiError ? e.message : t('common.error')); } finally { setBusy(false); }
+    },
+  });
 
   if (error) return (<div><Typography.Title level={1} style={{ fontSize: 22 }}>{t('gdpr.title')}</Typography.Title><Alert type="error" showIcon message={error} /></div>);
   if (!data) return <Typography.Title level={1} style={{ fontSize: 22 }}>{t('gdpr.title')}</Typography.Title>;
@@ -83,7 +99,18 @@ export default function GdprPage() {
           <Tabs aria-label={t('gdpr.tabs')} items={[
             { key: 'conservation', label: t('gdpr.tab.retention'), children: (
               <>
-                <Alert type="warning" showIcon style={{ marginBottom: 16 }} message={t('gdpr.retention.notice')} />
+                <Alert type="info" showIcon style={{ marginBottom: 16 }} message={t('gdpr.retention.applied')} />
+                {!ro && (
+                  <Space wrap style={{ marginBottom: 16 }}>
+                    <Button onClick={simulate}>{t('gdpr.simulate')}</Button>
+                    <Button danger loading={busy} onClick={runRetention}>{t('gdpr.run')}</Button>
+                  </Space>
+                )}
+                {preview && (
+                  <Alert type={preview.mails ? 'warning' : 'success'} showIcon style={{ marginBottom: 16 }}
+                    message={`${t('gdpr.simulate.result')} ${preview.mails} · ${t('gdpr.run.contacts')} ${preview.contacts}`}
+                    description={(preview.by_type || []).length ? <ul style={{ margin: 0 }}>{(preview.by_type || []).map((x) => <li key={x.type_id}>{`${x.entity_code} · ${x.label_fr} (${x.retention_years} ${t('gdpr.retention.years')}) : ${x.mails}`}</li>)}</ul> : undefined} />
+                )}
                 <Table<RetentionRow> rowKey="id" size="middle" pagination={false} dataSource={data.retention} scroll={{ x: 'max-content' }} locale={{ emptyText: t('common.nodata') }}
                   columns={[
                     { title: t('gdpr.retention.entity'), dataIndex: 'entity_code', key: 'entity' },
@@ -140,7 +167,15 @@ export default function GdprPage() {
                 <Typography.Paragraph>{t('gdpr.journal.intro')}</Typography.Paragraph>
                 <Button onClick={() => navigate('/consultations')}>{t('gdpr.journal.open')}</Button>
                 <Typography.Title level={2} style={{ fontSize: 16, marginTop: 24 }}>{t('gdpr.anonymisations')}</Typography.Title>
-                <Typography.Paragraph type="secondary">{t('gdpr.anonymisations.none')}</Typography.Paragraph>
+                <Table<Run> rowKey="id" size="small" pagination={false} dataSource={data.anonymisations} scroll={{ x: 'max-content' }} locale={{ emptyText: t('gdpr.anonymisations.none') }}
+                  columns={[
+                    { title: t('gdpr.run.date'), key: 'd', render: (_: unknown, r: Run) => dayjs.utc(r.run_at).local().format('L LT') },
+                    { title: t('gdpr.run.mode'), key: 'm', render: (_: unknown, r: Run) => (r.mode === 'auto' ? t('gdpr.run.auto') : `${t('gdpr.run.manual')} (${r.first_name || ''} ${r.last_name || ''})`) },
+                    { title: t('gdpr.run.mails'), dataIndex: 'mails', key: 'n' },
+                    { title: t('gdpr.run.pieces'), dataIndex: 'pieces', key: 'p' },
+                    { title: t('gdpr.run.contacts'), dataIndex: 'contacts', key: 'c' },
+                    { title: t('gdpr.run.types'), key: 't', render: (_: unknown, r: Run) => r.details.map((x) => `${x.entity_code} ${x.label_fr} : ${x.mails}`).join(' ; ') },
+                  ]} />
               </>
             ) },
           ]} />

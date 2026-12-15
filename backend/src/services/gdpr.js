@@ -34,6 +34,7 @@ function assertWrite(user) {
 function recipients() {
   return [
     { key: 'smtp', active: mailer.isReady(), data: 'mail' },
+    { key: 'graph', active: getSetting('intake.enabled') === '1', data: 'graph' },
     { key: 'entra', active: ['sso', 'sso_optional'].includes(getSetting('auth.mode')), data: 'account' },
     { key: 'mcp', active: true, data: 'mcp' },
   ];
@@ -49,7 +50,7 @@ function view(user) {
   const texts = {};
   for (const [field, key] of Object.entries(TEXTS)) texts[field] = getSetting(key) || '';
   if (!AIPD_STATUSES.includes(texts.aipd_status)) texts.aipd_status = 'a_faire';
-  return { ...texts, retention: retention(), recipients: recipients(), can_edit: isAdmin(user), anonymisations: [] };
+  return { ...texts, retention: retention(), recipients: recipients(), can_edit: isAdmin(user), anonymisations: require('./retention').history() };
 }
 
 function updateTexts(user, data, channel = 'api') {
