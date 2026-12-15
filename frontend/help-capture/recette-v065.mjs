@@ -50,7 +50,8 @@ try {
 
   await step('Préparation', async () => {
     const v = await get('/api/version');
-    ok('0. L’instance répond en 0.6.5', v.status === 200 && v.body.data.version === '0.6.5', v.body && v.body.data ? v.body.data.version : `HTTP ${v.status}`);
+    const atLeast = (x, min) => { const a = String(x).split('.').map(Number); const b = min.split('.').map(Number); for (let i = 0; i < 3; i += 1) if ((a[i] || 0) !== b[i]) return (a[i] || 0) > b[i]; return true; };
+    ok('0. L’instance répond en 0.6.5 ou plus récente', v.status === 200 && atLeast(v.body.data.version, '0.6.5'), v.body && v.body.data ? v.body.data.version : `HTTP ${v.status}`);
     const me = (await get('/api/auth/me')).body.data;
     start = me.notify_email;
     ready = me.mail_ready === true;

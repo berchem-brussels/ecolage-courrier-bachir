@@ -1,4 +1,4 @@
-/** Contacts communs à l'application (CDC CE-130) : recherche, création, modification, désactivation avec motif. */
+/** Contacts communs à l'application (CDC CE-130) : recherche, création, modification, désactivation avec motif ; fiche avec historique et fusion (0.6.6). */
 import { useCallback, useEffect, useState } from 'react';
 import { Button, Card, Input, Popconfirm, Radio, Space, Table, Tag, Typography, message } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
@@ -7,6 +7,7 @@ import api, { ApiError, qs } from '../api';
 import { useI18n } from '../contexts/I18nContext';
 import { contactLabel } from '../labels';
 import { ContactFormModal, type Contact } from '../components/ContactForm';
+import ContactDrawer from '../components/ContactDrawer';
 
 const PAGE_SIZE = 20;
 
@@ -18,6 +19,7 @@ export default function ContactsPage() {
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState<Contact | null | undefined>(undefined);
   const [reason, setReason] = useState('');
+  const [sheet, setSheet] = useState<number | null>(null);
   const q = params.get('q') || '';
   const active = params.get('actif') || '1';
   const page = Number(params.get('page') || 1);
@@ -61,17 +63,19 @@ export default function ContactsPage() {
             { title: t('contact.email'), dataIndex: 'email', key: 'email' },
             { title: t('common.actions'), key: 'actions', render: (_, c) => (c.is_active ? (
               <Space>
+                <Button size="small" onClick={() => setSheet(c.id)}>{t('contact.open')}</Button>
                 <Button size="small" onClick={() => setEditing(c)}>{t('common.edit')}</Button>
                 <Popconfirm title={<Input autoComplete="off" name="reason" aria-label={t('common.reason')} placeholder={t('common.reason')} value={reason} onChange={(e) => setReason(e.target.value)} />}
                   okText={t('common.deactivate')} cancelText={t('common.cancel')} onConfirm={() => deactivate(c)} okButtonProps={{ disabled: !reason.trim() }}>
                   <Button size="small" danger>{t('common.deactivate')}</Button>
                 </Popconfirm>
               </Space>
-            ) : <Tag>{t('common.inactive')}</Tag>) },
+            ) : <Space><Button size="small" onClick={() => setSheet(c.id)}>{t('contact.open')}</Button><Tag>{c.merged_into ? t('contact.merged') : t('common.inactive')}</Tag></Space>) },
           ]} />
       </Card>
       <ContactFormModal open={editing !== undefined} contact={editing} onClose={() => setEditing(undefined)}
         onSaved={() => { setEditing(undefined); message.success(t('common.saved')); load(); }} />
+      <ContactDrawer id={sheet} onClose={() => setSheet(null)} onChanged={load} onOpen={(id) => setSheet(id)} />
     </div>
   );
 }

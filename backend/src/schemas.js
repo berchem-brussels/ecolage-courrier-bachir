@@ -100,19 +100,20 @@ module.exports = {
   deadlineSettingsUpdate: obj({ reminder_days: T.int(0, 60), escalation_days: T.int(0, 60), escalation2_days: T.int(0, 120), rollover: T.bool() }),
   mailDue: obj({ due_date: T.date(), reason: T.reqStr(500) }, ['due_date', 'reason']),
 
-  contactList: listQuery({ is_active: { type: 'integer', enum: [0, 1] } }),
+  contactList: listQuery({ is_active: { type: 'integer', enum: [0, 1] }, kind: T.en('personne', 'organisation') }),
   contactCreate: obj({
     kind: T.en('personne', 'organisation'), name: T.reqStr(200), first_name: T.str(100), organisation: T.str(200),
     email: { type: ['string', 'null'], maxLength: 200, anyOf: [{ format: 'email' }, { maxLength: 0 }, { type: 'null' }] },
     phone: T.str(50), street: T.str(200), postal_code: T.str(20), city: T.str(100), country: T.str(100),
-    lang: T.en('fr', 'nl', 'autre'), company_number: T.str(20),
+    lang: T.en('fr', 'nl', 'autre'), company_number: T.str(20), organisation_id: { type: ['integer', 'null'], minimum: 1 },
   }, ['kind', 'name']),
   contactUpdate: obj({
     kind: T.en('personne', 'organisation'), name: T.reqStr(200), first_name: T.str(100), organisation: T.str(200),
     email: { type: ['string', 'null'], maxLength: 200, anyOf: [{ format: 'email' }, { maxLength: 0 }, { type: 'null' }] },
     phone: T.str(50), street: T.str(200), postal_code: T.str(20), city: T.str(100), country: T.str(100),
-    lang: T.en('fr', 'nl', 'autre'), company_number: T.str(20),
+    lang: T.en('fr', 'nl', 'autre'), company_number: T.str(20), organisation_id: { type: ['integer', 'null'], minimum: 1 },
   }),
+  contactMerge: obj({ into_id: T.int(1), reason: T.reqStr(500) }, ['into_id', 'reason']),
 
   mailList: listQuery({
     entity_id: T.int(1), status: T.en('enregistre', 'en_traitement', 'clos', 'annule'), year: T.int(2000, 2999), channel: T.en('courrier', 'recommande', 'colis', 'guichet'),
@@ -160,7 +161,7 @@ module.exports = {
   substitutionList: obj({ entity_id: T.int(1), scope: T.en('mine', 'entity') }),
   substitutionCandidates: obj({ entity_id: T.int(1) }, ['entity_id']),
   substitutionCreate: obj({ entity_id: T.int(1), absent_id: T.int(1), substitute_id: T.int(1), starts_on: T.date(), ends_on: T.date() }, ['entity_id', 'substitute_id', 'starts_on', 'ends_on']),
-  outgoingList: listQuery({ entity_id: T.int(1), status: T.en('brouillon', 'en_validation', 'valide', 'envoye', 'abandonne'), q: T.str(100) }),
+  outgoingList: listQuery({ entity_id: T.int(1), status: T.en('brouillon', 'en_validation', 'valide', 'envoye', 'abandonne'), q: T.str(100), recipient_contact_id: T.int(1) }),
   outgoingCreate: obj({ entity_id: T.int(1), in_reply_to: T.int(1), service_id: { type: ['integer', 'null'], minimum: 1 }, recipient_contact_id: T.int(1), lang: T.en('fr', 'nl'),
     subject: T.str(500), your_reference: T.str(200), body: T.str(20000), signer: T.str(200) }),
   outgoingUpdate: obj({ service_id: { type: ['integer', 'null'], minimum: 1 }, recipient_contact_id: T.int(1), lang: T.en('fr', 'nl'), subject: T.str(500), your_reference: T.str(200), body: T.str(20000), signer: T.str(200) }),

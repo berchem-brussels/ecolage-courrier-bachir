@@ -1,8 +1,20 @@
 # Historique des versions
 
-Application courrier · version 0.6.5 · historique au 15/12/2026
+Application courrier · version 0.6.6 · historique au 15/12/2026
 
-## 0.6.5 du 15/12/2026, livrée, à installer sur NIXUS, recetter et publier
+## 0.6.6 du 15/12/2026, livrée, à installer, recetter et publier
+
+Migration 019 (`organisation_id`, `merged_into` et un index sur `contacts`). Aucune dépendance changée : construction sans `--no-cache`.
+
+- **Fiche et historique d'un contact (CE-133, E58)** : bouton « Fiche » sur chaque ligne de l'écran Contacts ; coordonnées, organisation reliée, numéro BCE, courriers reçus et envoyés selon les droits de la personne, personnes reliées ; route `GET /api/contacts/:id/history`, outil MCP `get_contact_history` ; filtre `recipient_contact_id` sur la liste des courriers sortants, filtre `kind` sur la liste des contacts.
+- **Personne reliée à une organisation (CE-130, E57)** : champ « Organisation (dans la liste des contacts) » avec recherche ; contrôles au serveur (`ORG_INVALID`) ; le libellé d'un contact reprend l'organisation reliée.
+- **Fusion des doublons (CE-131, E102)** : depuis la fiche ; motif obligatoire ; courriers entrants, sortants et personnes reliées reportés en une transaction ; doublon désactivé avec renvoi au contact gardé ; journal `contact.merge` ; route `POST /api/contacts/:id/merge`, outil MCP `merge_contacts` en deux temps ; refus `MERGE_SAME`, `MERGE_KIND`, `CANCELLED`.
+- **Numéro BCE (CE-132, E59)** : contrôle de la clé modulo 97 à l'écran et au serveur (`BCE_INVALID`), mise en forme 0123.456.749.
+- **Aide** : fiche « Contacts » complétée (deux procédures, une erreur, une étape) ; captures refaites ; repères de capture corrigés sur les fiches Contacts, Registre, Consultations et Mode d'emploi (ils visaient l'en-tête depuis la 0.6.2).
+- **Recette** : `recette-v066.mjs` (16 contrôles) ; `recette-tout.mjs` lance dix scripts ; `recette-v065.mjs` accepte une instance plus récente ; `recette.mjs` attend la version 0.6.6.
+- **Tests** : serveur 407 (5 nouveaux, `contacts-liens.test.js`), sur sql.js et PostgreSQL 16 ; écrans 385 réussis et 1 ignoré (4 nouveaux, `contacts-fiche.test.tsx`) ; `help:check` 22 ; typage, accessibilité, construction et audits à 0 ; `help:audit` réussi ; recette sur la démonstration 298 contrôles conformes ; preuves d'échec : 17 contournements, tous détectés.
+
+## 0.6.5 du 15/12/2026, installée sur NIXUS, recettée par scripts et publiée sur GitHub le 15/12/2026 (n° 19, `915c03e`, étiquette `v0.6.5`)
 
 Migration 018. Aucune dépendance changée : construction sans `--no-cache`.
 
@@ -11,6 +23,8 @@ Migration 018. Aucune dépendance changée : construction sans `--no-cache`.
 - **Aide** : procédure « Recevoir les notifications par courriel » (fiche « Bannettes ») ; explication du champ ; `docs/fonctionnel/notifications-courriel.md`.
 - **Recette** : `recette-v065.mjs` (9 contrôles) ; `recette-tout.mjs` lance neuf scripts ; `recette-v064.mjs` accepte une instance plus récente ; `recette.mjs` attend la version 0.6.5.
 - **Tests** : serveur 402 (9 nouveaux, `notif-courriel.test.js`, vrai envoi contre un faux serveur SMTP), sur sql.js et PostgreSQL 16.15 ; écrans 381 réussis et 1 ignoré (2 nouveaux, `notifmail.test.tsx`) ; `help:check` 22 ; typage, accessibilité, construction et audits à 0 ; `help:audit` réussi ; sur la démonstration, `recette-tout.mjs` 282 conformes ; preuves d'échec 11 sur 11.
+- **Installation et recette sur NIXUS (15/12/2026)** : `courrier-deploy` depuis le PC du conducteur ; 45 sauvegardes ; construction sans `--no-cache` en 8 min 26 s ; migration 018 appliquée ; API 0.6.5 ; `recette-tout.mjs` 282 contrôles conformes en une session (traces : `D-AC-2026-000011` et `D-AC-2026-000012`, fictifs) ; messagerie non réglée sur NIXUS, aucun courriel ne part.
+- **Publication** : demande de fusion n° 19 (commit `a2f157c`), quatre contrôles verts, fusion `915c03e`, étiquette `v0.6.5`, archive jointe, empreinte identique ; aucune alerte CodeQL ouverte.
 
 ## 0.6.4 du 09/12/2026, installée sur NIXUS, recettée par scripts et publiée sur GitHub le 15/12/2026 (n° 18, `ac686cd`, étiquette `v0.6.4`)
 
