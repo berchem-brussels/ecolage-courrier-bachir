@@ -21,7 +21,7 @@ const USER = process.env.RECETTE_USER;
 const PASSWORD = process.env.RECETTE_PASSWORD;
 if (!BASE || !USER || !PASSWORD) { console.error('Définissez RECETTE_URL, RECETTE_USER et RECETTE_PASSWORD dans cette fenêtre PowerShell.'); process.exit(2); }
 
-const VERSION = process.env.RECETTE_VERSION || '0.6.5';
+const VERSION = process.env.RECETTE_VERSION || '0.6.6';
 const OUT = path.resolve('captures');
 fs.mkdirSync(OUT, { recursive: true });
 const lines = [];

@@ -59,6 +59,7 @@ function buildApp() {
   app.use('/api/mails', require('./routes/mail-attribution'));
   app.use('/api/mails', require('./routes/mail-processing'));
   app.use('/api/services', require('./routes/service-members'));
+  app.use('/api/contacts', require('./routes/contacts-extra'));
   for (const [mount, router] of Object.entries(require('./routes/resources').RESOURCES)) app.use(mount, router);
   app.use('/api/users', require('./routes/users'));
   app.use('/api/pieces', require('./routes/pieces'));

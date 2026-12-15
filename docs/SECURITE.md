@@ -1,4 +1,4 @@
-# Grille de sécurité, version 0.6.5 du 15/12/2026
+# Grille de sécurité, version 0.6.6 du 15/12/2026
 
 Résultat de la grille de la section 10.2 du standard. « Automatisé » : test qui tourne à chaque `npm test`. « Non joué » : contrôle qui n'a pas pu tourner dans le bac à sable ; il se joue à la recette sur NIXUS. Décomptes relevés sous Node 22.22.2 dans le bac à sable de Claude ; les images utilisent Node 20.19.5.
 
@@ -535,3 +535,39 @@ Preuves d'échec, banc `node docs/essais/preuves-echec.mjs serveur 0.6.5` puis `
 | Avertissement « messagerie non réglée » absent | `src/components/NotifyEmailModal.tsx` | Détecté (1 en échec) |
 
 11 contournements détectés sur 11.
+
+## Version 0.6.6
+
+Contacts (CE-130 à CE-133), `services/contacts.js`, `routes/contacts-extra.js`, `components/ContactDrawer.tsx`.
+
+- Droits : fiche, historique et fusion réservés au registre (secrétariat ou gestionnaire) d'au moins une entité (`assertContacts`), comme la gestion des contacts ; l'agent et l'administrateur sans rôle de registre reçoivent 403.
+- Historique : il passe par les listes existantes des courriers entrants et sortants avec les droits de la personne (entités, services, confidentialité) ; un registre de l'AC ne voit pas les courriers du CPAS du même contact (test `contacts-liens.test.js`).
+- Fusion : deux contacts actifs de même nature, motif obligatoire, une transaction ; elle reporte aussi les courriers des entités que la personne ne voit pas, sans les lui montrer (E102). Journal `contact.merge` : identifiants et nombres reportés, sans coordonnées. Outil MCP en deux temps (préparer, confirmer avec jeton).
+- Entrées : `organisation_id` et `into_id` entiers validés par ajv, puis contrôlés en base (nature, actif, pas soi-même) ; numéro BCE normalisé et contrôlé au serveur, l'écran n'étant qu'une aide. Requêtes paramétrées seulement.
+- Données personnelles : rien de nouveau n'est collecté ; seul le lien entre deux contacts s'ajoute.
+
+`npm audit --omit=dev` : 0 vulnérabilité dans les deux dossiers. Aucune dépendance ajoutée.
+
+Preuves d'échec, banc `node docs/essais/preuves-echec.mjs serveur 0.6.6` puis `interface 0.6.6` :
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| BCE : clé de contrôle ignorée | `services/contacts.js` | Détecté (1 en échec) |
+| BCE : premier chiffre libre | `services/contacts.js` | Détecté (1 en échec) |
+| BCE : numéro faux enregistré | `services/contacts.js` | Détecté (1 en échec) |
+| Lien : organisation reliée à une organisation | `services/contacts.js` | Détecté (1 en échec) |
+| Lien : vers une personne ou un contact inactif | `services/contacts.js` | Détecté (1 en échec) |
+| Historique : sans contrôle du rôle | `services/contacts.js` | Détecté (1 en échec) |
+| Historique : courriers hors des droits montrés | `services/contacts.js` | Détecté (1 en échec) |
+| Fusion : natures différentes acceptées | `services/contacts.js` | Détecté (1 en échec) |
+| Fusion : contact inactif accepté | `services/contacts.js` | Détecté (1 en échec) |
+| Fusion : courriers sortants non reportés | `services/contacts.js` | Détecté (1 en échec) |
+| Fusion : personnes reliées non reportées | `services/contacts.js` | Détecté (1 en échec) |
+| Fusion : doublon sans renvoi au contact gardé | `services/contacts.js` | Détecté (2 en échec) |
+| Fusion : pas de trace au journal | `services/contacts.js` | Détecté (1 en échec) |
+| BCE : clé de contrôle ignorée à l’écran | `src/components/ContactForm.tsx` | Détecté (1 en échec) |
+| Fiche : motif de fusion non envoyé | `src/components/ContactDrawer.tsx` | Détecté (1 en échec) |
+| Fiche : fusion proposée sur un contact déjà fusionné | `src/components/ContactDrawer.tsx` | Détecté (1 en échec) |
+| Fiche : courriers envoyés non montrés | `src/components/ContactDrawer.tsx` | Détecté (1 en échec) |
+
+17 contournements détectés sur 17.

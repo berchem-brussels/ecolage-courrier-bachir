@@ -1,6 +1,6 @@
 # Décisions et actions
 
-Application courrier · version 0.6.5 · journal au 15/12/2026 (0.6.5 livrée, à installer ; 0.6.4 en service)
+Application courrier · version 0.6.6 · journal au 15/12/2026 (0.6.6 livrée, à installer ; 0.6.5 en service)
 
 Ce fichier réunit les décisions prises pendant le développement, les règles de travail convenues avec le conducteur du projet et les actions à faire. Les décisions de périmètre du 13/10/2026 (A1 à A12) sont dans le cahier des charges, section 2.
 
@@ -153,6 +153,10 @@ Ce fichier réunit les décisions prises pendant le développement, les règles 
 | 15/12/2026 | Double authentification GitHub | Vérifiée par Claude à la demande du conducteur : l'organisation `berchem-brussels` l'impose à ses membres, le compte du conducteur en est administrateur actif et aucun membre n'est sans double authentification ; action 20 close | Conducteur du projet (« vérifie directement ») |
 | 15/12/2026 | Version 0.6.5 | « Si c'est fait avance » : lot annoncé dans la conversation, les notifications par courriel (CE-141, E92) ; Teams (CE-142) hors lot | Conducteur du projet |
 | 15/12/2026 | Choix de conception de la 0.6.5 | Trois choix par personne, « aucune » par défaut ; passage immédiat toutes les deux minutes avec regroupement ; résumé à 7 h 30 ; pas d'arriéré (après le choix seulement, 24 h et 48 h au plus) ; contenu limité au numéro, au type (masqué pour un pli confidentiel), à la nature et au lien ; adresse de connexion ; SMTP de l'application ; rien sans messagerie réglée (E101) | Claude, à confirmer avec l'utilisatrice clé (action 57) |
+| 15/12/2026 | Installation, recette et publication de la 0.6.5 | Faites par Claude depuis le PC du conducteur dans le cadre de l'accord du jour pour `courrier-deploy` (« je te laisse t'occuper de .tar.gz ») ; archive déposée par Claude dans `Téléchargements` du PC ; recette avec le mot de passe tapé par le conducteur (282 conformes) ; publication par `gh` | Conducteur du projet |
+| 15/12/2026 | Version 0.6.6 | « Go » : lot annoncé dans la conversation, les contacts de l'étape 15 (historique CE-133/E58, lien personne et organisation CE-130/E57, fusion CE-131, contrôle BCE CE-132/E59) ; traitement en lot (CE-154), favoris (CE-155) et écran RGPD hors lot | Conducteur du projet |
+| 15/12/2026 | Fusion de contacts : portée | Choix de Claude, à confirmer (E102) : la fusion est réservée au registre (secrétariat ou gestionnaire) d'au moins une entité, comme la gestion des contacts ; elle reporte tous les courriers, toutes entités confondues, car un contact est commun à l'application ; elle demande un motif et ne se défait pas d'un clic ; seuls deux contacts actifs de même nature se fusionnent | Claude, sous la décision du conducteur |
+| 15/12/2026 | Numéro BCE | Contrôle local du format et de la clé modulo 97, sans consultation de la Banque-Carrefour (une consultation en ligne serait une brique hors stack, à soumettre à Renaud) ; exemple fictif des écrans, tests et aide : 0123.456.749 | Claude, sous la décision du conducteur |
 
 ## 2. Règles de travail convenues
 
@@ -240,3 +244,4 @@ Elles s'ajoutent aux règles du standard (section 2).
 | 55 | Faire essayer l'assistant (bouton rond en bas à droite) à l'utilisatrice clé de l'AC : ses questions habituelles trouvent-elles la bonne réponse ? Faire relire les réponses en néerlandais | Conducteur du projet, Julie Schmitz | À la recette avec l'utilisatrice clé |
 | 56 | Obtenir l'échéance du contrat Inforius, sa clause de restitution et le format d'export (I-06) : elle fixe la date butoir du projet et conditionne la reprise de l'historique (étape 22) | Conducteur du projet, Renaud | Dès que possible |
 | 57 | Régler la messagerie sortante de l'application avec le service informatique (Paramètres › Messagerie sortante, message d'essai) et l'adresse publique (Paramètres › Connexion) ; puis faire choisir et essayer les notifications par courriel à l'utilisatrice clé (choix par défaut, heure du résumé, contenu du courriel, E101) | Conducteur du projet, service informatique, Julie Schmitz | Après l'installation de la 0.6.5 |
+| 58 | Faire essayer à l'utilisatrice clé de l'AC la fiche d'un contact (historique), le lien entre une personne et son organisation et la fusion de deux doublons ; lui demander si la fusion doit rester ouverte à tout le registre (E102) | Conducteur du projet, Julie Schmitz | Après l'installation de la 0.6.6 |

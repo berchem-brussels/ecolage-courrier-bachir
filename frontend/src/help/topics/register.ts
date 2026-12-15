@@ -177,7 +177,7 @@ const topic: HelpTopic = {
   ],
   seeAlso: ["bannettes", "registration", "inbox", "consultations"],
   shots: [
-    { id: "register-overview", path: "/registre", marks: [{ sel: ".ant-layout-content .ant-btn-primary" }, { sel: ".ant-input-search" }, { sel: ".ant-table" }], caption: { fr: "Registre des entrées", nl: "Inkomende post" } },
+    { id: "register-overview", path: "/registre", marks: [{ sel: ".ant-layout-content .ant-btn-primary" }, { sel: ".ant-layout-content .ant-input-search" }, { sel: ".ant-table" }], caption: { fr: "Registre des entrées", nl: "Inkomende post" } },
     { id: "register-fiche", path: "/registre", actions: [{"clickSel": ".ant-table-row"}, {"wait": 600}, {"scroll": ".ant-drawer button[type=submit] >> nth=1"}, {"wait": 300}], clip: "drawer", marks: [{ sel: ".ant-drawer form", text: "mail.subject" }, { sel: ".ant-drawer .ant-btn-primary", text: "common.save" }], caption: { fr: "Fiche d'un courrier", nl: "Fiche van een brief" } },
   ],
 };

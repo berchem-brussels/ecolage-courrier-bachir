@@ -846,6 +846,13 @@ const MIGRATIONS = [
     ALTER TABLE notifications ADD COLUMN email_state TEXT CHECK (email_state IS NULL OR email_state IN ('envoye', 'ignore'));
     CREATE INDEX idx_notifications_email ON notifications(emailed_at, user_id)
   `],
+  // Version 0.6.6, contacts (CDC CE-130 à CE-133, E57 à E59) : une personne se relie à une organisation de la liste des contacts ; un
+  // doublon fusionné garde la trace du contact qui le remplace. Le champ texte « organisation » reste pour les fiches anciennes.
+  ['019_contacts_liens', `
+    ALTER TABLE contacts ADD COLUMN organisation_id INTEGER REFERENCES contacts(id) ON DELETE SET NULL;
+    ALTER TABLE contacts ADD COLUMN merged_into INTEGER REFERENCES contacts(id) ON DELETE SET NULL;
+    CREATE INDEX idx_contacts_organisation ON contacts(organisation_id)
+  `],
 ];
 
 /**

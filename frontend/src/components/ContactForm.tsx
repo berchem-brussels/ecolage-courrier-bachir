@@ -14,6 +14,40 @@ export interface Contact {
   id: number; kind: 'personne' | 'organisation'; name: string; first_name: string | null; organisation: string | null; email: string | null;
   phone: string | null; street: string | null; postal_code: string | null; city: string | null; country: string | null;
   lang: 'fr' | 'nl' | 'autre'; company_number: string | null; is_demo: number; is_active: number; cancel_reason: string | null;
+  /** Version 0.6.6 : organisation reliée (contact de la liste) et contact qui remplace un doublon fusionné. */
+  organisation_id?: number | null; organisation_name?: string | null; merged_into?: number | null;
+}
+
+/** Numéro BCE : dix chiffres commençant par 0 ou 1, chiffre de contrôle 97 - (huit premiers mod 97) ; même règle que le serveur. */
+export function bceValid(value: string): boolean {
+  const d = value.toUpperCase().replace(/^BE/, '').replace(/[\s.\-]/g, '');
+  if (!/^\d{9,10}$/.test(d)) return false;
+  const n = d.length === 9 ? `0${d}` : d;
+  if (n[0] !== '0' && n[0] !== '1') return false;
+  return 97 - (Number(n.slice(0, 8)) % 97) === Number(n.slice(8));
+}
+
+/** Choix d'un contact actif d'une nature donnée, avec recherche pendant la frappe (organisation reliée, contact gardé d'une fusion). */
+export function ContactSearchSelect({ value, onChange, id, kind, exclude, initial, label }: {
+  value?: number | null; onChange?: (v: number | null) => void; id?: string; kind: 'personne' | 'organisation'; exclude?: number; initial?: { id: number; label: string } | null; label: string;
+}) {
+  const { t } = useI18n();
+  const [options, setOptions] = useState<{ value: number; label: string }[]>(initial ? [{ value: initial.id, label: initial.label }] : []);
+  const timer = useRef<number | undefined>(undefined);
+  const search = (q: string) => {
+    window.clearTimeout(timer.current);
+    if (q.trim().length < 2) return;
+    timer.current = window.setTimeout(async () => {
+      try {
+        const r = await api.page<Contact>(`/contacts${qs({ q: q.trim(), is_active: 1, kind, limit: 20 })}`);
+        setOptions(r.data.filter((c) => c.id !== exclude).map((c) => ({ value: c.id, label: `${contactLabel(c)}${c.city ? `, ${c.city}` : ''}` })));
+      } catch { setOptions([]); }
+    }, 250);
+  };
+  return (
+    <Select id={id} showSearch allowClear filterOption={false} value={value ?? undefined} placeholder={t('contact.search.short')} aria-label={label}
+      onSearch={search} notFoundContent={null} options={options} onChange={(v) => onChange?.(v ?? null)} />
+  );
 }
 
 export function ContactFormModal({ open, contact, onClose, onSaved }: {
@@ -41,10 +75,16 @@ export function ContactFormModal({ open, contact, onClose, onSaved }: {
         </GroupItem>
         <Form.Item name="name" tooltip={hint('contact.name')} label={kind === 'organisation' ? t('contact.name.organisation') : t('contact.name')} rules={[{ required: true, max: 200 }]}><Input autoComplete="off" /></Form.Item>
         {kind !== 'organisation' && (
-          <Space wrap style={{ width: '100%' }}>
+          <>
             <Form.Item name="first_name" tooltip={hint('contact.first_name')} label={t('contact.first_name')} rules={[{ max: 100 }]}><Input autoComplete="off" /></Form.Item>
-            <Form.Item name="organisation" tooltip={hint('contact.organisation')} label={t('contact.organisation')} rules={[{ max: 200 }]}><Input autoComplete="off" /></Form.Item>
-          </Space>
+            <Form.Item name="organisation_id" tooltip={hint('contact.organisation_id')} label={t('contact.organisation_id')}>
+              <ContactSearchSelect kind="organisation" label={t('contact.organisation_id')} exclude={contact?.id}
+                initial={contact?.organisation_id ? { id: contact.organisation_id, label: contact.organisation_name || '' } : null} />
+            </Form.Item>
+            {contact?.organisation && (
+              <Form.Item name="organisation" tooltip={hint('contact.organisation')} label={t('contact.organisation.free')} rules={[{ max: 200 }]}><Input autoComplete="off" /></Form.Item>
+            )}
+          </>
         )}
         <GroupItem name="lang" tooltip={hint('contact.lang')} label={t('contact.lang')}>
           <Radio.Group aria-label={t('contact.lang')} optionType="button" options={(['fr', 'nl', 'autre'] as const).map((l) => ({ value: l, label: t(`mail.lang.${l}`) }))} />
@@ -59,7 +99,12 @@ export function ContactFormModal({ open, contact, onClose, onSaved }: {
           <Form.Item name="city" tooltip={hint('contact.city')} label={t('contact.city')} rules={[{ max: 100 }]}><Input autoComplete="off" /></Form.Item>
           <Form.Item name="country" tooltip={hint('contact.country')} label={t('contact.country')} rules={[{ max: 100 }]}><Input autoComplete="off" /></Form.Item>
         </Space>
-        {kind === 'organisation' && <Form.Item name="company_number" tooltip={hint('contact.company_number')} label={t('contact.company_number')} rules={[{ max: 20 }]}><Input autoComplete="off" /></Form.Item>}
+        {kind === 'organisation' && (
+          <Form.Item name="company_number" tooltip={hint('contact.company_number')} label={t('contact.company_number')}
+            rules={[{ max: 20 }, { validator: (_, v) => (!v || bceValid(String(v)) ? Promise.resolve() : Promise.reject(new Error(t('contact.bce.invalid')))) }]}>
+            <Input autoComplete="off" placeholder="0123.456.749" />
+          </Form.Item>
+        )}
       </Form>
     </Modal>
   );

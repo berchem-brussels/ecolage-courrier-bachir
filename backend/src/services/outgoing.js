@@ -366,7 +366,7 @@ async function send(user, id, data, channel = 'api') {
 }
 
 /** Liste : le registre de l'entité voit tout ; les autres voient leurs courriers et ceux de leurs services. */
-function list(user, { entity_id: entityId, status, q, limit = 50, offset = 0 } = {}) {
+function list(user, { entity_id: entityId, status, q, recipient_contact_id: recipient, limit = 50, offset = 0 } = {}) {
   const regs = new Set();
   const parts = [];
   const params = [];
@@ -385,6 +385,7 @@ function list(user, { entity_id: entityId, status, q, limit = 50, offset = 0 } =
   if (parts.length === 0) return { rows: [], pagination: { total: 0, limit, offset } };
   const where = [`(${parts.join(' OR ')})`];
   if (status) { where.push('o.status = ?'); params.push(status); }
+  if (recipient) { where.push('o.recipient_contact_id = ?'); params.push(recipient); }
   if (q) {
     const like = `%${String(q).replace(/[\\%_]/g, '\\$&')}%`;
     where.push("(o.number LIKE ? ESCAPE '\\' OR o.subject LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\' OR c.organisation LIKE ? ESCAPE '\\')");

@@ -37,7 +37,7 @@ const topic: HelpTopic = {
   ],
   seeAlso: ["register"],
   shots: [
-    { id: "consultations-overview", path: "/consultations", marks: [{ sel: ".ant-input-search" }, { sel: ".ant-table" }], caption: { fr: "Journal des consultations", nl: "Raadplegingslogboek" } },
+    { id: "consultations-overview", path: "/consultations", marks: [{ sel: ".ant-layout-content .ant-input-search" }, { sel: ".ant-table" }], caption: { fr: "Journal des consultations", nl: "Raadplegingslogboek" } },
   ],
 };
 export default topic;

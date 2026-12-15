@@ -11,10 +11,12 @@ export function pick(o: object | null | undefined, field: string, lang: Lang): s
   return (lang === 'nl' && nl ? nl : fr) || '';
 }
 
-export function contactLabel(c: { kind?: string; name?: string | null; first_name?: string | null; organisation?: string | null } | null | undefined): string {
+export function contactLabel(c: { kind?: string; name?: string | null; first_name?: string | null; organisation?: string | null; organisation_name?: string | null } | null | undefined): string {
   if (!c) return '';
   const base = c.kind === 'organisation' ? c.name : [c.name, c.first_name].filter(Boolean).join(' ');
-  return c.organisation && c.kind !== 'organisation' ? `${base} (${c.organisation})` : base || '';
+  // Depuis la 0.6.6, l'organisation reliée (contact de la liste) passe avant l'ancien texte libre.
+  const org = c.organisation_name || c.organisation;
+  return org && c.kind !== 'organisation' ? `${base} (${org})` : base || '';
 }
 
 /**

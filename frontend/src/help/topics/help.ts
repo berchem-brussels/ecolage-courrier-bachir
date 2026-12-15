@@ -49,7 +49,7 @@ const topic: HelpTopic = {
   ],
   seeAlso: ["tickets", "accessibility"],
   shots: [
-    { id: "help-overview", path: "/help", marks: [{ sel: ".ant-select" }, { sel: ".ant-input-search" }, { sel: ".page-header button" }, { sel: ".help-topics ~ .ant-card ~ .ant-card" }], caption: { fr: "Centre d'aide", nl: "Helpcentrum" } },
+    { id: "help-overview", path: "/help", marks: [{ sel: ".ant-layout-content .ant-select" }, { sel: ".ant-layout-content .ant-input-search" }, { sel: ".page-header button" }, { sel: ".help-topics ~ .ant-card ~ .ant-card" }], caption: { fr: "Centre d'aide", nl: "Helpcentrum" } },
   ],
 };
 export default topic;
