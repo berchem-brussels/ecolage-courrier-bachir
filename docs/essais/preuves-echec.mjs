@@ -226,6 +226,10 @@ const INTERFACE = [
   ['0.9.0 · Note de version par-dessus le changement de mot de passe imposé', `${F}components/ReleaseNotes.tsx`, "const pending = !!user?.release_note_pending && user.must_change_password !== 1;", "const pending = !!user?.release_note_pending;", ['note-version.test.tsx']],
   ['0.9.0 · Note de version inscrite comme lue par la croix', `${F}components/ReleaseNotes.tsx`, "onOk={understood} onCancel={later}", "onOk={understood} onCancel={understood}", ['note-version.test.tsx']],
   ['0.9.0 · « J’ai compris » n’inscrit rien', `${F}components/ReleaseNotes.tsx`, "try { await api.post('/auth/release-notes/seen', {});", "try {", ['note-version.test.tsx']],
+  // Version 0.9.2 : fin d'un fichier de tests d'écran (E114).
+  ['0.9.2 · Fin de fichier : un message resté ouvert n’est plus fermé', `${F}test/fin-de-fichier.tsx`, "    message.destroy();", "    void message;", ['fin-de-fichier.test.tsx']],
+  ['0.9.2 · Fin de fichier : racines statiques avec animation, jamais terminée sous jsdom', `${F}test/fin-de-fichier.tsx`, "theme={{ token: { motion: false } }}", "theme={{ token: {} }}", ['fin-de-fichier.test.tsx']],
+  ['0.9.2 · Fin de fichier : `setup.ts` n’appelle plus la fermeture', `${F}test/setup.ts`, "afterAll(endOfTestFile);", "void endOfTestFile;", ['fin-de-fichier.test.tsx']],
 ];
 
 const which = process.argv[2];

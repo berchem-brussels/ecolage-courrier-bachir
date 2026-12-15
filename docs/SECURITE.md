@@ -779,3 +779,19 @@ Correctif de la 0.9.0 (E113), sans surface nouvelle : aucune route, aucun outil,
 | 0.9.1 · Configuration : texte en place comparé sans être rogné (défaut de la 0.9.0) | `src/services/config-transfer.js` | Détecté (2 en échec) |
 
 1 contournement détecté sur 1.
+
+## Version 0.9.2
+
+Version technique (E114), sans surface nouvelle : aucune ligne de l'application ne change, seuls les tests d'écran. Dans ces tests, les messages, notifications et confirmations statiques d'Ant Design sont rendus sans animation et fermés à la fin de chaque fichier (`frontend/src/test/fin-de-fichier.tsx`, appelé par `frontend/src/test/setup.ts`) : un rendu de React ne peut plus s'exécuter après le retrait de l'environnement jsdom, ce qui faisait échouer de temps en temps le travail `tests` alors que tous les tests réussissaient. La course elle-même ne se rejoue pas à la demande ; les preuves portent sur le mécanisme.
+
+### Preuves d'échec de la version 0.9.2 (15/12/2026)
+
+`node docs/essais/preuves-echec.mjs interface 0.9.2` : le contrôle est neutralisé sur le code réel, la suite qui le couvre est jouée, le fichier est restauré.
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| 0.9.2 · Fin de fichier : un message resté ouvert n'est plus fermé | `src/test/fin-de-fichier.tsx` | Détecté (2 en échec) |
+| 0.9.2 · Fin de fichier : racines statiques avec animation, jamais terminée sous jsdom | `src/test/fin-de-fichier.tsx` | Détecté (3 en échec) |
+| 0.9.2 · Fin de fichier : `setup.ts` n'appelle plus la fermeture | `src/test/setup.ts` | Détecté (1 en échec) |
+
+3 contournements détectés sur 3.
