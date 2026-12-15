@@ -1,6 +1,6 @@
 # Microsoft-aanmelding compatibel met Portal
 
-Versie 0.2.5 · standaard v3.3, sectie 8.6 · de Franse tekst is bepalend (vertaling van Claude, na te lezen).
+Versie 0.2.5 · standaard v3.3, sectie 8.6 · Het Frans is de referentie; deze vertaling moet nog worden nagelezen.
 
 ## Principe
 
@@ -19,7 +19,7 @@ De overgang naar `sso` wordt geweigerd zolang geen enkele actieve beheerder zich
 ## Registratie in Entra ID (door de IT-dienst)
 
 1. Een toepassingsregistratie voor courrier, nooit die van een andere toepassing.
-2. Terugkeeradres: `https://<adres van de toepassing>/api/auth/callback`, exact, één per publiek adres. Bij het aanmaken nagaan of het portaal een IP-adres aanvaardt; zo niet een DNS-naam voorzien.
+2. Terugkeeradres: `https://<host>/api/auth/callback`, exact, één per publiek adres. Bij het aanmaken nagaan of het portaal een IP-adres aanvaardt; zo niet een DNS-naam voorzien.
 3. Beheerderstoestemming voor `openid`, `profile` en `email`; enkel accounts van deze tenant.
 4. Een clientgeheim. Het wordt in het scherm Instellingen ingevoerd, nooit in een gesprek, e-mail of bestand; het wordt versleuteld en niet meer getoond.
 5. In Instellingen › Aanmelden: directory (tenant), toepassings-id, geheim, publiek adres (HTTPS), aanvaarde domeinen. De knop « Directory testen » controleert dat de directory bij Microsoft antwoordt; hij bewijst noch de id noch het geheim, die de eerste aanmeldpoging controleert.
@@ -34,6 +34,10 @@ De overgang naar `sso` wordt geweigerd zolang geen enkele actieve beheerder zich
 - Sessiecookie: `HttpOnly`, `Secure`, `SameSite=Strict`, 8 uur. Statuscookie van de aanmelding: `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/api/auth`, 10 minuten, gewist bij terugkeer.
 - Identiteitstoken aan serverzijde gecontroleerd: enkel RS256, door Microsoft gepubliceerde sleutel, uitgever van de tenant, doelgroep, vervaldatum, `nonce`. Geen terugval zonder controle.
 
+## Foutcodes bij terugkeer (`/login?erreur=`)
+
+`SSO_NOT_CONFIGURED`, `SSO_STATE` (aanmelding verlopen), `SSO_MICROSOFT` (geweigerd door Microsoft), `SSO_TOKEN` (antwoord niet te verifiëren), `SSO_DOMAIN`, `SSO_UNKNOWN_ACCOUNT`.
+
 ## Test in privénavigatie (voor elke productiename)
 
 1. Met Microsoft in Portal aangemeld, klik op de toepassing: het scherm verschijnt zonder invoer.
@@ -43,3 +47,5 @@ De overgang naar `sso` wordt geweigerd zolang geen enkele actieve beheerder zich
 5. `/api/auth/sso/start?next=https://exemple.com`: terug naar `/`.
 6. Gedeactiveerd testaccount: toegang geweigerd met een bericht dat zegt wie te contacteren.
 7. Autorisatieadres in het tabblad Netwerk: noch `prompt` noch `max_age`.
+
+De automatische tests (`backend/tests/sso.test.js`, `frontend/src/test/connexion.test.tsx`) spelen deze regels tegen een nagebootste Microsoft; de zeven punten hierboven kunnen alleen met de echte registratie worden gespeeld.

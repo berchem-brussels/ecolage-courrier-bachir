@@ -1,55 +1,96 @@
-# Manifeste, version 0.9.2 du 15/12/2026
+# Manifeste, version 0.9.3 du 16/12/2026
 
-Archive `courrier-v0_9_2.tar.gz`, un seul dossier `courrier/`. Ce manifeste liste les changements **depuis la 0.9.1** (archive installée, recettée et publiée le 15/12/2026, 5 567 558 octets, SHA-256 `2405e70f40a2792979f75c82a4e559c7125974ebca441eadaf101e4a8d5b90cc`).
+Archive `courrier-v0_9_3.tar.gz`, un seul dossier `courrier/`. Ce manifeste liste les changements **depuis la 0.9.2** (archive installée, recettée et publiée le 15/12/2026, 5 571 968 octets, SHA-256 `ac0779f33d0a5f049cb82a59e3eac51a519735519ddf908ee35ab0671eeccb91`).
 
 ## Dépendances
 
-Aucune dépendance ajoutée ni changée. Numéros de version passés à 0.9.2 dans les deux `package.json` et leurs verrous. Aucune migration.
+Aucune dépendance ajoutée ni changée. Numéros de version passés à 0.9.3 dans les deux `package.json` et leurs verrous ; `backend/package.json` gagne le script `docs:reference` et deux fichiers dans la liste des tests. Aucune migration.
 
-## Suites jouées le 15/12/2026 (Node v22.23.5, npm 10.9.9, atelier)
+## Suites jouées le 16/12/2026 (Node v22.23.5, npm 10.9.9, atelier)
 
 | Suite | Commande | Résultat recopié de la sortie |
 | --- | --- | --- |
-| Serveur sur sql.js | `cd backend && npm test` | pass 453, fail 0, skipped 0 |
-| Serveur sur PostgreSQL 16.15 réel | `cd backend && DB_ENGINE=postgres DATABASE_URL=… npm test` | pass 453, fail 0, skipped 0 |
+| Serveur sur sql.js | `cd backend && npm test` | pass 463, fail 0, skipped 0 |
+| Serveur sur PostgreSQL 16.15 réel | `cd backend && DB_ENGINE=postgres DATABASE_URL=… npm test` | pass 463, fail 0, skipped 0 |
 | Écrans | `cd frontend && npm test` | Test Files 29 passed, Tests 417 passed, 1 skipped |
 | Contrôle strict des captures | `npm run help:check` | Tests 22 passed |
 | Fiches contre écrans réels | `npm run help:audit` | 1 passed |
 | Typage, accessibilité statique, construction | `npx tsc -b`, `npm run a11y`, `npm run build` | 0 erreur, built |
 | Audits de production | `npm audit --omit=dev` dans les deux dossiers | found 0 vulnerabilities, deux fois |
 | Audits complets | `npm audit` dans les deux dossiers | interface : 8 modérées (chaîne `eslint`, E34) ; serveur : 7 dont 2 hautes (chaîne `exceljs`, tests seulement, E86) |
-| Preuves d'échec | `node docs/essais/preuves-echec.mjs interface 0.9.2` | 3 sur 3 détectés |
+| Preuves d'échec | `node docs/essais/preuves-echec.mjs serveur 0.9.3` | 11 sur 11 détectés |
+| Référence générée | `cd backend && npm run docs:reference` puis `git status` | `docs/fr/REFERENCE.md`, `docs/nl/REFERENCE.md` et `docs/en/REFERENCE.md` inchangés |
+| Grille de sécurité à l'écoute | `node recette-v093.mjs` sur l'instance d'acceptance (0.9.2, même `nginx.conf`), le 15/12/2026 | 39 contrôles conformes |
 
 Les suites sont jouées depuis une extraction propre de l'archive ; `help:audit` et les captures le sont sur l'arbre de travail. La recette sur la démonstration n'est pas rejouée : aucune ligne de l'application ne change (elle l'est sur NIXUS après l'installation).
 
 Non jouées : Docker, Node 20 de l'image, CodeQL (sur GitHub).
 
-## Fichiers nouveaux depuis la 0.9.1 (3)
+## Fichiers nouveaux depuis la 0.9.2 (34)
 
-- `NOTES_LIVRAISON_v0.9.2.md`
-- `frontend/src/test/fin-de-fichier.test.tsx`
-- `frontend/src/test/fin-de-fichier.tsx`
+- `NOTES_LIVRAISON_v0.9.3.md`
+- `backend/scripts/doc-reference.js`
+- `backend/tests/documentation.test.js`
+- `backend/tests/grille.test.js`
+- `docs/en/ACCESSIBILITE.md`
+- `docs/en/CONTRIBUTING.md`
+- `docs/en/EXPLOITATION.md`
+- `docs/en/INSTALLATION.md`
+- `docs/en/MCP.md`
+- `docs/en/PIEGES.md`
+- `docs/en/README.md`
+- `docs/en/REFERENCE.md`
+- `docs/en/RETENTION.md`
+- `docs/en/SECURITE.md`
+- `docs/fr/ACCESSIBILITE.md`
+- `docs/fr/CONTRIBUTING.md`
+- `docs/fr/EXPLOITATION.md`
+- `docs/fr/INSTALLATION.md`
+- `docs/fr/MCP.md`
+- `docs/fr/PIEGES.md`
+- `docs/fr/REFERENCE.md`
+- `docs/fr/RETENTION.md`
+- `docs/fr/SECURITE.md`
+- `docs/nl/ACCESSIBILITE.md`
+- `docs/nl/CONTRIBUTING.md`
+- `docs/nl/EXPLOITATION.md`
+- `docs/nl/INSTALLATION.md`
+- `docs/nl/MCP.md`
+- `docs/nl/PIEGES.md`
+- `docs/nl/README.md`
+- `docs/nl/REFERENCE.md`
+- `docs/nl/RETENTION.md`
+- `docs/nl/SECURITE.md`
+- `frontend/help-capture/recette-v093.mjs`
 
-## Fichiers modifiés depuis la 0.9.1 (14, plus 56 captures de l'aide refaites)
+## Fichiers modifiés depuis la 0.9.2 (22, plus 58 captures de l'aide refaites)
 
 - `CHANGELOG.md`
 - `DECISIONS.md`
 - `ECARTS-CDC.md`
 - `ETAT.md`
+- `README.md`
 - `backend/config/notes-version.json`
 - `backend/package-lock.json`
 - `backend/package.json`
 - `docs/APRES-DEPLOIEMENT.md`
 - `docs/SECURITE.md`
+- `docs/en/ARCHITECTURE.md`
+- `docs/en/SSO.md`
 - `docs/essais/preuves-echec.mjs`
+- `docs/fr/ARCHITECTURE.md`
+- `docs/fr/SSO.md`
+- `docs/nl/ARCHITECTURE.md`
+- `docs/nl/SSO.md`
+- `frontend/help-capture/capture.spec.ts`
+- `frontend/help-capture/recette-tout.mjs`
 - `frontend/help-capture/recette.mjs`
 - `frontend/package-lock.json`
 - `frontend/package.json`
-- `frontend/src/test/setup.ts`
-- `frontend/public/help/fr/*.jpg` et `frontend/public/help/nl/*.jpg` : 56 captures dont l'image change (le bas du menu montre `v0.9.2`)
+- `frontend/public/help/fr/*.jpg` et `frontend/public/help/nl/*.jpg` : 58 captures dont l'image change (le bas du menu montre `v0.9.3`)
 
 Ce manifeste est remplacé à chaque version ; il ne se compte pas lui-même.
 
-## Fichiers supprimés depuis la 0.9.1 (0)
+## Fichiers supprimés depuis la 0.9.2 (0)
 
 Aucun.

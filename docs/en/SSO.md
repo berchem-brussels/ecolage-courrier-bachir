@@ -1,6 +1,6 @@
 # Microsoft sign-in compatible with Portal
 
-Version 0.2.5 · standard v3.3, section 8.6 · the French text prevails (translation by Claude, to be proofread).
+Version 0.2.5 · standard v3.3, section 8.6 · The French version prevails; this translation is to be proofread.
 
 ## Principle
 
@@ -19,7 +19,7 @@ Switching to `sso` is refused as long as no active administrator can sign in (em
 ## Registration in Entra ID (by the IT department)
 
 1. One application registration for courrier, never another application's.
-2. Return address: `https://<application address>/api/auth/callback`, exactly, one per public address. When creating it, check whether the portal accepts an IP address; otherwise plan a DNS name.
+2. Return address: `https://<host>/api/auth/callback`, exactly, one per public address. When creating it, check whether the portal accepts an IP address; otherwise plan a DNS name.
 3. Administrator consent for `openid`, `profile` and `email`; accounts of this tenant only.
 4. A client secret. It is entered in the Settings screen, never in a conversation, an email or a file; it is encrypted and never shown again.
 5. In Settings › Sign-in: directory (tenant), application id, secret, public address (HTTPS), accepted domains. The « Test the directory » button checks that the directory answers at Microsoft; it proves neither the id nor the secret, which the first sign-in attempt checks.
@@ -34,6 +34,10 @@ Switching to `sso` is refused as long as no active administrator can sign in (em
 - Session cookie: `HttpOnly`, `Secure`, `SameSite=Strict`, 8 hours. Sign-in state cookie: `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/api/auth`, 10 minutes, cleared on return.
 - Identity token verified on the server: RS256 only, key published by Microsoft, tenant issuer, audience, expiry, `nonce`. No fallback without verification.
 
+## Error return codes (`/login?erreur=`)
+
+`SSO_NOT_CONFIGURED`, `SSO_STATE` (sign-in expired), `SSO_MICROSOFT` (refused by Microsoft), `SSO_TOKEN` (answer cannot be verified), `SSO_DOMAIN`, `SSO_UNKNOWN_ACCOUNT`.
+
 ## Test in private browsing (before any production release)
 
 1. Signed in to Portal with Microsoft, click the application: the screen appears without any input.
@@ -43,3 +47,5 @@ Switching to `sso` is refused as long as no active administrator can sign in (em
 5. `/api/auth/sso/start?next=https://exemple.com`: back to `/`.
 6. Deactivated test account: access refused with a message saying whom to contact.
 7. Authorization address in the Network tab: neither `prompt` nor `max_age`.
+
+The automatic tests (`backend/tests/sso.test.js`, `frontend/src/test/connexion.test.tsx`) play these rules against a fake Microsoft; the seven points above can only be played with the real registration.

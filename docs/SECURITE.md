@@ -1,6 +1,6 @@
-# Grille de sécurité, version 0.7.1 du 15/12/2026
+# Grille de sécurité, version 0.9.3 du 16/12/2026
 
-Résultat de la grille de la section 10.2 du standard. « Automatisé » : test qui tourne à chaque `npm test`. « Non joué » : contrôle qui n'a pas pu tourner dans le bac à sable ; il se joue à la recette sur NIXUS. Décomptes relevés sous Node 22.22.2 dans le bac à sable de Claude ; les images utilisent Node 20.19.5.
+Résultat de la grille de la section 10.2 du standard. **La grille a été rejouée en entier, ligne par ligne, pour la version 0.9.3 : voir la section « Version 0.9.3 » à la fin de ce document, qui fait foi pour l'état présent.** Le tableau ci-dessous garde, version après version, les contrôles propres à chaque fonction livrée. « Automatisé » : test qui tourne à chaque `npm test`. « Non joué » : contrôle qui n'a pas pu tourner dans le bac à sable ; il se joue à la recette sur NIXUS. Décomptes relevés sous Node 22.22.2 dans le bac à sable de Claude ; les images utilisent Node 20.19.5.
 
 ## Contrôles
 
@@ -795,3 +795,87 @@ Version technique (E114), sans surface nouvelle : aucune ligne de l'application 
 | 0.9.2 · Fin de fichier : `setup.ts` n'appelle plus la fermeture | `src/test/setup.ts` | Détecté (1 en échec) |
 
 3 contournements détectés sur 3.
+
+## Version 0.9.3 : grille entière rejouée
+
+Les 53 lignes de la grille de la section 10.2 du standard ont été rejouées une à une, le 15/12/2026 au soir et le 16/12/2026, sur le code de la 0.9.3. Pour chaque ligne : le résultat, et la preuve qui a réellement tourné. « Suite » : test automatique de `backend/tests/` ou de `frontend/src/test/`, rejoué à chaque version et par GitHub Actions. « Instance » : contrôle joué par `frontend/help-capture/recette-v093.mjs` sur l'instance d'acceptance, derrière son vrai nginx (39 contrôles conformes le 15/12/2026 sur la 0.9.2, dont le `nginx.conf` est celui de la 0.9.3 ; rejoué à la recette de la 0.9.3). « À la main » : commande lancée dans l'atelier, résultat lu.
+
+| # | Famille | Faille à exclure | Résultat | Preuve rejouée |
+| --- | --- | --- | --- | --- |
+| 1 | Secrets | Secret en dur, `.env` commité | Conforme | Suite : `securite.test.js` (motifs, aucun secret de repli), `depot.test.js` ; archive relue par `tar tzf` : ni `.env`, ni base |
+| 2 | Secrets | `.env`, `.git`, sauvegarde servis par le web | Conforme | Instance : `/.env`, `/.git/config`, `/.htpasswd` répondent 404 ; `/backup.zip`, `/package.json`, `/docker-compose.yml`, `/app.db` rendent la page de l'application, jamais un fichier |
+| 3 | Secrets | Traces affichées | Conforme | Suite : `securite.test.js` ; instance : cinq erreurs provoquées, aucune pile, aucun chemin, aucun SQL |
+| 4 | Secrets | Identifiants par défaut | Conforme | Suite : `api.test.js` (base neuve sans compte) ; à la main : démarrage refusé, code 1, avec un secret d'exemple, un secret absent, un environnement absent et le mode test en production |
+| 5 | Secrets | CORS `*` | Conforme | Instance : une origine inconnue ne reçoit aucun `Access-Control-Allow-Origin`, la demande préalable non plus ; l'application ne pose aucun en-tête CORS |
+| 6 | Secrets | Cookies mal posés, HTTPS non forcé | Conforme | Suite : `securite.test.js` ; instance : cookie `HttpOnly`, `Secure`, `SameSite=Strict`, invisible du code de la page ; HTTP redirigé en 301 |
+| 7 | Secrets | En-têtes absents | Conforme, HSTS en attente | Instance : politique de contenu sans `'unsafe-inline'` sur les scripts, cadre refusé, type imposé, référent limité, sur `/` et sur `/api/version` ; HSTS reste en commentaire tant que le certificat est auto-signé (`docs/fr/EXPLOITATION.md`) |
+| 8 | Authentification | Route sans authentification | Conforme | Suite : `securite.test.js` (toute route hors liste écrite répond 401), `mcp.test.js` ; instance : cinq routes et le connecteur fermés sans session ; les routes libres sont dans `docs/fr/REFERENCE.md` |
+| 9 | Authentification | Mot de passe faible ou mal haché | Conforme | Suite : `grille.test.js` (nouveau) : bcrypt à dix tours partout, ni md5 ni sha1 |
+| 10 | Authentification | Pas de limite, pas de MFA | Conforme pour la limite ; MFA non jouée | Suite : `limite-connexion.test.js` (seizième essai 429) ; la MFA vient d'Entra ID, dont la recette réelle attend l'inscription d'application (E5) |
+| 11 | Authentification | Jeton mal vérifié | Conforme, test à compléter | Suite : `sso.test.js` (signature fausse, autre locataire, autre audience, expiré, `nonce` différent : refusés) ; `oidc.js` refuse tout algorithme autre que RS256, sans test propre à `alg: none` (E115). La session est un jeton opaque, pas un JWT |
+| 12 | Authentification | Session non invalidée | Conforme | Suite : `securite.test.js`, `api.test.js`, `sso.test.js` (déconnexion et désactivation ferment la session) |
+| 13 | Authentification | Réinitialisation devinable | Sans objet | Aucune réinitialisation par jeton : l'administrateur donne un mot de passe provisoire, à changer à la première connexion |
+| 14 | Autorisation | IDOR | Conforme par domaine, test générique à écrire | Suite : `courrier`, `pieces`, `attribution`, `traitement`, `confidentialite`, `tickets`, `sortant`, `taches`, `suppleances`, `contacts-liens`, `lot-favoris-rgpd`, `releve-circuits-stats`, `connecteurs` (une personne d'une autre entité ou d'un autre service est refusée) ; pas de test généré route par route (E115) |
+| 15 | Autorisation | Contrôle côté client seulement | Conforme | Suite : les mêmes fichiers rejouent chaque écriture avec le rôle le plus bas (403) ; l'écran lit le champ `rights` rendu par le serveur |
+| 16 | Autorisation | Rôle modifiable dans la requête | Conforme | Suite : `api.test.js` ; instance : un corps portant `user_role` et `is_admin_local` est refusé (400) et le compte ne change pas |
+| 17 | Autorisation | Mass assignment | Conforme | Suite : `grille.test.js` (nouveau) : les 99 écritures à corps JSON ont un schéma fermé ; les 27 écritures sans corps et les 7 objets imbriqués ouverts sont dans une liste écrite, avec leur raison |
+| 18 | Autorisation | Clé de service côté client | Conforme | À la main : recherche de motifs de clés dans `frontend/dist`, aucun résultat |
+| 19 | Injections | SQL | Conforme | Suite : `securite.test.js` (aucune interpolation de valeur), `listes.test.js` (filtres et tris) ; instance : un tri piégé répond 400 |
+| 20 | Injections | Commandes système | Conforme | Suite : `securite.test.js` (aucun `child_process` dans `src/`) |
+| 21 | Injections | XSS | Conforme | Suite : `help.test.ts` (aucun `dangerouslySetInnerHTML`) ; les courriels partent en texte seul ; à la main : aucun attribut d'événement en ligne dans la page construite |
+| 22 | Injections | Chemin de fichier | Conforme | Suite : `pieces.test.js`, `defense-e100.test.js` |
+| 23 | Injections | SSRF | Écart (E115) | Un webhook accepte `http` et une adresse interne : sur un réseau où les applications métier sont internes, c'est voulu, mais le standard demande un refus par défaut avec une exception en paramètre. Réservé à l'administrateur, 5 secondes, aucune redirection suivie, réponse non gardée (`connecteurs.test.js`) |
+| 24 | Injections | Gabarit | Conforme | Suite : `accuses.test.js` (variable inconnue refusée et nommée, aucune évaluation) |
+| 25 | Validation | Aucune validation serveur | Conforme | Suite : `grille.test.js` (nouveau) : schéma de corps sur toute écriture, schéma de paramètres sur les 109 routes à identifiant |
+| 26 | Validation | Dépôt sans contrôle | Conforme | Suite : `pieces.test.js`, `sortant-serie.test.js`, `tickets.test.js`, `connecteurs.test.js` (type réel, taille, accès sans session) |
+| 27 | Validation | Désérialisation | Conforme | Suite : `securite.test.js` (ni `eval`, ni `Function`) |
+| 28 | API | Pas de limite de débit | Conforme | À la main, hors mode test : la 121e écriture et la 3 001e lecture d'une minute répondent 429 `TOO_MANY` |
+| 29 | API | Routes de test laissées | Conforme | Suite : `documentation.test.js` (nouveau) : les routes montées sont exactement celles de `docs/fr/REFERENCE.md` ; `securite.test.js` (mode test refusé en production) |
+| 30 | API | Exposition excessive | Conforme | Suite : `grille.test.js` (nouveau) : toutes les lectures sans identifiant, pour trois rôles, sans empreinte, secret ni jeton ; instance : six réponses relues |
+| 31 | API | Logique contournable | Conforme | Suite : `traitement.test.js`, `sortant.test.js`, `releve-circuits-stats.test.js` (transitions interdites refusées) |
+| 32 | API | Courses | Conforme | Suite : `courrier.test.js` (vingt enregistrements simultanés), `pieces.test.js` |
+| 33 | API | CSRF | Conforme | Suite : `securite.test.js`, `pieces.test.js` ; instance : écriture sans jeton 403 |
+| 34 | Dépendances | CVE connues | Conforme en production ; écart connu en développement | `npm audit --omit=dev` : 0 dans les deux dossiers. Alertes Dependabot du dépôt le 15/12/2026 : 5 ouvertes, toutes sur des outils de développement : 1 haute (`unzipper`, chaîne `exceljs`, tests du serveur seulement, E86) et 4 modérées (`glob`, `minimatch`, chaîne `eslint`, E34). Aucune alerte CodeQL ouverte |
+| 35 | Dépendances | Paquet hors liste | Écart connu | Dépendances hors de la section 4 du standard ou d'une autre génération, toutes consignées : E16, E27, E87 |
+| 36 | Dépendances | Pas de verrou | Conforme | Suite : `grille.test.js` (nouveau) : `npm ci` seulement dans les deux Dockerfile, images à version fixée |
+| 37 | Dépendances | CDN | Conforme | À la main : aucune adresse extérieure chargée par la page ni par les styles construits ; police embarquée |
+| 38 | Données | Base exposée | Conforme ; port de PostgreSQL sans objet | Suite : `grille.test.js` (aucun port publié pour l'API ni pour la base) ; PostgreSQL ne tourne pas encore sur l'instance |
+| 39 | Données | Stockage public | Conforme | Suite : `pieces.test.js` ; instance : contenu d'une pièce refusé sans session |
+| 40 | Données | Journaux bavards | Conforme | À la main : aucun appel au journal n'écrit un corps, un jeton ou un mot de passe ; sur l'instance le 15/12/2026, après une recette de 456 contrôles : ni mot de passe du compte de recette, ni cookie, ni jeton dans le journal du conteneur |
+| 41 | Données | Sauvegardes absentes ou publiques | Conforme pour la sauvegarde ; restauration non jouée | 53 sauvegardes conservées le 15/12/2026, hors racine web, rotation de trente jours ; la restauration est écrite (`docs/fr/EXPLOITATION.md`) mais jamais jouée (E115, étape 8) |
+| 42 | Infrastructure | Conteneur root, image vieille | Conforme | Suite : `grille.test.js` (`USER appuser`, 10001, images fixées) ; images reconstruites à chaque installation ; dernière mesure `id -u` sur l'instance : 10001, le 27/10/2026 |
+| 43 | Infrastructure | Serveur de développement exposé | Conforme | Suite : `grille.test.js` (l'image de l'interface ne lance que nginx) |
+| 44 | Infrastructure | Ports inutiles | Conforme | Suite : `grille.test.js` (seule l'interface publie des ports) |
+| 45 | Infrastructure | Aucune alerte | Écart (E115) | Connexions réussies et refusées, créations de compte, écritures et réglages de connexion sont au journal d'audit ; aucune alerte par courriel ni par webhook sur une rafale de refus, la création d'un administrateur ou le changement d'un réglage de sécurité |
+| 46 | LLM et MCP | Injection indirecte | Règle en place ; jeu de textes piégés non joué | Les instructions du serveur disent que tout contenu lu est une donnée ; toute annulation passe en deux temps (`mcp.test.js`). Aucun assistant n'a encore été relié à une instance : le jeu de textes piégés n'a pas été joué (E115) |
+| 47 | LLM et MCP | Outils trop puissants | Conforme | Suite : `mcp.test.js` (parité des routes et des outils, confirmation en deux appels) ; aucun outil n'exécute de SQL libre |
+| 48 | LLM et MCP | Fuite des instructions | Conforme | Revue du 15/12/2026 : les instructions ne portent ni secret ni donnée d'une personne |
+| 49 | LLM et MCP | Épuisement de budget | Conforme | Suite : `grille.test.js` (nouveau) : 60 appels par minute et par personne, le suivant répond 429, une autre personne n'est pas bloquée |
+| 50 | LLM et MCP | Données sensibles à un modèle externe | Sans objet | L'application n'appelle aucun modèle : l'assistant de l'écran reconnaît des mots clés, sans appel au serveur (`chatbot.test.tsx`) |
+| 51 | Facteurs humains | Code jamais relu | Non joué | La revue par le responsable de l'application reste à obtenir, en particulier pour le serveur OAuth (E106) et l'import de la configuration (E110) |
+| 52 | Facteurs humains | « Ça marche » pris pour « c'est sûr » | Conforme | Ce document, rempli ligne par ligne |
+| 53 | Facteurs humains | Correctif sans revue | Conforme | Un correctif est une version : nouveau numéro, toutes les suites, installation et recette (0.9.1, 0.9.2) |
+
+Bilan des 53 lignes : 46 conformes, dont 7 avec une réserve dite dans le tableau (HSTS, MFA, test `alg`, test générique IDOR, alertes sur des outils de développement, port de PostgreSQL, restauration) ; 3 écarts (SSRF, alertes, dépendances hors liste) ; 1 ligne où la règle est en place mais le contrôle n'a pas été joué (textes piégés) ; 1 ligne non jouée (revue) ; 2 sans objet. Les trois contrôles qui ne restent jamais « non joués » (secrets commités, contrôle d'accès côté serveur, IDOR) ont tous tourné et sont conformes.
+
+Ce que la relecture a ajouté à la suite automatique : `backend/tests/grille.test.js` (5 tests) et `backend/tests/documentation.test.js` (5 tests), et le script `frontend/help-capture/recette-v093.mjs` (39 contrôles sur l'instance). Ce qu'elle laisse ouvert est réuni dans l'écart E115, à traiter avant la mise en production.
+
+### Preuves d'échec de la version 0.9.3 (16/12/2026)
+
+Chaque contrôle ajouté par la 0.9.3 a été neutralisé dans le code réel, un à la fois, par `node docs/essais/preuves-echec.mjs serveur 0.9.3` ; la suite qui le couvre a été rejouée, puis le fichier restauré.
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| 0.9.3 · Grille : l’empreinte du mot de passe rendue par la liste des comptes | `src/services/users.js` | Détecté (1 en échec) |
+| 0.9.3 · Grille : limite du connecteur MCP retirée | `src/app.js` | Détecté (1 en échec) |
+| 0.9.3 · Grille : limite du connecteur MCP commune à tous au lieu d’être par personne | `src/app.js` | Détecté (1 en échec) |
+| 0.9.3 · Grille : mot de passe haché à quatre tours | `src/services/users.js` | Détecté (1 en échec) |
+| 0.9.3 · Grille : une écriture sans schéma de corps (paramètres de l’instance) | `src/routes/settings.js` | Détecté (1 en échec) |
+| 0.9.3 · Grille : npm install dans le Dockerfile du serveur | `Dockerfile` | Détecté (1 en échec) |
+| 0.9.3 · Grille : port de l’API publié | `docker-compose.yml` | Détecté (1 en échec) |
+| 0.9.3 · Documentation : une route montée sans régénérer la référence | `src/app.js` | Détecté (1 en échec) |
+| 0.9.3 · Documentation : un paramètre ajouté sans régénérer la référence | `src/settings.js` | Détecté (1 en échec) |
+| 0.9.3 · Documentation : une section perdue dans la traduction néerlandaise | `docs/nl/EXPLOITATION.md` | Détecté (1 en échec) |
+| 0.9.3 · Documentation : un terme de code changé dans la traduction anglaise | `docs/en/MCP.md` | Détecté (1 en échec) |
+
+11 contournements détectés sur 11.
