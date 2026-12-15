@@ -1,4 +1,4 @@
-# Grille de sécurité, version 0.6.6 du 15/12/2026
+# Grille de sécurité, version 0.6.7 du 15/12/2026
 
 Résultat de la grille de la section 10.2 du standard. « Automatisé » : test qui tourne à chaque `npm test`. « Non joué » : contrôle qui n'a pas pu tourner dans le bac à sable ; il se joue à la recette sur NIXUS. Décomptes relevés sous Node 22.22.2 dans le bac à sable de Claude ; les images utilisent Node 20.19.5.
 
@@ -571,3 +571,36 @@ Preuves d'échec, banc `node docs/essais/preuves-echec.mjs serveur 0.6.6` puis `
 | Fiche : courriers envoyés non montrés | `src/components/ContactDrawer.tsx` | Détecté (1 en échec) |
 
 17 contournements détectés sur 17.
+
+## Version 0.6.7
+
+Traitement en lot (CE-154), favoris et filtres enregistrés (CE-155), écran RGPD (CG-014) : `services/batch.js`, `services/favorites.js`, `services/gdpr.js`, `routes/lot-favoris-rgpd.js`.
+
+- Lot : aucun droit propre ; chaque courrier passe par `attribution.attribute`, `processing.take` ou `processing.close`, avec leurs contrôles, leur historique et leur journal. 100 identifiants au plus (ajv). Un refus n'arrête pas le lot. Le numéro d'un courrier refusé n'est rendu que si la personne le lit (`canSeeMail`), sinon `null` : pas de fuite d'existence. Journal `mail.batch` chiffré, sans objet. Outil MCP en deux temps.
+- Export d'une sélection : le filtre `ids` (motif strict, 200 au plus) s'ajoute aux conditions de droits de la liste ; il restreint, n'élargit jamais. Un courrier d'une autre entité cité dans `ids` n'apparaît pas.
+- Favoris : étoile seulement sur un courrier lisible ; la bannette `favoris` recalcule la portée du jour (registre : entité ; agent : services, agent nommé, désignations) avec la visibilité de la confidentialité ; une étoile ne donne aucun droit. Journal `mail.favorite` et `mail.unfavorite`.
+- Filtres enregistrés : propres à la personne (un filtre d'autrui répond 404) ; paramètres d'adresse seulement, relus par la liste avec ses contrôles ; 30 par écran ; requêtes paramétrées.
+- Écran RGPD : lecture par l'administrateur et l'auditeur, écriture par l'administrateur ; aucun contenu de courrier ; le journal `gdpr.update` note les champs changés, jamais les textes ; `gdpr.retention` note l'ancienne et la nouvelle durée.
+
+`npm audit --omit=dev` : 0 vulnérabilité dans les deux dossiers. Aucune dépendance ajoutée.
+
+Preuves d'échec, banc `node docs/essais/preuves-echec.mjs serveur 0.6.7` puis `interface 0.6.7` :
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| Lot : numéro d’un courrier invisible révélé | `services/batch.js` | Détecté (1 en échec) |
+| Lot : un refus arrête le lot | `services/batch.js` | Détecté (3 en échec) |
+| Lot : attribution sans service acceptée | `services/batch.js` | Détecté (1 en échec) |
+| Export : sélection ignorée | `services/mails.js` | Détecté (1 en échec) |
+| Favori : étoile sur un courrier non lisible | `services/favorites.js` | Détecté (1 en échec) |
+| Favoris : courrier hors portée de l’agent montré | `services/attribution.js` | Détecté (1 en échec) |
+| Filtre : suppression du filtre d’une autre personne | `services/favorites.js` | Détecté (1 en échec) |
+| RGPD : lecture ouverte au registre | `services/gdpr.js` | Détecté (2 en échec) |
+| RGPD : textes modifiables par l’auditeur | `services/gdpr.js` | Détecté (1 en échec) |
+| RGPD : durée modifiable par l’auditeur | `services/gdpr.js` | Détecté (1 en échec) |
+| Lot : motif d’attribution non envoyé | `src/components/BatchBar.tsx` | Détecté (1 en échec) |
+| Étoile : le clic ouvre aussi la fiche | `src/components/FavoriteStar.tsx` | Détecté (1 en échec) |
+| Filtre : enregistré avec la page | `src/components/SavedFilters.tsx` | Détecté (1 en échec) |
+| RGPD : écran modifiable par l’auditeur | `src/pages/GdprPage.tsx` | Détecté (1 en échec) |
+
+14 contournements détectés sur 14.

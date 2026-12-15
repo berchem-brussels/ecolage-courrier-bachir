@@ -16,7 +16,7 @@ const { REGISTER_ROLES, AGENT_ROLES, assertRegister, registerEntities, rolesOf }
 const { STATUS_SQL, serviceIdsOf, isRegister, isMemberOf, mailRights, visibilitySql, levelOf, actingIds } = require('./access');
 const { notify } = require('./notifications');
 
-const BOXES = ['a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos'];
+const BOXES = ['a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos', 'favoris'];
 
 function loadMail(id) {
   const m = getDb().prepare(`SELECT m.id, m.number, m.entity_id, ${STATUS_SQL} AS status, m.processing, m.service_id, m.agent_id, m.return_reason
@@ -172,6 +172,7 @@ function returnToSecretariat(user, mailId, reason, channel = 'api') {
 /** Entités où la personne a un rôle qui ouvre cette bannette. */
 function boxEntities(user, box) {
   if (box === 'a_attribuer') return registerEntities(user);
+  if (box === 'favoris') return [...new Set(rolesOf(user).filter((r) => [...REGISTER_ROLES, ...AGENT_ROLES].includes(r.role)).map((r) => r.entity_id))];
   return [...new Set(rolesOf(user).filter((r) => AGENT_ROLES.includes(r.role)).map((r) => r.entity_id))];
 }
 
@@ -201,6 +202,26 @@ function boxConditionRaw(user, box, entityId) {
       named.push(e, ...ids);
     }
     return { sql: `((${groups.join(' OR ')} OR (m.id IN (SELECT mail_id FROM mail_designees WHERE user_id = ?) AND m.entity_id IN (${marks(ents)}))) AND m.status = 'enregistre' AND m.processing <> 'clos')`, params: [...named, user.id, ...ents] };
+  }
+  if (box === 'favoris') {
+    // Favoris (CE-155, 0.6.7) : courriers marqués d'une étoile par la personne, que la personne lit encore aujourd'hui. Registre : toute
+    // l'entité ; agent : ses services (traitant ou copie), les courriers dont il est l'agent nommé (ou l'absent qu'il remplace) et ceux où il
+    // est désigné. Un courrier réattribué hors de sa portée disparaît des favoris sans que l'étoile soit effacée. Courriers annulés exclus.
+    const parts = [];
+    const favParams = [];
+    for (const e of ents) {
+      if (isRegister(user, e)) { parts.push('(m.entity_id = ?)'); favParams.push(e); continue; }
+      const services = serviceIdsOf(user.id, e);
+      const named = actingIds(user, e);
+      let cond = `m.agent_id IN (${marks(named)}) OR m.id IN (SELECT mail_id FROM mail_designees WHERE user_id = ?)`;
+      favParams.push(e, ...named, user.id);
+      if (services.length > 0) {
+        cond += ` OR m.service_id IN (${marks(services)}) OR m.id IN (SELECT mail_id FROM mail_copies WHERE service_id IN (${marks(services)}))`;
+        favParams.push(...services, ...services);
+      }
+      parts.push(`(m.entity_id = ? AND (${cond}))`);
+    }
+    return { sql: `((${parts.join(' OR ')}) AND m.status <> 'annule' AND m.id IN (SELECT mail_id FROM mail_favorites WHERE user_id = ?))`, params: [...favParams, user.id] };
   }
   if (box === 'clos') {
     // Courriers clos de mes services (traitant ou copie) ou dont je suis l'agent nommé : ils quittent les autres bannettes.
@@ -249,7 +270,7 @@ function counts(user, { entity_id: entityId } = {}) {
   const db = getDb();
   const hasRole = rolesOf(user).some((r) => (!entityId || r.entity_id === Number(entityId)) && [...REGISTER_ROLES, ...AGENT_ROLES].includes(r.role));
   if (entityId && !hasRole) throw new AppError(403, 'FORBIDDEN');
-  const out = { a_enregistrer: 0, a_attribuer: 0, mon_service: 0, moi: 0, en_copie: 0, clos: 0 };
+  const out = { a_enregistrer: 0, a_attribuer: 0, mon_service: 0, moi: 0, en_copie: 0, clos: 0, favoris: 0 };
   const ents = registerEntities(user).filter((e) => !entityId || e === Number(entityId));
   if (ents.length > 0) {
     out.a_enregistrer = db.prepare(`SELECT COUNT(*) AS n FROM pieces WHERE status = 'a_enregistrer' AND entity_id IN (${ents.map(() => '?').join(', ')})`).get(...ents).n;

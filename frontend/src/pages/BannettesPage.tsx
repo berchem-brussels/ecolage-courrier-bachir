@@ -3,6 +3,8 @@
  * Secrétariat et gestionnaire : « À enregistrer » (la file de dépôt) et « À attribuer ».
  * Agent et responsable de service : « Mon service », « Moi » et « En copie ».
  * L'onglet et l'entité se gardent dans l'adresse ; ?courrier=<id> ouvre la fiche (lien de la cloche).
+ * Version 0.6.7 : onglet « Favoris » pour tous (CE-155), étoile, filtres enregistrés, sélection et traitement en lot (CE-154) : attribuer
+ * dans les bannettes du registre, prendre en charge et clore dans celles des agents.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Card, Space, Table, Tabs, Tag, Typography, message } from 'antd';
@@ -22,13 +24,16 @@ import DueTag from '../components/DueTag';
 import ExportMenu from '../components/ExportMenu';
 import PrintableList from '../components/PrintableList';
 import { applySort, fetchAll, filtersFromParams, sortFromParams, sorterProps } from '../listQuery';
+import BatchBar, { type BatchAction } from '../components/BatchBar';
+import FavoriteStar from '../components/FavoriteStar';
+import SavedFilters from '../components/SavedFilters';
 
-type Box = 'a_enregistrer' | 'a_attribuer' | 'mon_service' | 'moi' | 'en_copie' | 'clos';
+type Box = 'a_enregistrer' | 'a_attribuer' | 'mon_service' | 'moi' | 'en_copie' | 'clos' | 'favoris';
 type Counts = Record<Box, number>;
-const REGISTER_BOXES: Box[] = ['a_enregistrer', 'a_attribuer'];
-const AGENT_BOXES: Box[] = ['mon_service', 'moi', 'en_copie', 'clos'];
+const REGISTER_BOXES: Box[] = ['a_enregistrer', 'a_attribuer', 'favoris'];
+const AGENT_BOXES: Box[] = ['mon_service', 'moi', 'en_copie', 'clos', 'favoris'];
 const PAGE_SIZE = 20;
-const ZERO: Counts = { a_enregistrer: 0, a_attribuer: 0, mon_service: 0, moi: 0, en_copie: 0, clos: 0 };
+const ZERO: Counts = { a_enregistrer: 0, a_attribuer: 0, mon_service: 0, moi: 0, en_copie: 0, clos: 0, favoris: 0 };
 
 export default function BannettesPage() {
   const { t, lang } = useI18n();
@@ -53,6 +58,7 @@ export default function BannettesPage() {
   const [counts, setCounts] = useState<Counts>(ZERO);
   const [loading, setLoading] = useState(false);
   const [current, setCurrent] = useState<Mail | null>(null);
+  const [selected, setSelected] = useState<number[]>([]);
   const simple = user?.ui_mode !== 'complet';
   const fail = useCallback((e: unknown) => message.error(e instanceof ApiError ? e.message : t('common.error')), [t]);
 
@@ -70,6 +76,7 @@ export default function BannettesPage() {
     } catch (e) { fail(e); } finally { setLoading(false); }
   }, [entity, box, listKey, page, fail]);
   useEffect(() => { load(); }, [load]);
+  useEffect(() => { setSelected([]); }, [entity, box, listKey, page]);
 
   // Impression : toute la bannette filtrée, puis la boîte d'impression du navigateur.
   const print = async () => {
@@ -109,7 +116,10 @@ export default function BannettesPage() {
     return (<div><Typography.Title level={1} style={{ fontSize: 22 }}>{t('bannettes.title')}</Typography.Title><Alert type="info" showIcon message={t('bannettes.norole')} /></div>);
   }
 
+  // Actions en lot : le registre attribue ; l'agent prend en charge et clôt. La bannette « Clos » n'a que l'export.
+  const batchActions: BatchAction[] = box === 'clos' ? [] : (keepsRegister ? ['attribute'] : ['take', 'close']);
   const columns = [
+    { title: <span className="sr-only">{t('fav.column')}</span>, key: 'fav', width: 44, render: (_: unknown, m: Mail) => <FavoriteStar key={`${m.id}-${m.favorite ? 1 : 0}`} id={m.id} value={!!m.favorite} onChange={() => { if (box === 'favoris') load(); else api.get<Counts>(`/mails/counts${qs({ entity_id: entity?.id })}`).then((c) => setCounts({ ...ZERO, ...c })).catch(() => {}); }} /> },
     { title: t('mail.number'), dataIndex: 'number', key: 'number', ...sorterProps('number', params), render: (n: string, m: Mail) => (
       <span style={{ whiteSpace: 'nowrap' }}>
         <span style={{ fontWeight: 600 }}>{n}</span><LevelTag level={m.confidentiality} />
@@ -146,9 +156,12 @@ export default function BannettesPage() {
         <Tabs activeKey={box} onChange={changeTab} aria-label={t('bannettes.tabs')}
           items={boxes.map((b) => ({ key: b, label: `${t(`box.${b}`)} (${counts[b]})` }))} />
         <ListFilters entityId={entity?.id} params={params} setParams={setParams} />
+        <div style={{ marginBottom: 12 }}><SavedFilters screen="bannettes" /></div>
+        <BatchBar entityId={entity?.id} ids={selected} actions={batchActions} exportQuery={{ box, entity_id: entity?.id }} onDone={() => { setSelected([]); load(); }} onClear={() => setSelected([])} />
         <Table<Mail> rowKey="id" size="middle" loading={loading} dataSource={rows} columns={columns}
           locale={{ emptyText: t(`box.empty.${box}`) }} scroll={{ x: 'max-content' }}
-          onRow={(r) => ({ onClick: () => setCurrent(r), style: { cursor: 'pointer' } })}
+          onRow={(r) => ({ onClick: (e) => { if (!(e.target as HTMLElement).closest('.ant-table-selection-column')) setCurrent(r); }, style: { cursor: 'pointer' } })}
+          rowSelection={{ selectedRowKeys: selected, onChange: (k) => setSelected(k as number[]), getCheckboxProps: (r) => ({ 'aria-label': `${t('batch.select')} ${r.number}` }) as never }}
           onChange={(_p, _f, sorter, extra) => { if (extra.action === 'sort') setParams(applySort(params, sorter as never)); }}
           pagination={{ current: page, pageSize: PAGE_SIZE, total, showSizeChanger: false,
             onChange: (p) => { const n = new URLSearchParams(params); n.set('page', String(p)); setParams(n); } }} />

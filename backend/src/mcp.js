@@ -39,6 +39,9 @@ const faq = require('./services/faq');
 const processing = require('./services/processing');
 const conf = require('./services/confidentiality');
 const closeReasons = require('./services/close-reasons');
+const batchSvc = require('./services/batch');
+const favoritesSvc = require('./services/favorites');
+const gdprSvc = require('./services/gdpr');
 
 const PROTOCOL_VERSION = '2025-03-26';
 const CONFIRM_TTL_MS = 5 * 60 * 1000;
@@ -379,6 +382,40 @@ const TOOLS = [
     nl: 'Voegt een dubbel contact (id) samen met het behouden contact (into_id), met een reden: brieven en gekoppelde personen overgezet, dubbel gedeactiveerd.',
     summary: (u, a) => ({ action: 'merge_contacts', from: contacts.get(u, a.id), into: contacts.get(u, a.into_id), reason: a.reason }),
     run: (u, a) => contacts.merge(u, a.id, a.into_id, a.reason, 'mcp') },
+  // Version 0.6.7 (CE-154, CE-155, CG-014). Le lot change plusieurs courriers : deux appels (prepare_ puis confirm_).
+  { name: 'batch_mails', route: 'POST /api/mails/batch', confirm: true, schema: S.mailBatch,
+    fr: 'Traite plusieurs courriers à la fois (1 à 100 identifiants) : attribuer à un service (service_id, motif si le service change), prendre en charge, ou clore (close_reason_id, note facultative). Chaque courrier est contrôlé avec les droits de la personne ; le bilan dit ce qui est fait et pourquoi un courrier est refusé.',
+    nl: 'Verwerkt meerdere brieven tegelijk (1 tot 100 identificaties): toewijzen aan een dienst (service_id, reden als de dienst wijzigt), in behandeling nemen, of afsluiten (close_reason_id, optionele nota). Elke brief wordt gecontroleerd met de rechten van de persoon; het overzicht zegt wat gedaan is en waarom een brief geweigerd wordt.',
+    summary: (u, a) => ({ action: 'batch_mails', batch_action: a.action, count: a.ids.length, ids: a.ids, service_id: a.service_id || null, close_reason_id: a.close_reason_id || null }),
+    run: (u, a) => batchSvc.run(u, a, 'mcp') },
+  { name: 'set_mail_favorite', route: 'PUT /api/mails/:id/favorite', schema: withId(S.mailFavorite),
+    fr: 'Pose (favorite: true) ou retire (false) l’étoile de la personne sur un courrier qu’elle lit ; les favoris se listent avec list_mails et box « favoris ».',
+    nl: 'Plaatst (favorite: true) of verwijdert (false) de ster van de persoon op een brief die ze leest; de favorieten worden opgelijst met list_mails en box « favoris ».',
+    run: (u, { id, favorite }) => favoritesSvc.setFavorite(u, id, favorite, 'mcp') },
+  { name: 'list_saved_filters', route: 'GET /api/saved-filters', read: true, schema: S.savedFilterList,
+    fr: 'Liste les filtres enregistrés de la personne (registre, bannettes, courrier sortant) : nom et paramètres d’adresse de la liste.',
+    nl: 'Lijst de bewaarde filters van de persoon op (register, postbakken, uitgaande post): naam en adresparameters van de lijst.',
+    run: (u, a) => favoritesSvc.listFilters(u, a) },
+  { name: 'create_saved_filter', route: 'POST /api/saved-filters', schema: S.savedFilterCreate,
+    fr: 'Enregistre un filtre de la personne : écran (registre, bannettes, sortant), nom, paramètres d’adresse de la liste (par exemple statut=clos&du=2026-01-01).',
+    nl: 'Bewaart een filter van de persoon: scherm (registre, bannettes, sortant), naam, adresparameters van de lijst (bijvoorbeeld statut=clos&du=2026-01-01).',
+    run: (u, a) => favoritesSvc.createFilter(u, a, 'mcp') },
+  { name: 'delete_saved_filter', route: 'DELETE /api/saved-filters/:id', confirm: true, schema: idSchema,
+    fr: 'Supprime un filtre enregistré de la personne.', nl: 'Verwijdert een bewaarde filter van de persoon.',
+    summary: (u, a) => ({ action: 'delete_saved_filter', filter: favoritesSvc.listFilters(u).find((f) => f.id === a.id) || null }),
+    run: (u, a) => favoritesSvc.deleteFilter(u, a.id, 'mcp') },
+  { name: 'get_gdpr', route: 'GET /api/gdpr', read: true, schema: { type: 'object', properties: {}, additionalProperties: false },
+    fr: 'Lit l’écran RGPD (administrateur ou auditeur) : registre article 30 et droits des personnes en FR et en NL, état de l’AIPD, contact du DPO, durées de conservation par type de courrier, tiers destinataires.',
+    nl: 'Leest het AVG-scherm (beheerder of auditor): register artikel 30 en rechten van de personen in FR en NL, stand van de GEB, contact van de DPO, bewaartermijnen per brieftype, derde ontvangers.',
+    run: (u) => gdprSvc.view(u) },
+  { name: 'update_gdpr', route: 'PUT /api/gdpr', schema: S.gdprTexts,
+    fr: 'Modifie les textes de l’écran RGPD (administrateur) : registre article 30 et droits des personnes en FR et en NL, contact du DPO, état et référence de l’AIPD.',
+    nl: 'Wijzigt de teksten van het AVG-scherm (beheerder): register artikel 30 en rechten van de personen in FR en NL, contact van de DPO, stand en referentie van de GEB.',
+    run: (u, a) => gdprSvc.updateTexts(u, a, 'mcp') },
+  { name: 'update_mail_type_retention', route: 'PUT /api/gdpr/retention/:id', schema: withId(S.gdprRetention),
+    fr: 'Règle la durée de conservation (en années, vide si non fixée) et sa référence pour un type de courrier (administrateur) ; appliquée par la tâche de conservation à l’étape 20.',
+    nl: 'Stelt de bewaartermijn (in jaren, leeg indien niet vastgelegd) en haar referentie in voor een brieftype (beheerder); toegepast door de bewaartaak in stap 20.',
+    run: (u, { id, ...a }) => gdprSvc.updateRetention(u, id, a, 'mcp') },
   ...resourceTools({ singular: 'mail_type', plural: 'mail_types', route: '/api/mail-types', svc: types,
     schemas: { list: S.typeList, create: S.typeCreate, update: S.typeUpdate },
     fr: { one: 'un type de courrier', plural: 'types de courrier' }, nl: { one: 'een brieftype', plural: 'brieftypes' } }),

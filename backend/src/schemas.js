@@ -114,11 +114,25 @@ module.exports = {
     lang: T.en('fr', 'nl', 'autre'), company_number: T.str(20), organisation_id: { type: ['integer', 'null'], minimum: 1 },
   }),
   contactMerge: obj({ into_id: T.int(1), reason: T.reqStr(500) }, ['into_id', 'reason']),
+  // Version 0.6.7 : traitement en lot (CE-154), favoris et filtres enregistrés (CE-155), écran RGPD (CG-014).
+  mailBatch: obj({
+    action: T.en('attribute', 'take', 'close'),
+    ids: { type: 'array', items: T.int(1), minItems: 1, maxItems: 100, uniqueItems: true },
+    service_id: T.int(1), reason: T.str(500), close_reason_id: T.int(1), note: T.str(1000),
+  }, ['action', 'ids']),
+  mailFavorite: obj({ favorite: T.bool() }, ['favorite']),
+  savedFilterList: obj({ screen: T.en('registre', 'bannettes', 'sortant') }),
+  savedFilterCreate: obj({ screen: T.en('registre', 'bannettes', 'sortant'), name: T.reqStr(80), query: { type: 'string', maxLength: 1000 } }, ['screen', 'name', 'query']),
+  gdprTexts: obj({
+    register_fr: T.text(20000), register_nl: T.text(20000), rights_fr: T.text(20000), rights_nl: T.text(20000),
+    dpo_contact: T.str(500), aipd_status: T.en('a_faire', 'en_cours', 'validee'), aipd_ref: T.str(500),
+  }),
+  gdprRetention: obj({ retention_years: { type: ['integer', 'null'], minimum: 0, maximum: 100 }, retention_ref: T.str(300) }),
 
   mailList: listQuery({
     entity_id: T.int(1), status: T.en('enregistre', 'en_traitement', 'clos', 'annule'), year: T.int(2000, 2999), channel: T.en('courrier', 'recommande', 'colis', 'guichet'),
     // Bannette (CE-120) : sans ce paramètre, le registre de l'entité.
-    box: T.en('a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos'),
+    box: T.en('a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos', 'favoris'),
     // Filtres et tri (CE-121) : gardés dans l'adresse de la page.
     date_from: T.date(), date_to: T.date(), type_id: T.int(1), service_id: T.int(1), sender_contact_id: T.int(1),
     urgency: T.en('normale', 'urgente'), confidentiality: T.en('normal', 'restreint', 'confidentiel'),
@@ -128,7 +142,9 @@ module.exports = {
   // Export de toute liste avec ses filtres (CE-127) : mêmes paramètres que la liste, sans page.
   mailExport: obj({
     format: T.en('csv', 'xlsx'), lang: T.en('fr', 'nl'), q: T.str(100), entity_id: T.int(1), status: T.en('enregistre', 'en_traitement', 'clos', 'annule'), year: T.int(2000, 2999),
-    channel: T.en('courrier', 'recommande', 'colis', 'guichet'), box: T.en('a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos'),
+    channel: T.en('courrier', 'recommande', 'colis', 'guichet'), box: T.en('a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos', 'favoris'),
+    // Sélection d'une liste (traitement en lot, CE-154) : identifiants séparés par des virgules, au plus 200 ; les droits de la liste s'appliquent.
+    ids: { type: 'string', maxLength: 1600, pattern: '^[1-9][0-9]{0,8}(,[1-9][0-9]{0,8}){0,199}$' },
     date_from: T.date(), date_to: T.date(), type_id: T.int(1), service_id: T.int(1), sender_contact_id: T.int(1),
     urgency: T.en('normale', 'urgente'), confidentiality: T.en('normal', 'restreint', 'confidentiel'),
     late: T.en('1'), due_from: T.date(), due_to: T.date(),

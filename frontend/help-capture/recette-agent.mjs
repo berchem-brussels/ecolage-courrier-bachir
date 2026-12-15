@@ -120,7 +120,7 @@ try {
     await A.page.goto(`${BASE}/`); await A.page.waitForSelector('h1'); await pause(1200);
     ok('3. Un agent arrive sur les Bannettes', /\/bannettes/.test(A.page.url()), A.page.url().replace(BASE, ''));
     const tabs = await A.page.locator('[role=tab]').allInnerTexts();
-    ok('3. Onglets de l’agent : Mon service, Moi, En copie, Clos ; aucun onglet du secrétariat', tabs.length === 4 && /Mon service/.test(tabs[0]) && /Moi/.test(tabs[1]) && /En copie/.test(tabs[2]) && /Clos/.test(tabs[3]) && !tabs.some((t) => /attribuer|enregistrer/i.test(t)), tabs.join(' | '));
+    ok('3. Onglets de l’agent : Mon service, Moi, En copie, Clos, Favoris ; aucun onglet du secrétariat', tabs.length === 5 && /Favoris/.test(tabs[4]) && /Mon service/.test(tabs[0]) && /Moi/.test(tabs[1]) && /En copie/.test(tabs[2]) && /Clos/.test(tabs[3]) && !tabs.some((t) => /attribuer|enregistrer/i.test(t)), tabs.join(' | '));
     ok('3. Le courrier est dans « Mon service »', (await text(A.page)).includes(mailNumber));
     ok('3. Le menu de l’agent n’affiche ni registre ni file « À enregistrer »', !/Registre des entrées|À enregistrer/.test(await A.page.locator('nav').innerText()));
     await A.page.locator('.ant-table-row', { hasText: mailNumber }).click();

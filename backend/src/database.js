@@ -853,6 +853,27 @@ const MIGRATIONS = [
     ALTER TABLE contacts ADD COLUMN merged_into INTEGER REFERENCES contacts(id) ON DELETE SET NULL;
     CREATE INDEX idx_contacts_organisation ON contacts(organisation_id)
   `],
+  // Version 0.6.7, fin de l'étape 15 : favoris et filtres enregistrés de chaque personne (CE-155) ; durée de conservation et sa référence par
+  // type de courrier, saisies dans l'écran RGPD (CG-014) et appliquées à l'étape 20 (CG-010).
+  ['020_favoris_rgpd', `
+    CREATE TABLE mail_favorites (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      mail_id INTEGER NOT NULL REFERENCES mails(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (user_id, mail_id)
+    );
+    CREATE TABLE saved_filters (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      screen TEXT NOT NULL CHECK (screen IN ('registre', 'bannettes', 'sortant')),
+      name TEXT NOT NULL CHECK (length(name) BETWEEN 1 AND 80),
+      query TEXT NOT NULL CHECK (length(query) <= 1000),
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_saved_filters_user ON saved_filters(user_id, screen);
+    ALTER TABLE mail_types ADD COLUMN retention_years INTEGER CHECK (retention_years IS NULL OR retention_years BETWEEN 0 AND 100);
+    ALTER TABLE mail_types ADD COLUMN retention_ref TEXT
+  `],
 ];
 
 /**

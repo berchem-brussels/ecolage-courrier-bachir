@@ -7,6 +7,7 @@ import inbox from './topics/inbox';
 import registration from './topics/registration';
 import contacts from './topics/contacts';
 import consultations from './topics/consultations';
+import gdpr from './topics/gdpr';
 import users from './topics/users';
 import entities from './topics/entities';
 import services from './topics/services';
@@ -22,7 +23,7 @@ import outgoing from './topics/outgoing';
 import outgoingBatch from './topics/outgoingBatch';
 import tasks from './topics/tasks';
 
-export const TOPICS: HelpTopic[] = [home, dashboard, bannettes, register, search, tasks, substitutions, outgoing, outgoingBatch, inbox, registration, contacts, consultations, users, entities, services, types, settings, tickets, help, accessibility];
+export const TOPICS: HelpTopic[] = [home, dashboard, bannettes, register, search, tasks, substitutions, outgoing, outgoingBatch, inbox, registration, contacts, consultations, users, entities, services, types, settings, gdpr, tickets, help, accessibility];
 
 export function topicForPath(path: string): HelpTopic | undefined {
   const clean = path.replace(/\/+$/, '') || '/';

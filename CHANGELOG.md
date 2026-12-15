@@ -1,8 +1,20 @@
 # Historique des versions
 
-Application courrier · version 0.6.6 · historique au 15/12/2026
+Application courrier · version 0.6.7 · historique au 15/12/2026
 
-## 0.6.6 du 15/12/2026, livrée, à installer, recetter et publier
+## 0.6.7 du 15/12/2026, livrée, à installer, recetter et publier
+
+Migration 020 (`mail_favorites`, `saved_filters`, `mail_types.retention_years`, `mail_types.retention_ref`). Aucune dépendance changée : construction sans `--no-cache`.
+
+- **Traitement en lot (CE-154)** : sélection dans le Registre et les Bannettes ; attribuer, prendre en charge, clore, exporter la sélection ; 100 courriers au plus ; chaque courrier contrôlé comme une action unitaire ; bilan avec la raison des refus ; `POST /api/mails/batch`, outil MCP `batch_mails` (deux temps), filtre `ids` de l'export ; journal `mail.batch`.
+- **Favoris (CE-155)** : étoile dans les listes et la fiche, onglet et compteur « Favoris » (bannette `favoris` recalculée avec les droits du jour) ; `PUT /api/mails/:id/favorite`, outil `set_mail_favorite` ; champ `favorite` dans les listes et la fiche.
+- **Filtres enregistrés (CE-155)** : Registre, Bannettes, Courrier sortant ; `/api/saved-filters`, outils `list_saved_filters`, `create_saved_filter`, `delete_saved_filter` ; refus `FILTERS_MAX`, `FILTER_NAME_TAKEN`.
+- **Écran RGPD (CG-014, E103)** : menu « RGPD » (administrateur, auditeur) ; conservation par type, droits des personnes, registre article 30, AIPD et DPO, tiers destinataires, journal et anonymisations ; `/api/gdpr`, outils `get_gdpr`, `update_gdpr`, `update_mail_type_retention`.
+- **Aide** : fiche « RGPD » ; quatre procédures nouvelles (Bannettes, Registre) ; captures refaites.
+- **Recette** : `recette-v067.mjs` (26 contrôles) ; `recette-tout.mjs` lance onze scripts ; `recette.mjs` attend la version 0.6.7 et 22 fiches ; `recette-agent.mjs` attend l'onglet « Favoris ».
+- **Tests** : serveur 415 (8 nouveaux, `lot-favoris-rgpd.test.js`), sur sql.js et PostgreSQL 16.15 ; écrans 390 réussis et 1 ignoré (5 nouveaux, `lot-favoris-rgpd.test.tsx`) ; `help:check` 22 ; typage, accessibilité, construction et audits à 0 ; `help:audit` réussi ; recette sur la démonstration 324 contrôles conformes ; preuves d'échec : 14 contournements, tous détectés.
+
+## 0.6.6 du 15/12/2026, installée sur NIXUS, recettée par scripts et publiée sur GitHub le 15/12/2026 (n° 20, `c74c3ce`, étiquette `v0.6.6`)
 
 Migration 019 (`organisation_id`, `merged_into` et un index sur `contacts`). Aucune dépendance changée : construction sans `--no-cache`.
 
@@ -13,6 +25,8 @@ Migration 019 (`organisation_id`, `merged_into` et un index sur `contacts`). Auc
 - **Aide** : fiche « Contacts » complétée (deux procédures, une erreur, une étape) ; captures refaites ; repères de capture corrigés sur les fiches Contacts, Registre, Consultations et Mode d'emploi (ils visaient l'en-tête depuis la 0.6.2).
 - **Recette** : `recette-v066.mjs` (16 contrôles) ; `recette-tout.mjs` lance dix scripts ; `recette-v065.mjs` accepte une instance plus récente ; `recette.mjs` attend la version 0.6.6.
 - **Tests** : serveur 407 (5 nouveaux, `contacts-liens.test.js`), sur sql.js et PostgreSQL 16 ; écrans 385 réussis et 1 ignoré (4 nouveaux, `contacts-fiche.test.tsx`) ; `help:check` 22 ; typage, accessibilité, construction et audits à 0 ; `help:audit` réussi ; recette sur la démonstration 298 contrôles conformes ; preuves d'échec : 17 contournements, tous détectés.
+- **Installation et recette sur NIXUS (15/12/2026)** : `courrier-deploy` depuis le PC du conducteur ; 46 sauvegardes ; construction sans `--no-cache` en 10 min 27 s (relancée après la fermeture de la fenêtre du PC) ; migration 019 appliquée ; API 0.6.6 ; `recette-tout.mjs` 298 contrôles conformes en une session (traces : `D-AC-2026-000013` à `D-AC-2026-000015`, trois contacts fictifs désactivés).
+- **Publication** : demande de fusion n° 20 (commit `fa3707b`), quatre contrôles verts, fusion `c74c3ce`, étiquette `v0.6.6`, archive jointe, empreinte identique ; aucune alerte CodeQL ouverte.
 
 ## 0.6.5 du 15/12/2026, installée sur NIXUS, recettée par scripts et publiée sur GitHub le 15/12/2026 (n° 19, `915c03e`, étiquette `v0.6.5`)
 

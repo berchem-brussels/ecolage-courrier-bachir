@@ -40,6 +40,9 @@ function buildApp() {
   app.use('/api/auth', require('./routes/auth'));
   // Attribution et bannettes avant les routes génériques des courriers (« /api/mails/counts » n'est pas un identifiant).
   app.use('/api/mails', require('./routes/mail-export').exportRouter);
+  app.use('/api/mails', require('./routes/lot-favoris-rgpd').forMail);
+  app.use('/api/saved-filters', require('./routes/lot-favoris-rgpd').filters);
+  app.use('/api/gdpr', require('./routes/lot-favoris-rgpd').rgpd);
   app.use('/api/dashboard', require('./routes/dashboard'));
   app.use('/api/outgoing', require('./routes/outgoing').router);
   app.use('/api/letter-templates', require('./routes/outgoing').tpl);

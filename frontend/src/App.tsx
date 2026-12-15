@@ -30,6 +30,7 @@ const TasksPage = React.lazy(() => import('./pages/TasksPage'));
 const RegistrationPage = React.lazy(() => import('./pages/RegistrationPage'));
 const InboxPage = React.lazy(() => import('./pages/InboxPage'));
 const ConsultationsPage = React.lazy(() => import('./pages/ConsultationsPage'));
+const GdprPage = React.lazy(() => import('./pages/GdprPage'));
 const SettingsPage = React.lazy(() => import('./pages/SettingsPage'));
 const ContactsPage = React.lazy(() => import('./pages/ContactsPage'));
 const HomePage = React.lazy(() => import('./pages/HomePage'));
@@ -72,6 +73,12 @@ export function buildTheme(s: InstanceSettings, dark: boolean) {
 
 function Loading() {
   return <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}><Spin size="large" /></div>;
+}
+
+/** Écran RGPD (0.6.7) : administrateur ou auditeur d'une entité ; le serveur recontrôle. */
+function GdprOnly({ children }: { children: React.ReactElement }) {
+  const { isAdmin, user } = useAuth();
+  return isAdmin || auditRoles(user).length > 0 ? children : <Navigate to="/" replace />;
 }
 
 function AdminOnly({ children }: { children: React.ReactElement }) {
@@ -119,6 +126,7 @@ function AppRoutes() {
           <Route path="admin/registres" element={<AdminOnly><EntitiesPage /></AdminOnly>} />
           <Route path="admin/services" element={<AdminOnly><ServicesPage /></AdminOnly>} />
           <Route path="admin/types" element={<TypesPage />} />
+          <Route path="rgpd" element={<GdprOnly><GdprPage /></GdprOnly>} />
           <Route path="admin/parametres" element={<AdminOnly><SettingsPage /></AdminOnly>} />
           <Route path="tickets" element={<TicketsPage />} />
           <Route path="help" element={<HelpPage />} />

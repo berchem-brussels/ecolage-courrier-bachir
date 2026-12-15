@@ -13,6 +13,36 @@ const topic: HelpTopic = {
   overviewShot: "bannettes-overview",
   procedures: [
     {
+      title: { fr: "Traiter plusieurs courriers à la fois", nl: "Meerdere brieven tegelijk verwerken" },
+      when: { fr: "Quand plusieurs courriers demandent le même geste : les attribuer au même service, les prendre en charge ou les clore avec le même motif.", nl: "Wanneer meerdere brieven dezelfde handeling vragen: ze aan dezelfde dienst toewijzen, ze in behandeling nemen of ze met dezelfde reden afsluiten." },
+      steps: [
+        { fr: "Cochez la case au début de chaque ligne concernée (au plus 100).", nl: "Vink het vakje vooraan op elke betrokken rij aan (hoogstens 100)." },
+        { fr: "Secrétariat : cliquez sur {{batch.attribute}}, choisissez le {{batch.service}} et, pour un courrier qui a déjà un service, le {{batch.reason}}.", nl: "Secretariaat: klik op {{batch.attribute}}, kies de {{batch.service}} en, voor een brief die al een dienst heeft, de {{batch.reason}}." },
+        { fr: "Agent : cliquez sur {{batch.take}}, ou sur {{batch.close}} puis choisissez le {{batch.close_reason}}.", nl: "Bediende: klik op {{batch.take}}, of op {{batch.close}} en kies dan de {{batch.close_reason}}." },
+        { fr: "Lisez le {{batch.result}} : il compte les courriers traités et donne la raison de chaque refus.", nl: "Lees het {{batch.result}}: het telt de verwerkte brieven en geeft de reden van elke weigering." },
+      ],
+      result: { fr: "Chaque courrier est traité comme si vous l'aviez fait sur sa fiche : mêmes droits, même historique, même journal. Un courrier refusé n'empêche pas les autres.", nl: "Elke brief wordt verwerkt alsof u het op zijn fiche had gedaan: dezelfde rechten, dezelfde geschiedenis, hetzelfde logboek. Een geweigerde brief houdt de andere niet tegen." },
+    },
+    {
+      title: { fr: "Marquer un courrier comme favori", nl: "Een brief als favoriet markeren" },
+      when: { fr: "Quand vous voulez retrouver vite un courrier que vous suivez.", nl: "Wanneer u een brief die u opvolgt snel wilt terugvinden." },
+      steps: [
+        { fr: "Cliquez sur l'étoile {{fav.add}} au début de sa ligne, ou à côté du numéro dans la fiche.", nl: "Klik op de ster {{fav.add}} vooraan op zijn rij, of naast het nummer in de fiche." },
+        { fr: "Retrouvez vos favoris dans l'onglet {{box.favoris}} des {{nav.bannettes}}.", nl: "Vind uw favorieten terug in het tabblad {{box.favoris}} van de {{nav.bannettes}}." },
+      ],
+      result: { fr: "L'étoile est la vôtre : personne d'autre ne la voit. Un courrier que vous ne voyez plus, par exemple réattribué à un autre service, quitte vos favoris.", nl: "De ster is van u: niemand anders ziet ze. Een brief die u niet meer ziet, bijvoorbeeld toegewezen aan een andere dienst, verdwijnt uit uw favorieten." },
+    },
+    {
+      title: { fr: "Enregistrer un filtre", nl: "Een filter bewaren" },
+      when: { fr: "Quand vous refaites souvent la même recherche, par exemple les courriers en retard d'un service.", nl: "Wanneer u vaak dezelfde zoekopdracht doet, bijvoorbeeld de brieven van een dienst die te laat zijn." },
+      steps: [
+        { fr: "Réglez la liste : onglet, recherche, filtres et tri.", nl: "Stel de lijst in: tabblad, zoekopdracht, filters en sortering." },
+        { fr: "Cliquez sur {{filters.saved.save}}, tapez un {{filters.saved.name}} et cliquez sur {{common.save}}.", nl: "Klik op {{filters.saved.save}}, typ een {{filters.saved.name}} en klik op {{common.save}}." },
+        { fr: "Plus tard, choisissez-le dans la liste {{filters.saved}} : la liste se règle d'un coup.", nl: "Kies hem later in de lijst {{filters.saved}}: de lijst wordt in één keer ingesteld." },
+      ],
+      result: { fr: "Vos filtres sont propres à vous et à cet écran (30 au plus). {{filters.saved.delete}} retire le filtre choisi sans changer la liste.", nl: "Uw filters zijn van u en van dit scherm (hoogstens 30). {{filters.saved.delete}} verwijdert de gekozen filter zonder de lijst te wijzigen." },
+    },
+    {
       title: { fr: "Recevoir les notifications par courriel", nl: "De meldingen per e-mail ontvangen" },
       when: { fr: "Quand vous voulez être prévenu par courriel d'un courrier attribué, d'un rappel, d'une échéance, d'une tâche ou d'une mention, sans garder l'application ouverte.", nl: "Wanneer u per e-mail verwittigd wilt worden van een toegewezen brief, een herinnering, een vervaldatum, een taak of een vermelding, zonder de toepassing open te houden." },
       steps: [
