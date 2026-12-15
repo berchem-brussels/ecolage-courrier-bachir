@@ -1,8 +1,22 @@
 # Historique des versions
 
-Application courrier · version 0.7.1 · historique au 15/12/2026
+Application courrier · version 0.8.0 · historique au 15/12/2026
 
-## 0.7.1 du 15/12/2026, livrée
+## 0.8.0 du 15/12/2026, livrée, à installer sur NIXUS (étapes 18, 19 et 21)
+
+Migration 022. Aucune dépendance changée : construction sans `--no-cache`. `frontend/nginx.conf` : adresses `/.well-known/oauth-…` transmises à l'API.
+
+- **Import (CI-020)** : `GET /api/imports`, `GET /api/imports/:resource/template`, `POST /api/imports/:resource/analyse`, `POST /api/imports/:resource/run` (fichier), `POST /api/imports/simulate` et `/rows` (lignes) ; outils `list_import_runs`, `simulate_import`, `run_import` (deux temps) ; écran « Import » ; `table-reader.js` (classeur et CSV, sans dépendance).
+- **Liens et Collège (CI-024, CE-066)** : `GET`/`POST /api/mails/:id/links`, `DELETE /api/mails/:id/links/:linkId`, `PUT /api/mails/:id/college`, `GET /api/college`, `GET /api/college/export` ; outils `get_mail_links`, `add_mail_link`, `remove_mail_link` (deux temps), `set_mail_college`, `list_college`, `export_college` ; cadre « Liens et applications », écran « Collège et Bureau ».
+- **Jetons d'application et intégration (CA-008)** : `/api/api-tokens` ; `/api/integration/mails/:number` (lecture, `comments`, `treated`, `links`) par jeton porteur `crt_…` ; outils `list_api_tokens`, `get_api_token`, `revoke_api_token` (deux temps), `create_api_token` (refuse : écran seulement).
+- **Webhooks (CI-024)** : `/api/webhooks`, `POST /api/webhooks/:id/test` ; envoi chaque minute, signature `X-Courrier-Signature` ; outils `list_webhooks`, `get_webhook`, `update_webhook`, `cancel_webhook` (deux temps), `test_webhook`, `create_webhook` (refuse : écran seulement).
+- **MCP complet (CA-003)** : `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`, `POST /api/oauth/register`, `GET /api/oauth/authorize`, `POST /api/oauth/token`, `GET`/`POST /api/oauth/consent`, `GET /api/oauth/grants`, `GET /api/oauth/grants/all`, `DELETE /api/oauth/grants/…` ; `/api/mcp` accepte la session ou un jeton d'accès OAuth et répond 401 avec `WWW-Authenticate` ; `prompts/list`, `prompts/get` (cinq invites) ; écran « Connecter un assistant », « Assistants connectés ».
+- **Écran** : le jeton ou le secret créé quitte la page dès la fermeture de la fenêtre qui le montre.
+- **Aide et recette** : 27 fiches ; `recette-v080.mjs` ; `recette.mjs` adapté ; la démonstration transmet `/.well-known/oauth-…` à l'API comme nginx.
+- **Tests** : serveur 435 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 (8 nouveaux, `connecteurs.test.js`, avec un faux récepteur de webhooks) ; écrans 404 réussis et 1 ignoré (8 nouveaux, `connecteurs.test.tsx`, avec axe) ; `help:check` 22 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit --omit=dev` à 0 dans les deux dossiers ; `help:audit` réussi ; sur la démonstration, `recette-tout.mjs` : 41, 5, 36, 69, 37, 49, 21, 15, 9, 16, 26, 27 et 47 contrôles conformes (398) ; preuves d'échec : 26 contournements, tous détectés (`docs/SECURITE.md`).
+- Écarts : E106, E107, E108 (nouveaux), E7 (réduit), E61 (clos).
+
+## 0.7.1 du 15/12/2026, installée sur NIXUS, recettée par scripts (351) et publiée sur GitHub le 15/12/2026 (n° 23, `e623477`, étiquette `v0.7.1`)
 
 Correctif de la 0.7.0 avant publication : trois alertes CodeQL « élevées » de la demande de fusion n° 22 sur `services/intake.js` : contrôle de l'adresse d'une boîte relevée par une expression régulière à retours arrière coûteux (`js/polynomial-redos`, une adresse piégée de 20 000 caractères pouvait bloquer le serveur) remplacé par une fonction sans expression régulière ; texte d'un courriel HTML nettoyé par expressions régulières (`js/incomplete-multi-character-sanitization`, deux alertes) remplacé par une lecture caractère par caractère, entités décodées en un seul passage. Le texte ne sert qu'au PDF (jamais réaffiché en HTML) ; la relève est éteinte sur NIXUS : aucune exposition. Un test ajouté (serveur 427 sur sql.js et PostgreSQL).
 

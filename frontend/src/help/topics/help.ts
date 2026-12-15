@@ -42,6 +42,16 @@ const topic: HelpTopic = {
       ],
       result: { fr: "Toutes les fiches, procédures dépliées, sortent dans la langue de l'interface.", nl: "Alle fiches, met uitgeklapte procedures, worden afgedrukt in de taal van de interface." },
     },
+    {
+      title: { fr: "Relier un assistant IA à votre compte", nl: "Een AI-assistent aan uw account koppelen" },
+      when: { fr: "Quand vous utilisez un assistant IA qui sait se connecter à un outil par un connecteur (MCP).", nl: "Wanneer u een AI-assistent gebruikt die zich via een connector (MCP) met een tool kan verbinden." },
+      steps: [
+        { fr: "Cliquez sur votre nom, en haut à droite, puis sur {{grant.title}} : copiez l'adresse du connecteur.", nl: "Klik rechtsboven op uw naam en dan op {{grant.title}}: kopieer het adres van de connector." },
+        { fr: "Dans votre assistant, ajoutez un connecteur avec cette adresse : il ouvre l'application dans votre navigateur.", nl: "Voeg in uw assistent een connector toe met dit adres: hij opent de toepassing in uw browser." },
+        { fr: "Connectez-vous si besoin, lisez l'écran {{oauth.title}}, puis cliquez sur {{oauth.approve}}.", nl: "Meld u indien nodig aan, lees het scherm {{oauth.title}} en klik op {{oauth.approve}}." },
+      ],
+      result: { fr: "L'assistant lit et agit avec vos droits, jamais davantage ; il vous soumet toute annulation. Vous le déconnectez quand vous voulez dans {{grant.title}}.", nl: "De assistent leest en handelt met uw rechten, nooit meer; hij legt u elke annulering voor. U koppelt hem los wanneer u wilt in {{grant.title}}." },
+    },
   ],
   faq: [
     { q: { fr: "Une procédure ne correspond pas à ce que je vois. Que faire ?", nl: "Een procedure komt niet overeen met wat ik zie. Wat moet ik doen?" }, a: { fr: "Signalez-le avec {{tickets.report}} en indiquant la fiche concernée : le mode d'emploi doit toujours décrire l'écran réel.", nl: "Meld het met {{tickets.report}} en vermeld de betrokken fiche: de handleiding moet altijd het echte scherm beschrijven." } },

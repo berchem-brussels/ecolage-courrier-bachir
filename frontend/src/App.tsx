@@ -32,6 +32,10 @@ const InboxPage = React.lazy(() => import('./pages/InboxPage'));
 const ConsultationsPage = React.lazy(() => import('./pages/ConsultationsPage'));
 const GdprPage = React.lazy(() => import('./pages/GdprPage'));
 const CircuitsPage = React.lazy(() => import('./pages/CircuitsPage'));
+const ConnectorsPage = React.lazy(() => import('./pages/ConnectorsPage'));
+const ImportPage = React.lazy(() => import('./pages/ImportPage'));
+const CollegePage = React.lazy(() => import('./pages/CollegePage'));
+const OAuthConsentPage = React.lazy(() => import('./pages/OAuthConsentPage'));
 const StatsPage = React.lazy(() => import('./pages/StatsPage'));
 const SettingsPage = React.lazy(() => import('./pages/SettingsPage'));
 const ContactsPage = React.lazy(() => import('./pages/ContactsPage'));
@@ -109,6 +113,7 @@ function AppRoutes() {
     <React.Suspense fallback={<Loading />}>
       <Routes>
         <Route path="/login" element={user ? <Navigate to="/" replace /> : <LoginPage />} />
+        <Route path="/oauth/consent/:req" element={user ? <OAuthConsentPage /> : <ToLogin />} />
         <Route path="/" element={user ? <AppLayout /> : <ToLogin />}>
           <Route index element={<Landing />} />
           <Route path="accueil" element={<HomePage />} />
@@ -130,6 +135,9 @@ function AppRoutes() {
           <Route path="admin/types" element={<TypesPage />} />
           <Route path="rgpd" element={<GdprOnly><GdprPage /></GdprOnly>} />
           <Route path="admin/circuits" element={<CircuitsPage />} />
+          <Route path="admin/connecteurs" element={<AdminOnly><ConnectorsPage /></AdminOnly>} />
+          <Route path="admin/import" element={<AdminOnly><ImportPage /></AdminOnly>} />
+          <Route path="college" element={<CollegePage />} />
           <Route path="statistiques" element={<StatsPage />} />
           <Route path="admin/parametres" element={<AdminOnly><SettingsPage /></AdminOnly>} />
           <Route path="tickets" element={<TicketsPage />} />

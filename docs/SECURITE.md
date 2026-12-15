@@ -653,3 +653,50 @@ Preuves d'échec, banc `node docs/essais/preuves-echec.mjs serveur 0.7.1` :
 | Relève : balise script gardée dans le texte | `services/intake.js` | Détecté (1 en échec) |
 
 2 contournements détectés sur 2.
+
+## Version 0.8.0
+
+Import (`services/imports.js`, `table-reader.js`), webhooks (`services/webhooks.js`), jetons d'application (`services/api-tokens.js`), liens et liste du Collège (`services/links.js`), OAuth 2.1 du connecteur MCP (`services/oauth.js`, `auth.js`), routes `routes/connecteurs.js`.
+
+- Import : administrateur seul, à l'écran comme par MCP ; fichier lu en mémoire, 2 Mo et 5 000 lignes au plus, classeur décompressé avec plafond (pas de « bombe »), aucune formule exécutée, aucun fichier écrit sur le disque ; simulation sans écriture ; l'import ne retire aucun droit, ne désactive personne et ne touche jamais le compte de la personne qui importe ; mot de passe d'un compte créé : aléatoire, jamais rendu ; le journal garde des nombres, pas les lignes.
+- Jetons d'application : créés et révoqués par l'administrateur ; valeur montrée une fois, empreinte HMAC seule en base ; un jeton vaut pour une entité et pour les droits cochés ; il n'ouvre que `/api/integration/…` (401 partout ailleurs), pour les courriers normaux non annulés de son entité (404 sinon, sans distinguer « inexistant » de « interdit ») ; réponse sans objet, expéditeur ni pièce ; 60 appels par minute ; chaque appel journalisé.
+- Webhooks : réglés par l'administrateur ; adresse `http(s)` sans identifiants ; secret chiffré en base, montré une fois ; corps signé (HMAC SHA-256) ; aucun contenu de courrier, numéro seul pour un courrier restreint ou confidentiel ; 5 secondes, aucune redirection suivie, cinq essais ; la réponse du récepteur n'est ni gardée ni affichée. Une adresse interne est acceptée (applications métier du réseau communal) : c'est un choix, limité par le fait que seul l'administrateur règle un webhook et que la réponse n'est jamais rendue.
+- Liens : droits du commentaire ; un lien vers un autre courrier exige de pouvoir le lire et n'est montré qu'à qui lit les deux ; adresse d'un dossier métier limitée à `http(s)` (pas de `javascript:`), ouverte avec `rel="noopener noreferrer"`. Liste du Collège : registre de l'entité, cloisonnée par entité, jamais un pli confidentiel (refus à l'inscription et filtre à la lecture) ; le journal ne garde pas la note.
+- OAuth 2.1 : clients publics, adresse de retour exacte (https, boucle locale ou schéma d'application ; jamais `http` hors du poste ni `javascript:`) ; PKCE S256 obligatoire ; code à usage unique de 60 secondes, rejeu qui révoque ; jeton d'accès d'une heure, rafraîchissement de 30 jours avec rotation, rejeu qui révoque tout ; empreintes seules en base ; compte désactivé : jeton refusé aussitôt ; le jeton d'accès n'ouvre que `/api/mcp`, avec les droits de la personne ; le consentement passe par une session et son jeton CSRF ; la demande voyage dans le chemin de l'écran de consentement, sans secret ; inscription de clients limitée en débit, clients jamais utilisés effacés après 30 jours ; chacun révoque ses assistants, l'administrateur tous. Serveur écrit dans l'application : relecture demandée à Renaud (E106).
+- MCP : `create_api_token` et `create_webhook` refusent (409 `SCREEN_ONLY`) : un secret n'est jamais rendu à un assistant ; arguments des invites nettoyés (une ligne, sans ponctuation de commande).
+- Écran : le jeton ou le secret créé est retiré de la page à la fermeture de sa fenêtre.
+
+`npm audit --omit=dev` : 0 vulnérabilité dans les deux dossiers. Aucune dépendance ajoutée.
+
+Preuves d'échec, banc `node docs/essais/preuves-echec.mjs serveur 0.8.0` puis `interface 0.8.0` :
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| Import ouvert à tous | `src/services/imports.js` | Détecté (1 en échec), après ajout du test |
+| Import : son propre compte modifié | `src/services/imports.js` | Détecté (1 en échec) |
+| Webhooks lisibles par tous | `src/services/webhooks.js` | Détecté (1 en échec) |
+| Webhook : courrier restreint envoyé en entier | `src/services/webhooks.js` | Détecté (1 en échec) |
+| Webhook : redirection suivie | `src/services/webhooks.js` | Détecté (1 en échec) |
+| Webhook : signature sans le secret | `src/services/webhooks.js` | Détecté (1 en échec) |
+| Jeton d’application créé par un non-administrateur | `src/services/api-tokens.js` | Détecté (1 en échec) |
+| Jeton : portée non contrôlée | `src/services/api-tokens.js` | Détecté (1 en échec) |
+| Jeton : courrier restreint atteint | `src/services/api-tokens.js` | Détecté (1 en échec) |
+| Jeton révoqué encore accepté | `src/services/api-tokens.js` | Détecté (1 en échec) |
+| Lien vers un courrier que la personne ne lit pas | `src/services/links.js` | Détecté (1 en échec) |
+| Liens lus sans le droit de lire le courrier | `src/services/links.js` | Détecté (1 en échec) |
+| Collège : inscription hors registre | `src/services/links.js` | Détecté (1 en échec) |
+| Collège : pli confidentiel dans la liste | `src/services/links.js` | Détecté (1 en échec), après ajout du test |
+| OAuth : vérifieur PKCE ignoré | `src/services/oauth.js` | Détecté (1 en échec) |
+| OAuth : code d’autorisation rejoué | `src/services/oauth.js` | Détecté (1 en échec) |
+| OAuth : jeton de rafraîchissement rejoué | `src/services/oauth.js` | Détecté (1 en échec) |
+| OAuth : accès révoqué encore accepté | `src/services/oauth.js` | Détecté (1 en échec) |
+| OAuth : adresse de retour http hors du poste | `src/services/oauth.js` | Détecté (1 en échec) |
+| OAuth : autorisations de tous lisibles par un agent | `src/services/oauth.js` | Détecté (1 en échec) |
+| MCP : jeton d’application créé par un assistant | `src/mcp.js` | Détecté (1 en échec) |
+| Import sans simulation préalable | `src/pages/ImportPage.tsx` | Détecté (1 en échec) |
+| Jeton gardé à l’écran après fermeture | `src/pages/ConnectorsPage.tsx` | Détecté (1 en échec) |
+| Consentement : demande illisible acceptée | `src/pages/OAuthConsentPage.tsx` | Détecté (1 en échec) |
+| Liens : cadre vide montré sans droit | `src/components/LinksCard.tsx` | Détecté (1 en échec) |
+| Lien vers un courrier : adresse demandée et envoyée | `src/components/LinksCard.tsx` | Détecté (1 en échec) |
+
+26 contournements détectés sur 26. Deux contournements du serveur (« Import ouvert à tous », « Collège : pli confidentiel dans la liste ») n'étaient d'abord pas détectés : un test a été ajouté pour chacun dans `connecteurs.test.js`, puis le banc rejoué.

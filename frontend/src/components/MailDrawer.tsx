@@ -5,6 +5,7 @@
  */
 import FavoriteStar from './FavoriteStar';
 import CircuitCard, { type CircuitView } from './CircuitCard';
+import LinksCard from './LinksCard';
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Col, DatePicker, Descriptions, Drawer, Form, Grid, Input, InputNumber, Popconfirm, Radio, Row, Segmented, Tag, Typography, message } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -148,6 +149,7 @@ export default function MailDrawer({ mail: row, onClose, onChanged, onReturned }
           {full && mail.id === full.id && !!mail.due_date && <DueCard mail={mail as Mail & MailDue} onChanged={(m) => changed(m as Mail)} />}
           {mail.confidentiality !== 'confidentiel' && <AttributionCard mail={mail as Mail & MailAttribution} onChanged={(m) => changed(m as Mail)} onReturned={returned} />}
           {full && mail.id === full.id && full.circuit && <CircuitCard mailId={full.id} circuit={full.circuit} onChanged={(c) => setFull((f) => (f ? { ...f, circuit: c } : f))} />}
+          {full && mail.id === full.id && mail.status !== 'annule' && <LinksCard key={`links-${full.id}`} mailId={full.id} />}
           {full && mail.id === full.id && <ReplyCard mail={mail as Mail & MailReply} />}
           {full && mail.id === full.id && <AckCard mail={mail as Mail & MailAck} onChanged={(m) => changed(m)} />}
           {full && mail.id === full.id && mail.confidentiality !== 'confidentiel' && mail.status !== 'annule' && <TasksCard mail={mail as Mail & MailTasks} />}

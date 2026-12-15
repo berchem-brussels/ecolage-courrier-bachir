@@ -81,7 +81,7 @@ function client(base) {
   const api = await new Promise((r) => { const s = buildApp().listen(0, '127.0.0.1', () => r(s)); });
   const apiBase = `http://127.0.0.1:${api.address().port}`;
   const web = http.createServer((req, res) => {
-    if (req.url.startsWith('/api/')) {
+    if (req.url.startsWith('/api/') || req.url.startsWith('/.well-known/oauth-')) { // comme nginx.conf
       const p = http.request({ host: '127.0.0.1', port: api.address().port, path: req.url, method: req.method, headers: req.headers }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
       return req.pipe(p);
     }
@@ -127,6 +127,11 @@ function client(base) {
   await out('Rappel des pièces à fournir (exemple)', 1);
   const posted = await out('Accusé de réception de votre candidature (exemple)', 1);
   await c.post(`/api/outgoing/${posted}/send`, { mode: 'poste' });
+  // 0.8.0 : un dossier métier relié, un point inscrit à la liste du Collège, un jeton d'application et un webhook, tous fictifs.
+  await c.post(`/api/mails/${m1.body.data.id}/links`, { kind: 'bos', reference: 'BOS-2026-0042', label: 'Point fictif (exemple)', url: 'https://bos.exemple.test/points/42' });
+  await c.put(`/api/mails/${m1.body.data.id}/college`, { status: 'a_soumettre', session_date: inThreeDays, note: 'Octroi de la prime (exemple)', bos_ref: 'BOS-2026-0042' });
+  await c.post('/api/api-tokens', { name: 'Application métier fictive (exemple)', entity_id: id('AC'), scopes: ['mails:read', 'mails:comment'] });
+  await c.post('/api/webhooks', { name: 'Abonnement fictif (exemple)', url: 'https://metier.exemple.test/courrier', events: ['mail.created', 'mail.closed'] });
   console.log(`Instance de démonstration prête : http://127.0.0.1:${PORT}`);
   console.log(`  HELP_BASE_URL=http://127.0.0.1:${PORT} HELP_USER=${USER} HELP_PASSWORD=${PASSWORD}`);
   console.log('Ctrl + C pour arrêter.');

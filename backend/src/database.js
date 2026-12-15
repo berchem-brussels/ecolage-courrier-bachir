@@ -994,6 +994,141 @@ const MIGRATIONS = [
     ALTER TABLE notifications_v21 RENAME TO notifications;
     CREATE INDEX idx_notifications_user ON notifications(user_id, read_at)
   `],
+  ['022_import_webhooks_oauth', `
+    CREATE TABLE import_runs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      resource TEXT NOT NULL CHECK (resource IN ('services', 'agents')),
+      entity_id INTEGER REFERENCES entities(id) ON DELETE SET NULL,
+      file_name TEXT,
+      total INTEGER NOT NULL DEFAULT 0,
+      created INTEGER NOT NULL DEFAULT 0,
+      updated INTEGER NOT NULL DEFAULT 0,
+      unchanged INTEGER NOT NULL DEFAULT 0,
+      skipped INTEGER NOT NULL DEFAULT 0,
+      details_json TEXT,
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE webhooks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      url TEXT NOT NULL,
+      secret TEXT NOT NULL,
+      events_json TEXT NOT NULL,
+      entity_id INTEGER REFERENCES entities(id) ON DELETE RESTRICT,
+      is_active INTEGER NOT NULL DEFAULT 1,
+      cancelled_at TEXT,
+      last_status TEXT,
+      last_at TEXT,
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE webhook_deliveries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      webhook_id INTEGER NOT NULL REFERENCES webhooks(id) ON DELETE CASCADE,
+      event TEXT NOT NULL,
+      payload_json TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'ok', 'failed')),
+      attempts INTEGER NOT NULL DEFAULT 0,
+      http_status INTEGER,
+      error TEXT,
+      next_at TEXT NOT NULL DEFAULT (datetime('now')),
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      done_at TEXT
+    );
+    CREATE INDEX idx_webhook_deliveries_due ON webhook_deliveries(status, next_at);
+    CREATE TABLE api_tokens (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE,
+      prefix TEXT NOT NULL,
+      entity_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE RESTRICT,
+      scopes_json TEXT NOT NULL,
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      last_used_at TEXT,
+      revoked_at TEXT,
+      revoked_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+    );
+    CREATE TABLE api_token_calls (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      token_id INTEGER NOT NULL REFERENCES api_tokens(id) ON DELETE CASCADE,
+      action TEXT NOT NULL,
+      mail_id INTEGER REFERENCES mails(id) ON DELETE SET NULL,
+      status INTEGER NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_api_token_calls_token ON api_token_calls(token_id);
+    CREATE TABLE mail_links (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      mail_id INTEGER NOT NULL REFERENCES mails(id) ON DELETE RESTRICT,
+      kind TEXT NOT NULL CHECK (kind IN ('courrier', 'bos', 'stega', 'saga', 'population', 'finances', 'autre')),
+      reference TEXT NOT NULL,
+      label TEXT,
+      url TEXT,
+      linked_mail_id INTEGER REFERENCES mails(id) ON DELETE RESTRICT,
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      api_token_id INTEGER REFERENCES api_tokens(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      cancelled_at TEXT,
+      cancelled_by INTEGER REFERENCES users(id) ON DELETE SET NULL
+    );
+    CREATE INDEX idx_mail_links_mail ON mail_links(mail_id);
+    CREATE INDEX idx_mail_links_linked ON mail_links(linked_mail_id);
+    CREATE TABLE mail_app_notes (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      mail_id INTEGER NOT NULL REFERENCES mails(id) ON DELETE RESTRICT,
+      api_token_id INTEGER NOT NULL REFERENCES api_tokens(id) ON DELETE RESTRICT,
+      kind TEXT NOT NULL CHECK (kind IN ('commentaire', 'traite')),
+      body TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_mail_app_notes_mail ON mail_app_notes(mail_id);
+    CREATE TABLE mail_college (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      mail_id INTEGER NOT NULL UNIQUE REFERENCES mails(id) ON DELETE RESTRICT,
+      status TEXT NOT NULL DEFAULT 'a_soumettre' CHECK (status IN ('a_soumettre', 'soumis', 'retire')),
+      session_date TEXT,
+      note TEXT,
+      bos_ref TEXT,
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      updated_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE oauth_clients (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      client_id TEXT NOT NULL UNIQUE,
+      client_name TEXT NOT NULL,
+      redirect_uris_json TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      last_used_at TEXT
+    );
+    CREATE TABLE oauth_codes (
+      code_hash TEXT PRIMARY KEY,
+      client_id TEXT NOT NULL,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      redirect_uri TEXT NOT NULL,
+      code_challenge TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      used_at TEXT
+    );
+    CREATE TABLE oauth_tokens (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      client_id TEXT NOT NULL,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      access_hash TEXT NOT NULL UNIQUE,
+      refresh_hash TEXT NOT NULL UNIQUE,
+      access_expires_at TEXT NOT NULL,
+      refresh_expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      last_used_at TEXT,
+      rotated_at TEXT,
+      revoked_at TEXT
+    );
+    CREATE INDEX idx_oauth_tokens_user ON oauth_tokens(user_id);
+   `],
 ];
 
 /**

@@ -8,12 +8,20 @@ const notifyMail = require('./services/notify-mail');
 const intake = require('./services/intake');
 const retention = require('./services/retention');
 const stats = require('./services/stats');
+const webhooks = require('./services/webhooks');
 
 function safeRun() {
   try { reminders.runOncePerDay(); } catch (e) { console.error('[JOB] Rappels impossibles :', e.message); }
   // 0.7.0 : conservation (CG-010) une fois par jour ; rapport trimestriel (CE-128) au premier passage d'un trimestre, s'il est allumé.
   try { retention.runOncePerDay(); } catch (e) { console.error('[JOB] Conservation impossible :', e.message); }
   stats.sendQuarterly().catch((e) => console.error('[JOB] Rapport trimestriel impossible :', e.message));
+  // 0.8.0 : l'historique des envois de webhooks garde 30 jours.
+  try { webhooks.purge(); } catch (e) { console.error('[JOB] Purge des webhooks impossible :', e.message); }
+}
+
+/** 0.8.0, étape 19 : envois de webhooks dus (premier essai et reprises). */
+async function safeHooks() {
+  try { await webhooks.processDue(); } catch (e) { console.error('[JOB] Webhooks impossibles :', e.message); }
 }
 
 /** 0.7.0, étape 12 : relève des boîtes partagées et du dossier des copieurs, rangement, purge quotidienne de la file. */
@@ -36,6 +44,7 @@ function start() {
   setInterval(safeMail, 2 * 60 * 1000).unref();
   setTimeout(safeIntake, 60 * 1000).unref();
   setInterval(safeIntake, 5 * 60 * 1000).unref();
+  setInterval(safeHooks, 60 * 1000).unref();
 }
 
-module.exports = { start, safeRun, safeMail, safeIntake };
+module.exports = { start, safeRun, safeMail, safeIntake, safeHooks };

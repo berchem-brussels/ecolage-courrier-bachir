@@ -113,6 +113,28 @@ const SERVEUR = [
   ['0.7.0 · Export d’un contact par un agent', `${B}services/contacts.js`, "function exportData(user, id, channel = 'api') {\n  assertContacts(user);", "function exportData(user, id, channel = 'api') {", ['releve-circuits-stats.test.js']],
   ['0.7.1 · Relève : adresse de boîte non contrôlée', `${B}services/intake.js`, "if (!isEmail(String(b.address || '')) ||", 'if (', ['releve-circuits-stats.test.js']],
   ['0.7.1 · Relève : balise script gardée dans le texte', `${B}services/intake.js`, "    if (!closing && (name === 'script' || name === 'style')) {", '    if (false) {', ['releve-circuits-stats.test.js']],
+  // Version 0.8.0 : import (CI-020), webhooks, jetons d'application, liens et liste du Collège (CI-024, CE-066), OAuth 2.1 du connecteur MCP (CA-008).
+  ['0.8.0 · Import ouvert à tous', `${B}services/imports.js`, "function run(user, resource, records, { simulate = false, fileName = null } = {}, channel = 'api') {\n  assertAdmin(user);", "function run(user, resource, records, { simulate = false, fileName = null } = {}, channel = 'api') {", ['connecteurs.test.js']],
+  ['0.8.0 · Import : son propre compte modifié', `${B}services/imports.js`, "if (existing && existing.id === user.id) return out.push(", "if (false) return out.push(", ['connecteurs.test.js']],
+  ['0.8.0 · Webhooks lisibles par tous', `${B}services/webhooks.js`, "function list(user) {\n  assertAdmin(user);", "function list(user) {", ['connecteurs.test.js']],
+  ['0.8.0 · Webhook : courrier restreint envoyé en entier', `${B}services/webhooks.js`, "const mail = m.confidentiality === 'normal'", "const mail = true", ['connecteurs.test.js']],
+  ['0.8.0 · Webhook : redirection suivie', `${B}services/webhooks.js`, "redirect: 'manual'", "redirect: 'follow'", ['connecteurs.test.js']],
+  ['0.8.0 · Webhook : signature sans le secret', `${B}services/webhooks.js`, "'X-Courrier-Signature': sign(decrypt(hook.secret), body)", "'X-Courrier-Signature': sign('x', body)", ['connecteurs.test.js']],
+  ['0.8.0 · Jeton d’application créé par un non-administrateur', `${B}services/api-tokens.js`, "function create(user, data, channel = 'api') {\n  assertAdmin(user);", "function create(user, data, channel = 'api') {", ['connecteurs.test.js']],
+  ['0.8.0 · Jeton : portée non contrôlée', `${B}services/api-tokens.js`, "if (!app.scopes.includes(scope)) {", "if (false) {", ['connecteurs.test.js']],
+  ['0.8.0 · Jeton : courrier restreint atteint', `${B}services/api-tokens.js`, "if (!m || m.confidentiality !== 'normal' || m.status === 'annule')", "if (!m || m.status === 'annule')", ['connecteurs.test.js']],
+  ['0.8.0 · Jeton révoqué encore accepté', `${B}services/api-tokens.js`, "WHERE token_hash = ? AND revoked_at IS NULL'", "WHERE token_hash = ?'", ['connecteurs.test.js']],
+  ['0.8.0 · Lien vers un courrier que la personne ne lit pas', `${B}services/links.js`, "if (!other || other.id === m.id || !access.canSeeMail(user, access.mailForAccess(other.id)))", "if (!other || other.id === m.id)", ['connecteurs.test.js']],
+  ['0.8.0 · Liens lus sans le droit de lire le courrier', `${B}services/links.js`, "  if (!access.canSeeMail(user, m)) throw new AppError(403, 'FORBIDDEN');\n  return m;", "  return m;", ['connecteurs.test.js']],
+  ['0.8.0 · Collège : inscription hors registre', `${B}services/links.js`, "  assertRegister(user, m.entity_id);\n  if (m.status === 'annule') throw new AppError(409, 'CANCELLED');", "  if (m.status === 'annule') throw new AppError(409, 'CANCELLED');", ['connecteurs.test.js']],
+  ['0.8.0 · Collège : pli confidentiel dans la liste', `${B}services/links.js`, `, "m.confidentiality <> 'confidentiel'"];`, '];', ['connecteurs.test.js']],
+  ['0.8.0 · OAuth : vérifieur PKCE ignoré', `${B}services/oauth.js`, " || !sameText(challenge, row.code_challenge)) throw", ") throw", ['connecteurs.test.js']],
+  ['0.8.0 · OAuth : code d’autorisation rejoué', `${B}services/oauth.js`, "    if (row.used_at) {", "    if (false) {", ['connecteurs.test.js']],
+  ['0.8.0 · OAuth : jeton de rafraîchissement rejoué', `${B}services/oauth.js`, "    if (row.rotated_at || row.revoked_at) {", "    if (false) {", ['connecteurs.test.js']],
+  ['0.8.0 · OAuth : accès révoqué encore accepté', `${B}services/oauth.js`, "WHERE t.access_hash = ? AND t.revoked_at IS NULL AND t.rotated_at IS NULL", "WHERE t.access_hash = ? AND t.rotated_at IS NULL", ['connecteurs.test.js']],
+  ['0.8.0 · OAuth : adresse de retour http hors du poste', `${B}services/oauth.js`, "return (u.protocol === 'https:' || loopback || custom) ?", "return (u.protocol === 'https:' || u.protocol === 'http:' || loopback || custom) ?", ['connecteurs.test.js']],
+  ['0.8.0 · OAuth : autorisations de tous lisibles par un agent', `${B}services/oauth.js`, "function allGrants(user) {\n  assertAdmin(user);", "function allGrants(user) {", ['connecteurs.test.js']],
+  ['0.8.0 · MCP : jeton d’application créé par un assistant', `${B}mcp.js`, "    run: () => { throw new AppError(409, 'SCREEN_ONLY'); } },\n  { name: 'revoke_api_token'", "    run: (u, a) => apiTokensSvc.create(u, a, 'mcp') },\n  { name: 'revoke_api_token'", ['connecteurs.test.js']],
 ];
 
 const INTERFACE = [
@@ -151,6 +173,11 @@ const INTERFACE = [
   ['0.7.0 · Enregistrement : règle ignorée', `${F}components/RegistrationForm.tsx`, "        if (p.service_id && !form.isFieldTouched('service_id')) form.setFieldValue('service_id', p.service_id);\n", '', ['releve-circuits-stats.test.tsx']],
   ['0.7.0 · Relève : secret vide envoyé', `${F}components/IntakeSettingsCard.tsx`, "...(v.client_secret ? { client_secret: v.client_secret } : {}),", "client_secret: v.client_secret,", ['releve-circuits-stats.test.tsx']],
   ['0.7.0 · Conservation appliquée sans confirmation', `${F}pages/GdprPage.tsx`, "  const runRetention = () => Modal.confirm({", "  const runRetention = () => ((o) => o.onOk())({", ['releve-circuits-stats.test.tsx']],
+  ['0.8.0 · Import sans simulation préalable', `${F}pages/ImportPage.tsx`, "disabled={!report || !report.simulate} onClick={() => run(false)}", "onClick={() => run(false)}", ['connecteurs.test.tsx']],
+  ['0.8.0 · Jeton gardé à l’écran après fermeture', `${F}pages/ConnectorsPage.tsx`, "onClick={() => setShown(null)}>{t('conn.shown.close')}", "onClick={() => {}}>{t('conn.shown.close')}", ['connecteurs.test.tsx']],
+  ['0.8.0 · Consentement : demande illisible acceptée', `${F}pages/OAuthConsentPage.tsx`, "return out.client_id && out.redirect_uri ? out : null;", "return out;", ['connecteurs.test.tsx']],
+  ['0.8.0 · Liens : cadre vide montré sans droit', `${F}components/LinksCard.tsx`, "  if (empty && !view.can_edit && !view.can_college) return null;\n", "", ['connecteurs.test.tsx']],
+  ['0.8.0 · Lien vers un courrier : adresse demandée et envoyée', `${F}components/LinksCard.tsx`, "          {kind !== 'courrier' && (", "          {true && (", ['connecteurs.test.tsx']],
 ];
 
 const which = process.argv[2];

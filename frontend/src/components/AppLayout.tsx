@@ -9,7 +9,7 @@ import type { MenuProps } from 'antd';
 import SubstitutionBanner from './SubstitutionBanner';
 import {
   TeamOutlined, QuestionCircleOutlined, EyeOutlined, MenuFoldOutlined, MenuUnfoldOutlined, LogoutOutlined, LockOutlined, SunOutlined, MoonOutlined,
-  BookOutlined, FormOutlined, ContactsOutlined, ApartmentOutlined, TagsOutlined, NumberOutlined, SafetyCertificateOutlined, BarChartOutlined, HomeOutlined,
+  BookOutlined, FormOutlined, ContactsOutlined, ApartmentOutlined, TagsOutlined, NumberOutlined, SafetyCertificateOutlined, BarChartOutlined, ImportOutlined, ApiOutlined, RobotOutlined, HomeOutlined,
   InboxOutlined, AuditOutlined, FolderOpenOutlined, SettingOutlined, FlagOutlined, CustomerServiceOutlined, CheckSquareOutlined, DashboardOutlined, SwapOutlined, SendOutlined, PrinterOutlined, CompassOutlined,
   MailOutlined,
 } from '@ant-design/icons';
@@ -21,6 +21,7 @@ import AppMark from './AppMark';
 import Chatbot from './Chatbot';
 import PasswordModal from './PasswordModal';
 import NotifyEmailModal from './NotifyEmailModal';
+import GrantsModal from './GrantsModal';
 import ReportTicketModal from './ReportTicketModal';
 import HelpButton from '../help/HelpButton';
 import NotificationBell from './NotificationBell';
@@ -40,6 +41,7 @@ export default function AppLayout() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [pwdOpen, setPwdOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [grantsOpen, setGrantsOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const { user, isAdmin, logout, savePreferences } = useAuth();
   const { t, lang, setLang } = useI18n();
@@ -57,7 +59,9 @@ export default function AppLayout() {
     ...(isAdmin ? [{ key: '/admin/utilisateurs', icon: <TeamOutlined />, label: t('nav.users') },
       { key: '/admin/registres', icon: <NumberOutlined />, label: t('nav.entities') },
       { key: '/admin/services', icon: <ApartmentOutlined />, label: t('nav.services') },
-      { key: '/admin/parametres', icon: <SettingOutlined />, label: t('nav.settings') }] : []),
+      { key: '/admin/parametres', icon: <SettingOutlined />, label: t('nav.settings') },
+      { key: '/admin/import', icon: <ImportOutlined />, label: t('nav.import') },
+      { key: '/admin/connecteurs', icon: <ApiOutlined />, label: t('nav.connectors') }] : []),
     ...(managesTypes ? [{ key: '/admin/types', icon: <TagsOutlined />, label: t('nav.types') }] : []),
     ...(managesTypes ? [{ key: '/admin/circuits', icon: <ApartmentOutlined />, label: t('nav.circuits') }] : []),
     ...(isAdmin || audits || (user?.entity_roles || []).some((r) => ['secretariat', 'gestionnaire'].includes(r.role)) ? [{ key: '/statistiques', icon: <BarChartOutlined />, label: t('nav.stats') }] : []),
@@ -71,6 +75,7 @@ export default function AppLayout() {
         { key: '/a-enregistrer', icon: <InboxOutlined />, label: t('nav.inbox') },
         { key: '/enregistrer', icon: <FormOutlined />, label: t('nav.registration') },
         { key: '/sortant/serie', icon: <PrinterOutlined />, label: t('nav.outgoing_batch') },
+        { key: '/college', icon: <AuditOutlined />, label: t('nav.college') },
         { key: '/contacts', icon: <ContactsOutlined />, label: t('nav.contacts') },
       ] : (treats ? [] : [{ key: '/accueil', icon: <HomeOutlined />, label: t('nav.home') }])),
       ...(audits ? [{ key: '/consultations', icon: <AuditOutlined />, label: t('nav.consultations') }] : []),
@@ -109,6 +114,7 @@ export default function AppLayout() {
       { key: 'tour', icon: <CompassOutlined />, label: t('tour.replay') },
       { key: 'shortcuts', icon: <QuestionCircleOutlined />, label: t('shortcut.title') },
       { key: 'notifmail', icon: <MailOutlined />, label: t('notifmail.title') },
+      { key: 'grants', icon: <RobotOutlined />, label: t('grant.title') },
       { key: 'password', icon: <LockOutlined />, label: t('layout.password') },
       { key: 'logout', icon: <LogoutOutlined />, label: t('layout.logout') },
     ],
@@ -118,6 +124,7 @@ export default function AppLayout() {
       else if (key === 'shortcuts') window.dispatchEvent(new Event('courrier:shortcuts'));
       else if (key === 'password') setPwdOpen(true);
       else if (key === 'notifmail') setNotifOpen(true);
+      else if (key === 'grants') setGrantsOpen(true);
       else logout();
     },
   };
@@ -128,6 +135,7 @@ export default function AppLayout() {
       <a className="skip-link" href="#main-content">{t('layout.skip')}</a>
       <ReportTicketModal open={reportOpen} onClose={() => setReportOpen(false)} />
       <NotifyEmailModal open={notifOpen} onClose={() => setNotifOpen(false)} />
+      <GrantsModal open={grantsOpen} onClose={() => setGrantsOpen(false)} />
       <PasswordModal open={pwdOpen || user?.must_change_password === 1} forced={user?.must_change_password === 1} onClose={() => setPwdOpen(false)} />
       {!isMobile && (
         <Sider trigger={null} collapsible collapsed={collapsed} width={230}

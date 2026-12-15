@@ -4,7 +4,7 @@
  */
 const express = require('express');
 const rateLimit = require('express-rate-limit');
-const { authMiddleware } = require('./auth');
+const { authMiddleware, mcpAuth } = require('./auth');
 const { ok, fail, AppError } = require('./envelope');
 const { TEST_MODE, VERSION } = require('./config');
 
@@ -25,6 +25,8 @@ function buildApp() {
   // Une capture de ticket (2 Mo, environ 2,8 Mo encodée) dépasse la limite générale : limite propre aux tickets, comme nginx.conf.
   app.use('/api/tickets', express.json({ limit: '4mb' }));
   app.use(express.json({ limit: '256kb' }));
+  // 0.8.0 : le point d'accès des jetons OAuth reçoit un formulaire (RFC 6749), les autres routes du JSON.
+  app.use('/api/oauth/token', express.urlencoded({ extended: false, limit: '16kb' }));
 
   const limiter = (limit) => rateLimit({
     windowMs: 60 * 1000, limit: TEST_MODE ? 100000 : limit, standardHeaders: true, legacyHeaders: false,
@@ -41,6 +43,20 @@ function buildApp() {
   // Attribution et bannettes avant les routes génériques des courriers (« /api/mails/counts » n'est pas un identifiant).
   app.use('/api/mails', require('./routes/mail-export').exportRouter);
   app.use('/api/mails', require('./routes/lot-favoris-rgpd').forMail);
+  // 0.8.0, étapes 18, 19 et 21 : import, webhooks, jetons d'application, liens, liste du Collège, intégration, OAuth du connecteur MCP.
+  const v080 = require('./routes/connecteurs');
+  for (const r of v080.PUBLIC_ROUTES) if (!publicRouter.PUBLIC_ROUTES.includes(r)) publicRouter.PUBLIC_ROUTES.push(r);
+  app.get('/.well-known/oauth-authorization-server', v080.wellKnown.server);
+  app.get('/.well-known/oauth-protected-resource', v080.wellKnown.resource);
+  app.get('/.well-known/oauth-protected-resource/api/mcp', v080.wellKnown.resource);
+  app.use('/api/oauth', v080.oauthOpen);
+  app.use('/api/oauth', v080.oauthMine);
+  app.use('/api/integration', v080.integration);
+  app.use('/api/imports', v080.imp);
+  app.use('/api/webhooks', v080.hooks);
+  app.use('/api/api-tokens', v080.tokens);
+  app.use('/api/college', v080.college);
+  app.use('/api/mails', v080.forMail);
   const v070 = require('./routes/releve-circuits-stats');
   app.use('/api/mails', v070.forMail);
   app.use('/api/intake', v070.releve);
@@ -85,7 +101,7 @@ function buildApp() {
     windowMs: 60 * 1000, limit: Number(process.env.MCP_RATE_MAX || 60), standardHeaders: true, legacyHeaders: false,
     keyGenerator: (req) => `u${req.user.id}`, handler: (req, res) => fail(res, req, 429, 'TOO_MANY'),
   });
-  app.post('/api/mcp', authMiddleware, mcpLimiter, async (req, res, next) => {
+  app.post('/api/mcp', mcpAuth, mcpLimiter, async (req, res, next) => {
     try {
       const out = await handleRpc(req.body || {}, { user: req.user, version: VERSION });
       if (out === null) return res.status(202).end();

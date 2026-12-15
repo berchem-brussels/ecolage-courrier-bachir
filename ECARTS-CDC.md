@@ -1,6 +1,6 @@
 # Écarts mesurés
 
-Application courrier · version 0.7.1 · écarts au 15/12/2026 (0.7.0 installée, 0.7.1 livrée)
+Application courrier · version 0.8.0 · écarts au 15/12/2026 (0.8.0 livrée, à installer)
 
 Écarts entre le code livré, le cahier des charges (CDC, version 0.10) et le standard v3.2. Numérotation continue d'une version à l'autre ; un écart clos reste dans la liste avec sa date.
 
@@ -11,7 +11,7 @@ Application courrier · version 0.7.1 · écarts au 15/12/2026 (0.7.0 installée
 | E2 | CR-002, A12 | Visibilité limitée au secrétariat et au gestionnaire de l'entité : l'attribution n'existe pas encore | Étape 3 |
 | E5 | CI-001 | Connexion Microsoft livrée en 0.2.5 (mode `local` par défaut) ; recette réelle en 7 points non jouée : inscription d'application Entra ID et lien dans Portal manquants | Recette dès que l'inscription existe ; clôture après |
 | E6 | CN-001 | `sql.js` au lieu de PostgreSQL 16 | Étape 8, avant toute donnée réelle |
-| E7 | Standard 7.4, CA-003 | MCP écrit à la main dans le processus de l'API, session ou jeton porteur, sans OAuth 2.1 ni SDK | Patron admis avec `sql.js` ; transport à revoir à l'étape 8, OAuth à l'étape 21 |
+| E7 | Standard 7.4, CA-003 | MCP écrit à la main dans le processus de l'API, sans SDK ; depuis la 0.8.0 : OAuth 2.1 (code d'autorisation, PKCE) et invites métier livrés ; reste le transport (pas de flux SSE, réponses JSON simples) | Transport à revoir à l'étape 8 ; voir E106 pour le serveur OAuth |
 | E9 | CE-151 | Pas encore de raccourcis clavier | Étape 6 |
 | E10 | CR-022, D-22 | Service qui enregistre le courrier du CPAS pas encore désigné | Avant l'étape 13 |
 | E12 | CL-003 | Libellés NL des types de courrier fictifs marqués « à valider » | Types réels à définir avec Julie Schmitz (I-04) |
@@ -41,7 +41,6 @@ Application courrier · version 0.7.1 · écarts au 15/12/2026 (0.7.0 installée
 | E52 | CDC 6.1 (En traitement → Attribué) | Le retour à « attribué » n'a pas d'action propre : il vient d'un renvoi, d'une réattribution ou d'un changement d'agent, qui effacent la prise en charge | À confirmer à la recette |
 | E53 | Standard 8, tests statiques | Le contrôle de la requête SQL sans interpolation de valeur tolère désormais `STATUS_SQL` (expression constante du statut effectif, sans valeur venue de l'extérieur) ; les autres interpolations restent limitées à la liste blanche | À signaler à Renaud avec l'action 32 |
 | E54 | CDC CE-120 | Bannette « Clos » ajoutée pour les agents et responsables : sans elle un courrier clos n'est plus retrouvable que par le registre. Non prévue par CE-120 | À confirmer avec l'utilisatrice clé |
-| E61 | CE-066 | Liste des courriers à soumettre au Collège ou au Bureau permanent, imprimable et exportable : absente du planning | Étape 19 (avec BOS) |
 | E62 | CP-005 | Export et import de la configuration en un fichier : absents du planning | Étape 23 |
 | E63 | CL-007 | Statistique de la langue des courriers reçus et envoyés : absente du planning | Étape 20 |
 | E64 | CN-005 | Aucune mesure de performance (bannette sous 1 s, pièce sous 2 s, 100 000 courriers) : non planifiée | Pont PostgreSQL livré en 0.6.0 (E85) ; mesure à faire sur NIXUS après la bascule |
@@ -70,11 +69,15 @@ Application courrier · version 0.7.1 · écarts au 15/12/2026 (0.7.0 installée
 | E103 | CG-014, CG-010, CG-011, standard 9.4 | Écran RGPD : depuis la 0.7.0, la conservation est appliquée chaque nuit aux courriers entrants et aux personnes, avec simulation, application manuelle et historique, et l'export des données d'une personne existe. Restent : courrier sortant, journal, tickets et FAQ hors de la tâche de conservation ; pas d'option « suppression » à la place de l'anonymisation ; registre article 30 et droits des personnes en texte libre ; pas de rôle DPO distinct (lecture : administrateur et auditeur) | Courrier sortant et journal à ajouter à la tâche ; rôle DPO et option de suppression à décider avec Renaud |
 | E104 | CE-022, CE-023, DM (canal du courrier) | Un courrier venu par la relève garde le canal « courrier postal » dans la liste des canaux (la contrainte de la colonne n'a pas été reconstruite) ; son origine « courriel » ou « copieur » est gardée dans `mails.origin` et montrée dans la file ; les statistiques par canal ne distinguent donc pas encore le courriel | À la bascule PostgreSQL (étape 8), ajouter « courriel » à la liste des canaux |
 | E105 | CE-126 (graphiques) | Statistiques en tableau avec des barres simples dessinées en CSS, sans bibliothèque de graphiques (aucune dépendance ajoutée) | À revoir avec l'utilisatrice clé ; une bibliothèque serait une brique nouvelle, soumise à Renaud |
+| E106 | Standard 7.4 et 8 (reprise des modules du gabarit), CA-003 | Serveur OAuth 2.1 du connecteur MCP écrit dans l'application (`services/oauth.js`), le module du gabarit PILOT n'étant pas disponible dans l'atelier : clients publics, code d'autorisation avec PKCE S256, rotation des jetons de rafraîchissement, empreintes seules en base ; sans portées fines, sans SDK | À faire relire par Renaud avant la production (action 62) ; à remplacer par le module du gabarit s'il est fourni |
+| E107 | Standard 7.4 (parité API et MCP), 7.2 (enveloppe) | Hors parité, par choix : `create_api_token` et `create_webhook` existent mais refusent (409 `SCREEN_ONLY`), un secret n'étant montré qu'à une personne à l'écran ; les routes d'import par fichier (`analyse`, `run`, `template`) et les routes d'intégration par jeton n'ont pas d'outil (l'assistant importe des lignes par `simulate_import` et `run_import`) ; les points OAuth (`/api/oauth/token`, `/register`, `/.well-known/…`) répondent au format des RFC, hors enveloppe | Accepté par Claude sous la décision du conducteur ; à confirmer par Renaud |
+| E108 | CI-020, CI-024 | SAGA n'est pas lue : services et agents viennent d'un fichier Excel ou CSV. Les liens vers BOS, STEGA, Population et Finances sont des références saisies ou déposées par l'application métier (jeton d'application), sans lecture de ces systèmes ; le signalement « traité » d'une application ne clôt pas le courrier ; la liste du Collège n'est pas envoyée à BOS | Quand les API de SAGA et de BOS seront connues et décidées (Renaud) |
 
 ## 2. Écarts clos
 
 | # | Exigence | Écart | Clôture |
 | --- | --- | --- | --- |
+| E61 | CE-066 | Liste des courriers à soumettre au Collège ou au Bureau permanent, imprimable et exportable : absente du planning | 15/12/2026, 0.8.0 : inscription depuis la fiche par le registre (état, séance, note, point BOS), écran « Collège et Bureau » par entité, imprimable, export Excel ; jamais un pli confidentiel ; sans interface vers BOS (E108) |
 | E59 | CE-132 | Recherche par numéro BCE livrée ; contrôle de format du numéro non constaté dans le code | 15/12/2026, 0.6.6 : numéro contrôlé à l'écran et au serveur (dix chiffres, premier 0 ou 1, clé modulo 97), enregistré sous la forme 0123.456.749 ; « BE », points, espaces, tirets et ancien format à neuf chiffres acceptés ; pas de consultation en ligne de la Banque-Carrefour |
 | E58 | CE-133 | La fiche d'un contact n'a pas l'historique de ses courriers (limité aux courriers visibles) | 15/12/2026, 0.6.6 : bouton « Fiche » de l'écran Contacts ; courriers reçus et envoyés selon les droits de la personne, personnes reliées d'une organisation ; route et outil MCP `get_contact_history` |
 | E57 | CE-130 | Une personne et son organisation ne sont reliées que par un champ texte libre « organisation » | 15/12/2026, 0.6.6 : lien vers un contact de nature « organisation », actif, choisi par recherche ; l'ancien champ libre reste lisible s'il est rempli ; la fusion reporte les personnes reliées |
