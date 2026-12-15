@@ -2,12 +2,13 @@ import type { HelpTopic } from '../types';
 
 const topic: HelpTopic = {
   id: "settings", path: "/admin/parametres", group: "admin", titleKey: "nav.settings", roles: ["admin"],
-  purpose: { fr: "Cet écran, réservé à l'administrateur, règle l'application sans livraison : la taille des fichiers déposés, les files et les délais des tickets, et la connexion. Chaque changement s'inscrit au journal de l'application.", nl: "Dit scherm, voorbehouden aan de beheerder, stelt de toepassing in zonder nieuwe versie: de grootte van de geplaatste bestanden, de wachtrijen en termijnen van de tickets en de aanmelding. Elke wijziging wordt in het logboek van de toepassing genoteerd." },
+  purpose: { fr: "Cet écran, réservé à l'administrateur, règle l'application sans livraison : la taille des fichiers déposés, la messagerie, les files et les délais des tickets, la connexion, et l'export ou l'import de la configuration. Chaque changement s'inscrit au journal de l'application.", nl: "Dit scherm, voorbehouden aan de beheerder, stelt de toepassing in zonder nieuwe versie: de grootte van de geplaatste bestanden, de mail, de wachtrijen en termijnen van de tickets, de aanmelding, en de export of import van de configuratie. Elke wijziging wordt in het logboek van de toepassing genoteerd." },
   layout: [
     { fr: "[[1]] La carte {{settings.pieces}} règle la taille maximale d'un fichier déposé et celle d'un fichier lu par un assistant.", nl: "[[1]] De kaart {{settings.pieces}} stelt de maximale grootte van een geplaatst bestand en van een door een assistent gelezen bestand in." },
     { fr: "[[2]] La carte {{settings.mail}} règle l'envoi des accusés de réception par courriel : serveur, compte et adresse d'expédition.", nl: "[[2]] De kaart {{settings.mail}} regelt het verzenden van de ontvangstbevestigingen per e-mail: server, account en afzenderadres." },
     { fr: "Plus bas, la carte {{settings.tickets}} règle les rôles de chaque file, les délais par priorité et le délai de réouverture.", nl: "Verderop de kaart {{settings.tickets}} stelt de rollen van elke wachtrij, de termijnen per prioriteit en de heropeningstermijn in." },
-    { fr: "Tout en bas, la carte {{settings.auth}} règle le mode de connexion et l'inscription de l'application chez Microsoft.", nl: "Helemaal onderaan de kaart {{settings.auth}} stelt de aanmeldmodus en de registratie van de toepassing bij Microsoft in." },
+    { fr: "Plus bas encore, la carte {{settings.auth}} règle le mode de connexion et l'inscription de l'application chez Microsoft.", nl: "Nog verder de kaart {{settings.auth}} stelt de aanmeldmodus en de registratie van de toepassing bij Microsoft in." },
+    { fr: "Tout en bas, la carte {{config.title}} exporte le paramétrage dans un fichier et l'importe depuis un fichier : boutons {{config.export}} et {{config.choose}}, puis la liste des derniers exports et imports.", nl: "Helemaal onderaan de kaart {{config.title}} exporteert de instellingen naar een bestand en importeert ze uit een bestand: knoppen {{config.export}} en {{config.choose}}, en daarna de lijst van de laatste exports en imports." },
   ],
   overviewShot: "settings-overview",
   procedures: [
@@ -78,8 +79,36 @@ const topic: HelpTopic = {
       ],
       result: { fr: "Les courriels arrivent dans « À enregistrer » toutes les 5 minutes ; le secret n'est jamais réaffiché.", nl: "De e-mails komen om de 5 minuten in « Te registreren »; het geheim wordt nooit opnieuw getoond." },
     },
+    {
+      title: { fr: "Exporter la configuration dans un fichier", nl: "De configuratie naar een bestand exporteren" },
+      when: { fr: "Avant une mise en production ou une grosse modification, pour garder le paramétrage ou le reporter sur une autre instance.", nl: "Vóór een ingebruikname of een grote wijziging, om de instellingen te bewaren of naar een andere instantie over te brengen." },
+      roles: ["admin"],
+      steps: [
+        { fr: "Descendez jusqu'à la carte {{config.title}}.", nl: "Ga naar beneden tot de kaart {{config.title}}." },
+        { fr: "Cliquez sur {{config.export}} : le navigateur enregistre un fichier « courrier-configuration » daté du jour.", nl: "Klik op {{config.export}}: de browser bewaart een bestand « courrier-configuration » met de datum van vandaag." },
+      ],
+      result: { fr: "Le fichier contient les entités, les registres, les services, les types de courrier, les motifs de clôture, les jours fériés, les rappels, les modèles, les circuits de visa, les règles de proposition, la FAQ locale et les paramètres généraux. Il ne contient aucun mot de passe, aucun secret, aucun compte, aucun contact et aucun courrier. L'export est noté au journal avec l'empreinte du fichier.", nl: "Het bestand bevat de entiteiten, de registers, de diensten, de brieftypes, de afsluitredenen, de feestdagen, de herinneringen, de sjablonen, de visumcircuits, de voorstelregels, de lokale FAQ en de algemene instellingen. Het bevat geen enkel wachtwoord, geheim, account, contact of brief. De export wordt in het logboek genoteerd met de vingerafdruk van het bestand." },
+    },
+    {
+      title: { fr: "Importer une configuration depuis un fichier", nl: "Een configuratie uit een bestand importeren" },
+      when: { fr: "Quand vous préparez une nouvelle instance avec le paramétrage d'une autre, ou que vous rétablissez un paramétrage exporté.", nl: "Wanneer u een nieuwe instantie voorbereidt met de instellingen van een andere, of geëxporteerde instellingen herstelt." },
+      roles: ["admin"],
+      steps: [
+        { fr: "Dans la carte {{config.title}}, cliquez sur {{config.choose}} et choisissez le fichier exporté.", nl: "Klik in de kaart {{config.title}} op {{config.choose}} en kies het geëxporteerde bestand." },
+        { fr: "Cliquez sur {{config.simulate}} : rien n'est écrit. Le tableau montre, par section, ce qui serait créé, mis à jour, inchangé ou ignoré ; dépliez une ligne pour lire la raison de chaque ligne ignorée.", nl: "Klik op {{config.simulate}}: er wordt niets geschreven. De tabel toont per sectie wat aangemaakt, bijgewerkt, ongewijzigd of genegeerd zou worden; klap een rij open om de reden van elke genegeerde regel te lezen." },
+        { fr: "Si le bilan vous convient, cliquez sur {{config.import}} dans le quart d'heure et confirmez.", nl: "Als het overzicht u past, klik binnen het kwartier op {{config.import}} en bevestig." },
+      ],
+      result: { fr: "L'import fait exactement ce que la simulation a annoncé, en une fois : tout ou rien. Il ajoute et met à jour ; il ne supprime, ne désactive ni ne réactive rien. La liste des derniers imports garde la date, l'auteur, l'empreinte du fichier et le bilan.", nl: "De import doet precies wat de simulatie aangekondigd heeft, in één keer: alles of niets. Hij voegt toe en werkt bij; hij verwijdert, deactiveert of heractiveert niets. De lijst van de laatste imports bewaart de datum, de auteur, de vingerafdruk van het bestand en het overzicht." },
+      errors: [
+        { problem: { fr: "Le bouton {{config.import}} reste gris.", nl: "De knop {{config.import}} blijft grijs." }, solution: { fr: "L'import n'est possible qu'après la simulation du même fichier, pendant un quart d'heure. Cliquez d'abord sur {{config.simulate}}.", nl: "De import is alleen mogelijk na de simulatie van hetzelfde bestand, gedurende een kwartier. Klik eerst op {{config.simulate}}." } },
+        { problem: { fr: "Une ligne est ignorée : « entité inconnue de cette instance ».", nl: "Een regel wordt genegeerd: « entiteit onbekend in deze instantie »." }, solution: { fr: "Le fichier cite une entité qui n'existe pas ici et qui n'est pas dans sa section des entités. Créez-la dans {{nav.entities}} ou reprenez un fichier complet.", nl: "Het bestand vermeldt een entiteit die hier niet bestaat en niet in zijn sectie entiteiten staat. Maak ze aan in {{nav.entities}} of neem een volledig bestand." } },
+        { problem: { fr: "Un registre est ignoré : sa numérotation ne change plus.", nl: "Een register wordt genegeerd: zijn nummering verandert niet meer." }, solution: { fr: "C'est voulu : un registre qui a déjà attribué un numéro garde son préfixe et son nombre de chiffres, pour que le registre reste sans trou.", nl: "Dat is de bedoeling: een register dat al een nummer toegekend heeft, behoudt zijn prefix en zijn aantal cijfers, zodat het register zonder gaten blijft." } },
+        { problem: { fr: "Un circuit est ignoré : agent nommé introuvable.", nl: "Een circuit wordt genegeerd: aangeduide medewerker niet gevonden." }, solution: { fr: "Une étape nomme une personne par son adresse : créez d'abord son compte avec un rôle dans l'entité ({{nav.users}} ou {{nav.import}}), puis rejouez l'import.", nl: "Een stap duidt een persoon aan met zijn adres: maak eerst zijn account aan met een rol in de entiteit ({{nav.users}} of {{nav.import}}) en speel de import daarna opnieuw." } },
+      ],
+    },
   ],
   faq: [
+    { q: { fr: "Le fichier de configuration contient-il des mots de passe ?", nl: "Bevat het configuratiebestand wachtwoorden?" }, a: { fr: "Non. Ni le mot de passe de la messagerie, ni les secrets Microsoft, ni les secrets des webhooks, ni les jetons n'y entrent ; les réglages de connexion, de messagerie et de relève non plus : ils se règlent à la main sur chaque instance. La seule donnée de personne est l'adresse de travail d'un agent nommé à une étape d'un circuit.", nl: "Nee. Noch het wachtwoord van de mail, noch de Microsoft-geheimen, noch de geheimen van de webhooks, noch de tokens komen erin; de instellingen voor aanmelding, mail en ophaling evenmin: ze worden op elke instantie met de hand ingesteld. Het enige persoonsgegeven is het werkadres van een medewerker die bij een stap van een circuit aangeduid is." } },
     { q: { fr: "Où donner le secret de l'inscription ?", nl: "Waar geef ik het geheim van de registratie op?" }, a: { fr: "Uniquement dans cet écran. Ne l'écrivez jamais dans un message, un ticket ou un fichier.", nl: "Enkel in dit scherm. Schrijf het nooit in een bericht, een ticket of een bestand." } },
   ],
   seeAlso: ["users", "tickets"],

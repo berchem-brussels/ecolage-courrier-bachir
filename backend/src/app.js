@@ -24,6 +24,8 @@ function buildApp() {
 
   // Une capture de ticket (2 Mo, environ 2,8 Mo encodée) dépasse la limite générale : limite propre aux tickets, comme nginx.conf.
   app.use('/api/tickets', express.json({ limit: '4mb' }));
+  // 0.9.0 : un fichier de configuration (CP-005) pèse jusqu'à 2 Mo ; limite propre, comme nginx.conf.
+  app.use('/api/config-transfer', express.json({ limit: '2mb' }));
   app.use(express.json({ limit: '256kb' }));
   // 0.8.0 : le point d'accès des jetons OAuth reçoit un formulaire (RFC 6749), les autres routes du JSON.
   app.use('/api/oauth/token', express.urlencoded({ extended: false, limit: '16kb' }));
@@ -57,6 +59,8 @@ function buildApp() {
   app.use('/api/api-tokens', v080.tokens);
   app.use('/api/college', v080.college);
   app.use('/api/mails', v080.forMail);
+  // 0.9.0 : export et import de la configuration (CP-005, E62).
+  app.use('/api/config-transfer', require('./routes/config-transfer'));
   const v070 = require('./routes/releve-circuits-stats');
   app.use('/api/mails', v070.forMail);
   app.use('/api/intake', v070.releve);

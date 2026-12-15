@@ -1129,6 +1129,30 @@ const MIGRATIONS = [
     );
     CREATE INDEX idx_oauth_tokens_user ON oauth_tokens(user_id);
    `],
+  // Version 0.9.0, préparation de la mise en production (étape 23, côté code).
+  // - Note de version (E18, standard 13.1 et 17.8) : dernière version dont la personne a lu la note.
+  // - Conservation étendue (E37, E103, CG-010) : date d'anonymisation d'un courrier sortant et d'un ticket, effacement des documents
+  //   finals déposés ; le passage compte aussi les courriers sortants, les lignes de journal effacées et les tickets.
+  // - Export et import de la configuration (CP-005, E62) : historique des transferts, avec l'empreinte du fichier et des nombres seulement.
+  ['023_note_conservation_configuration', `
+    ALTER TABLE users ADD COLUMN last_seen_version TEXT;
+    ALTER TABLE outgoing_mails ADD COLUMN anonymised_at TEXT;
+    ALTER TABLE outgoing_documents ADD COLUMN purged_at TEXT;
+    ALTER TABLE tickets ADD COLUMN anonymised_at TEXT;
+    ALTER TABLE anonymisation_runs ADD COLUMN outgoing INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE anonymisation_runs ADD COLUMN journal INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE anonymisation_runs ADD COLUMN tickets INTEGER NOT NULL DEFAULT 0;
+    CREATE TABLE config_transfers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      direction TEXT NOT NULL CHECK (direction IN ('export', 'import')),
+      user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      channel TEXT NOT NULL DEFAULT 'api',
+      file_sha256 TEXT NOT NULL,
+      app_version TEXT,
+      summary_json TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    )
+   `],
 ];
 
 /**

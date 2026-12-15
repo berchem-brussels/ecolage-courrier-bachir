@@ -700,3 +700,68 @@ Preuves d'échec, banc `node docs/essais/preuves-echec.mjs serveur 0.8.0` puis `
 | Lien vers un courrier : adresse demandée et envoyée | `src/components/LinksCard.tsx` | Détecté (1 en échec) |
 
 26 contournements détectés sur 26. Deux contournements du serveur (« Import ouvert à tous », « Collège : pli confidentiel dans la liste ») n'étaient d'abord pas détectés : un test a été ajouté pour chacun dans `connecteurs.test.js`, puis le banc rejoué.
+
+## Version 0.9.0
+
+Préparation de la mise en production : adresse annoncée au connecteur MCP (E109), note de version (E18), conservation étendue au courrier sortant, au journal et aux tickets (E37, E103), export et import de la configuration (CP-005, E62). Détail fonctionnel dans `docs/fonctionnel/preparation-production.md`.
+
+Adresse annoncée (E109) : l'en-tête `X-Forwarded-Host`, posé par nginx avec l'hôte demandé et son port, vient de la requête. Il n'est repris que s'il a la forme stricte d'un hôte avec ou sans port ; il ne sert qu'à composer les adresses de découverte rendues à l'appelant lui-même et l'en-tête `WWW-Authenticate`, jamais une redirection ni un courriel ; l'adresse publique réglée l'emporte toujours. Une valeur qui porte un guillemet, une espace, un chemin, un compte ou un port hors bornes est ignorée (test).
+
+Note de version (E18) : textes livrés avec le code, rendus par React sans HTML interprété ; « lue » est une écriture de session (jeton anti-CSRF exigé) qui ne touche que le compte de la personne ; les lignes d'administration ne sont pas rendues aux autres rôles ; aucune donnée de courrier.
+
+Conservation étendue (E37, E103) : réglée par l'administrateur seul (un refus n'écrit rien : test ajouté après une preuve d'échec non détectée), bornée de 1 à 100 ans ; durée vide, rien n'est touché ; un brouillon, un courrier en validation et un ticket ouvert ne sont jamais anonymisés ; le document final d'un courrier sortant anonymisé est effacé du disque et n'est plus servi (404) ; le journal ne garde que des nombres. L'effacement du journal est irréversible : il n'a lieu que si l'administrateur fixe une durée.
+
+Configuration (CP-005) : export et import réservés à l'administrateur (service, routes et outils MCP) ; liste fermée des paramètres qui voyagent, sans aucun secret ni réglage de connexion, de messagerie ou de relève (un test compare la liste à celle des secrets et cherche les valeurs secrètes dans le fichier) ; aucun compte, contact, courrier ni identifiant de base ; schéma strict du fichier (champ inconnu refusé, mêmes bornes que les colonnes) ; requêtes à paramètres seulement, aucune requête composée ; import en une transaction, précédé d'une simulation obligatoire liée au fichier (empreinte), à la personne et au quart d'heure, à usage unique ; l'import ne supprime, ne désactive ni ne réactive rien et ne change jamais la numérotation d'un registre qui a servi ; un assistant importe en deux temps et ne reçoit jamais le jeton de l'écran ; le journal garde l'empreinte et des nombres, jamais le contenu. Le fichier exporté contient l'adresse de travail des agents nommés dans les circuits : il se garde comme un document interne.
+
+### Preuves d'échec de la version 0.9.0 (15/12/2026)
+
+`node docs/essais/preuves-echec.mjs serveur 0.9.0`, puis `interface 0.9.0` : chaque contrôle est neutralisé sur le code réel, la suite qui le couvre est jouée, le fichier est restauré.
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| E109 : hôte transmis par le proxy ignoré (défaut de la 0.8.0) | `src/services/oauth.js` | Détecté (1 en échec) |
+| E109 : X-Forwarded-Host repris sans contrôle de forme | `src/services/oauth.js` | Détecté (1 en échec) |
+| E109 : nginx ne transmet plus l’hôte au connecteur | `nginx.conf` | Détecté (1 en échec) |
+| Note de version : lignes d’administration montrées à tous | `src/services/release-notes.js` | Détecté (1 en échec) |
+| Note de version : « lue » inscrite pour tous les comptes | `src/services/release-notes.js` | Détecté (1 en échec) |
+| Note de version : montrée à un compte neuf | `src/services/users.js` | Détecté (1 en échec) |
+| Note de version : « lue » sans jeton anti-CSRF | `src/routes/auth.js` | Détecté (1 en échec) |
+| Conservation : brouillon de courrier sortant anonymisé | `src/services/retention.js` | Détecté (2 en échec) |
+| Conservation : la réponse ne suit pas son courrier | `src/services/retention.js` | Détecté (1 en échec) |
+| Conservation : document final gardé sur le disque | `src/services/retention.js` | Détecté (1 en échec) |
+| Conservation : courrier sortant anonymisé sans durée réglée | `src/services/retention.js` | Détecté (1 en échec) |
+| Conservation : ticket ouvert anonymisé | `src/services/retention.js` | Détecté (2 en échec) |
+| Conservation : messages du ticket gardés | `src/services/retention.js` | Détecté (1 en échec) |
+| Conservation : journal effacé sans durée réglée | `src/services/retention.js` | Détecté (1 en échec) |
+| Conservation : contact anonymisé malgré un courrier sortant vivant | `src/services/retention.js` | Détecté (2 en échec) |
+| Conservation : durées générales réglées par un non-administrateur | `src/services/gdpr.js` | Détecté (2 en échec) |
+| Configuration : export ouvert à tous | `src/services/config-transfer.js` | Détecté (5 en échec) |
+| Configuration : un secret parmi les paramètres qui voyagent | `src/services/config-transfer.js` | Détecté (2 en échec) |
+| Configuration : règle sur un expéditeur exportée | `src/services/config-transfer.js` | Détecté (4 en échec) |
+| Configuration : la simulation écrit | `src/services/config-transfer.js` | Détecté (2 en échec) |
+| Configuration : import sans simulation | `src/services/config-transfer.js` | Détecté (1 en échec) |
+| Configuration : jeton de simulation valable pour un autre fichier | `src/services/config-transfer.js` | Détecté (1 en échec) |
+| Configuration : jeton de simulation valable pour une autre personne | `src/services/config-transfer.js` | Détecté (1 en échec) |
+| Configuration : jeton de simulation réutilisable | `src/services/config-transfer.js` | Détecté (1 en échec) |
+| Configuration : import par un non-administrateur | `src/services/config-transfer.js` | Détecté (3 en échec) |
+| Configuration : registre renuméroté après ses premiers numéros | `src/services/config-transfer.js` | Détecté (1 en échec) |
+| Configuration : boucle entre un service et son parent | `src/services/config-transfer.js` | Détecté (1 en échec) |
+| Configuration : agent nommé inconnu accepté dans un circuit | `src/services/config-transfer.js` | Détecté (1 en échec) |
+| Configuration : deux circuits actifs sur la même cible | `src/services/config-transfer.js` | Détecté (1 en échec) |
+| Configuration : champ inconnu accepté dans un modèle | `src/services/config-transfer.js` | Détecté (1 en échec) |
+| Configuration : paramètre hors liste importé | `src/services/config-transfer.js` | Détecté (1 en échec) |
+| Configuration : une ligne refusée par la base laisse le reste écrit | `src/services/config-transfer.js` | Détecté (3 en échec) |
+| Configuration : import par un assistant en un seul appel | `src/mcp.js` | Détecté (1 en échec) |
+| Configuration : jeton de l’écran rendu à un assistant | `src/mcp.js` | Détecté (1 en échec) |
+| Import de la configuration sans simulation préalable | `src/components/ConfigTransferCard.tsx` | Détecté (1 en échec) |
+| Fichier de configuration qui n’est pas un objet accepté | `src/components/ConfigTransferCard.tsx` | Détecté (1 en échec) |
+| Raison d’un refus non affichée | `src/components/ConfigTransferCard.tsx` | Détecté (1 en échec) |
+| Import envoyé sans le jeton de la simulation | `src/components/ConfigTransferCard.tsx` | Détecté (1 en échec) |
+| Durées générales modifiables par l’auditeur | `src/pages/GdprPage.tsx` | Détecté (1 en échec) |
+| Durée vide envoyée comme zéro | `src/pages/GdprPage.tsx` | Détecté (1 en échec) |
+| Note de version ouverte sous un outil d’essai | `src/components/ReleaseNotes.tsx` | Détecté (1 en échec) |
+| Note de version par-dessus le changement de mot de passe imposé | `src/components/ReleaseNotes.tsx` | Détecté (1 en échec) |
+| Note de version inscrite comme lue par la croix | `src/components/ReleaseNotes.tsx` | Détecté (1 en échec) |
+| « J’ai compris » n’inscrit rien | `src/components/ReleaseNotes.tsx` | Détecté (1 en échec) |
+
+44 contournements détectés sur 44 (34 du serveur, 10 de l'interface). Un contournement du serveur (« durées générales réglées par un non-administrateur ») n'était d'abord pas détecté : la réponse était bien 403, mais l'écriture avait eu lieu avant le refus de la lecture ; un contrôle a été ajouté au test (« le refus n'a rien écrit »), puis le banc rejoué.
