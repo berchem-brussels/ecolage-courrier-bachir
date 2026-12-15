@@ -126,6 +126,9 @@ module.exports = {
   gdprTexts: obj({
     register_fr: T.text(20000), register_nl: T.text(20000), rights_fr: T.text(20000), rights_nl: T.text(20000),
     dpo_contact: T.str(500), aipd_status: T.en('a_faire', 'en_cours', 'validee'), aipd_ref: T.str(500),
+    // 0.9.0 : durées générales de conservation en années (courrier sortant, journal, tickets) ; null pour ne rien fixer.
+    retention_outgoing_years: { type: ['integer', 'null'], minimum: 1, maximum: 100 }, retention_journal_years: { type: ['integer', 'null'], minimum: 1, maximum: 100 },
+    retention_tickets_years: { type: ['integer', 'null'], minimum: 1, maximum: 100 },
   }),
   // Version 0.7.0, étape 14 : circuits de visa (CE-064, CE-065), règles de proposition (CE-047).
   circuitList: obj({ entity_id: T.int(1), is_active: { type: 'integer', enum: [0, 1] } }),
@@ -172,6 +175,43 @@ module.exports = {
   integrationTreated: obj({ note: T.str(1000) }),
   integrationLink: obj({ kind: T.en('bos', 'stega', 'saga', 'population', 'finances', 'autre'), reference: T.reqStr(120), label: T.str(200), url: T.str(500) }, ['kind', 'reference']),
   empty: obj({}),
+  // Version 0.9.0 : fichier de configuration (CP-005). Mêmes bornes que les colonnes de la base ; un champ inconnu est refusé.
+  ...(() => {
+    const name = (max) => ({ type: 'string', minLength: 1, maxLength: max, pattern: '\\S' });
+    const ent = { type: 'string', minLength: 1, maxLength: 20 };
+    const opt = (max) => ({ type: ['string', 'null'], maxLength: max });
+    const b = { type: 'boolean' };
+    const list = (properties, required, max = 2000) => ({ type: 'array', maxItems: max, items: { type: 'object', additionalProperties: false, required, properties } });
+    const configFile = {
+      type: 'object', additionalProperties: false, required: ['format', 'format_version'],
+      properties: {
+        format: { type: 'string', maxLength: 40 }, format_version: { type: 'integer', minimum: 1, maximum: 99 }, app_version: { type: 'string', maxLength: 20, pattern: '^[0-9]+\\.[0-9]+\\.[0-9]+$' },
+        exported_at: { type: 'string', maxLength: 40 },
+        entities: list({ code: ent, name_fr: name(200), name_nl: name(200), contact: opt(300), is_active: b }, ['code', 'name_fr', 'name_nl'], 20),
+        registers: list({ entity: ent, direction: { enum: ['entree', 'depart'] }, prefix: { type: 'string', minLength: 1, maxLength: 20, pattern: '^[A-Za-z0-9][A-Za-z0-9-]*$' }, digits: { type: 'integer', minimum: 3, maximum: 9 }, is_active: b }, ['entity', 'direction', 'prefix', 'digits'], 40),
+        services: list({ name_fr: name(120), name_nl: opt(120), nl_to_validate: b, parent: opt(120), contact: opt(300), is_active: b, entities: { type: 'array', maxItems: 20, items: ent } }, ['name_fr']),
+        mail_types: list({ entity: ent, label_fr: name(200), label_nl: opt(200), nl_to_validate: b, is_demo: b, is_active: b, deadline_days: { type: ['integer', 'null'], minimum: 1, maximum: 3650 },
+          deadline_kind: { enum: ['calendrier', 'ouvrable'] }, legal_ref: opt(300), ack_required: b, retention_years: { type: ['integer', 'null'], minimum: 0, maximum: 100 }, retention_ref: opt(300) }, ['entity', 'label_fr']),
+        close_reasons: list({ entity: ent, label_fr: name(200), label_nl: opt(200), sort_order: { type: 'integer', minimum: 0, maximum: 10000 }, is_active: b }, ['entity', 'label_fr']),
+        holidays: list({ entity: ent, day: { type: 'string', pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}$', format: 'date' }, label_fr: name(200), label_nl: opt(200), kind: { enum: ['ferie', 'fermeture'] } }, ['entity', 'day', 'label_fr'], 5000),
+        holiday_years: list({ entity: ent, year: { type: 'integer', minimum: 2000, maximum: 2999 } }, ['entity', 'year'], 2000),
+        deadline_settings: list({ entity: ent, reminder_days: { type: 'integer', minimum: 0, maximum: 60 }, escalation_days: { type: 'integer', minimum: 0, maximum: 60 }, escalation2_days: { type: 'integer', minimum: 0, maximum: 120 }, rollover: b },
+          ['entity', 'reminder_days', 'escalation_days', 'escalation2_days', 'rollover'], 20),
+        message_templates: list({ entity: ent, code: { enum: ['accuse', 'transfert', 'transmission', 'pieces'] }, lang: { enum: ['fr', 'nl'] }, subject: name(300), body: name(5000) }, ['entity', 'code', 'lang', 'subject', 'body'], 200),
+        letter_templates: list({ entity: ent, lang: { enum: ['fr', 'nl'] }, header: opt(500), footer: opt(500), closing: opt(300), signature: opt(500) }, ['entity', 'lang'], 40),
+        outgoing_settings: list({ entity: ent, validation_required: b }, ['entity', 'validation_required'], 20),
+        circuits: list({ entity: ent, name_fr: name(120), name_nl: opt(120), type: opt(200), service: opt(120),
+          steps: { type: 'array', minItems: 1, maxItems: 20, items: { type: 'object', additionalProperties: false, required: ['kind', 'actor', 'label_fr'],
+            properties: { kind: { enum: ['visa', 'connaissance', 'validation'] }, actor: { enum: ['user', 'secretariat', 'chef_service'] }, actor_email: opt(200), label_fr: name(120), label_nl: opt(120) } } } }, ['entity', 'name_fr', 'steps'], 500),
+        proposal_rules: list({ entity: ent, position: { type: 'integer', minimum: 0, maximum: 100000 }, match_kind: { enum: ['subject', 'mailbox'] }, match_value: { type: 'string', minLength: 2, maxLength: 200 }, type: opt(200), service: opt(120), is_active: b },
+          ['entity', 'match_kind', 'match_value'], 2000),
+        faq: list({ topic_id: { type: ['string', 'null'], maxLength: 60, pattern: '^[a-z-]*$' }, question_fr: name(300), question_nl: name(300), answer_fr: name(4000), answer_nl: name(4000), is_active: b }, ['question_fr', 'question_nl', 'answer_fr', 'answer_nl'], 1000),
+        settings: { type: 'object', maxProperties: 100, propertyNames: { maxLength: 60, pattern: '^[a-z0-9_.]+$' }, additionalProperties: { type: 'string', maxLength: 20000 } },
+        omitted: { type: 'object', maxProperties: 10, additionalProperties: { type: 'integer', minimum: 0 } },
+      },
+    };
+    return { configFile, configSimulate: obj({ config: configFile }, ['config']), configImport: obj({ config: configFile, simulation_token: { type: 'string', minLength: 10, maxLength: 100 } }, ['config', 'simulation_token']) };
+  })(),
   gdprRetention: obj({ retention_years: { type: ['integer', 'null'], minimum: 0, maximum: 100 }, retention_ref: T.str(300) }),
 
   mailList: listQuery({

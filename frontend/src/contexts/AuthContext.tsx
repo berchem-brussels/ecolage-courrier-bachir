@@ -15,6 +15,8 @@ export interface User {
   notify_email?: 'aucune' | 'immediate' | 'quotidien';
   mail_ready?: boolean;
   must_change_password: number;
+  /** Note de la version en service pas encore lue par cette personne (E18, 0.9.0). */
+  release_note_pending?: boolean;
   entity_roles: EntityRole[];
   /** Suppléances en cours (CE-003) : les personnes que celle-ci remplace aujourd'hui. */
   substituting?: { id: number; entity_id: number; entity_code: string; absent_id: number; first_name: string; last_name: string; ends_on: string }[];

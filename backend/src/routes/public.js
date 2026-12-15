@@ -37,8 +37,8 @@ router.get('/settings/public', handle((req, res) => {
 router.post('/install', validate(S.installation), handle((req, res) => {
   if (installed()) return fail(res, req, 409, 'INSTALL_CLOSED');
   const db = getDb();
-  const r = db.prepare(`INSERT INTO users (email, first_name, last_name, user_role, password_hash, is_admin_local) VALUES (?, ?, ?, 'admin', ?, 1)`)
-    .run(req.body.email.trim(), req.body.first_name, req.body.last_name, bcrypt.hashSync(req.body.password, 10));
+  const r = db.prepare(`INSERT INTO users (email, first_name, last_name, user_role, password_hash, is_admin_local, last_seen_version) VALUES (?, ?, ?, 'admin', ?, 1, ?)`)
+    .run(req.body.email.trim(), req.body.first_name, req.body.last_name, bcrypt.hashSync(req.body.password, 10), VERSION);
   logAudit(r.lastInsertRowid, 'install.first_admin', 'user', r.lastInsertRowid, { email: req.body.email });
   const { csrf } = openSession(req, res, { id: r.lastInsertRowid });
   ok(res, { installed: true, csrf_token: csrf }, { resource: 'install' }, null, 201);

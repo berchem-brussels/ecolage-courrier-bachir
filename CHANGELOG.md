@@ -1,8 +1,35 @@
 # Historique des versions
 
-Application courrier · version 0.8.0 · historique au 15/12/2026
+Application courrier · version 0.9.1 · historique au 15/12/2026
 
-## 0.8.0 du 15/12/2026, livrée, à installer sur NIXUS (étapes 18, 19 et 21)
+## 0.9.1 du 15/12/2026, livrée, à installer sur NIXUS (correctif de la 0.9.0)
+
+Correction constatée à la recette de la 0.9.0, qui n'est pas publiée : l'archive 0.9.1 reprend tout le contenu de la 0.9.0. Sans migration autre que la 023 de la 0.9.0, aucune dépendance changée depuis la 0.9.0 : construction sans `--no-cache`.
+
+- **Import de la configuration (E113, clos)** : à l'import d'une configuration, un texte en place qui ne diffère du fichier que par des espaces en début ou en fin, ou par des fins de ligne Windows, n'est plus compté comme modifié ni réécrit. `services/config-transfer.js` : fonction `sameText` (les deux textes rognés, fins de ligne ramenées à `\n`) pour les entités, les jours fériés, les modèles de message, les étapes de circuit et la FAQ locale. En 0.9.0, seul le texte du fichier était rogné : l'import du fichier exporté sur la même instance comptait une mise à jour et réécrivait le texte.
+- **Note de version** : entrée 0.9.1 dans `backend/config/notes-version.json` (FR et NL).
+- **Recette** : `recette-v091.mjs` (11 contrôles) dans `recette-tout.mjs` (quinze scripts) ; `recette.mjs` attend la 0.9.1.
+- **Tests** : serveur 453 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 (1 nouveau) ; écrans 413 réussis et 1 ignoré ; `help:check` 22 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit --omit=dev` à 0 dans les deux dossiers ; preuve d'échec : 1 contournement, détecté.
+- 226 routes, 188 outils MCP (212 exposés) : inchangés.
+- Écarts : E113 (ouvert par la recette de la 0.9.0 et clos).
+
+## 0.9.0 du 15/12/2026, installée sur NIXUS le 15/12/2026, non publiée, remplacée par la 0.9.1 (préparation de l'étape 23)
+
+Recette sur NIXUS : 442 contrôles conformes sur 445 ; trois contrôles de `recette-v090.mjs` en échec pour un même défaut de l'import de la configuration (E113), corrigé par la 0.9.1. Demande de fusion n° 25 non fusionnée.
+
+Migration 023. Aucune dépendance ajoutée : construction sans `--no-cache`. `frontend/nginx.conf` : en-tête `X-Forwarded-Host $http_host` dans chaque bloc relayé vers l'API, bloc `/api/config-transfer/` (2 Mo).
+
+- **Adresse annoncée au connecteur MCP (E109, clos)** : sans adresse publique réglée, `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server` et l'en-tête `WWW-Authenticate` du 401 de `/api/mcp` gardent le port de l'instance (`services/oauth.js`, `requestHost` : l'en-tête n'est repris que s'il a la forme stricte d'un hôte) ; l'adresse publique réglée l'emporte toujours.
+- **Note de version (E18, clos)** : `GET /api/auth/release-notes`, `POST /api/auth/release-notes/seen` ; `release_note_pending` dans le profil ; `users.last_seen_version` ; notes dans `backend/config/notes-version.json` (FR et NL, lignes d'administration) ; fenêtre `ReleaseNotes.tsx` à la première connexion après une mise à jour, « Nouveautés » dans le menu du compte ; un compte créé reçoit la version du jour.
+- **Conservation étendue (E37 clos, E103 réduit)** : durées générales `retention_outgoing_years`, `retention_journal_years`, `retention_tickets_years` sur `PUT /api/gdpr` et l'outil `update_gdpr` (1 à 100 ans, ou vide) ; `services/retention.js` anonymise les courriers sortants envoyés ou abandonnés (réponse à un courrier anonymisé, ou durée passée), efface leur document final, efface les lignes échues du journal d'audit, des consultations et des appels des applications, anonymise les tickets terminés échus ; un contact n'est anonymisé que si tous ses courriers, entrants et sortants, le sont ; `preview`, `run` et l'historique rendent `outgoing`, `journal`, `tickets`.
+- **Export et import de la configuration (CP-005, E62 clos)** : `GET /api/config-transfer`, `GET /api/config-transfer/export`, `POST /api/config-transfer/simulate`, `POST /api/config-transfer/import` (jeton de simulation) ; outils `list_configuration_transfers`, `export_configuration`, `simulate_configuration_import`, `import_configuration` (deux temps) ; `services/config-transfer.js` : quatorze sections désignées par des noms, liste fermée de dix-neuf paramètres, aucun secret ; import en une transaction, simulation par annulation de la même transaction ; table `config_transfers` ; carte « Configuration » dans Paramètres (`ConfigTransferCard.tsx`).
+- **Dépendances** : `cross-spawn` 7.0.6 vers 7.1.2 par `npm update cross-spawn` seul dans le verrou de l'interface (outil de développement, alerte critique parue après la 0.8.0, E112) ; `package.json` inchangés hors numéro de version.
+- **Aide et recette** : fiches « Paramètres », « RGPD » et « Aide » complétées (27 fiches), captures refaites ; `recette-v090.mjs` (47 contrôles) dans `recette-tout.mjs` ; `recette.mjs` attend la 0.9.0 ; `audit-fiches.spec.ts` attend la fin de la redirection de connexion (course relevée à la livraison).
+- **Tests** : serveur 452 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 (17 nouveaux, `preparation-production.test.js`) ; écrans 413 réussis et 1 ignoré (9 nouveaux, `preparation-production.test.tsx`, `note-version.test.tsx`, avec axe) ; `help:check` 22 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit --omit=dev` à 0 dans les deux dossiers ; audit complet : interface 8 alertes modérées (chaîne `eslint`, E34), serveur 7 dont 2 hautes (chaîne `exceljs`, tests seulement, E86) ; `help:audit` réussi ; sur la démonstration, `recette-tout.mjs` : 445 contrôles conformes ; preuves d'échec : 44 contournements, tous détectés (`docs/SECURITE.md`).
+- 226 routes, 188 outils MCP (212 exposés).
+- Écarts : E18, E37, E62, E109 (clos), E103 (réduit), E110, E111, E112 (nouveaux).
+
+## 0.8.0 du 15/12/2026, installée sur NIXUS, recettée par scripts (398) et publiée sur GitHub le 15/12/2026 (n° 24, `453c368`, étiquette `v0.8.0`) (étapes 18, 19 et 21)
 
 Migration 022. Aucune dépendance changée : construction sans `--no-cache`. `frontend/nginx.conf` : adresses `/.well-known/oauth-…` transmises à l'API.
 

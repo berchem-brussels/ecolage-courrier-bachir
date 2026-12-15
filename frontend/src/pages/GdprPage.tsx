@@ -5,6 +5,8 @@
  * à l'étape 20 (CG-010) : un bandeau le dit.
  * Version 0.7.0 (étape 20) : la tâche quotidienne applique les durées ; simulation et passage à la main pour l'administrateur ; historique
  * des anonymisations ; la relève Microsoft Graph figure parmi les tiers.
+ * Version 0.9.0 (E37, E103) : trois durées générales (courrier sortant, journal, tickets) sous le tableau des types ; la simulation, le
+ * passage et l'historique comptent aussi les courriers sortants, les lignes de journal et les tickets.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Card, Form, Input, InputNumber, Modal, Select, Space, Table, Tabs, Tag, Typography, message } from 'antd';
@@ -15,12 +17,15 @@ import { useI18n } from '../contexts/I18nContext';
 
 interface RetentionRow { id: number; entity_code: string; label_fr: string; label_nl: string | null; is_active: number; retention_years: number | null; retention_ref: string | null }
 interface Recipient { key: 'smtp' | 'graph' | 'entra' | 'mcp'; active: boolean; data: string }
-interface Run { id: number; run_at: string; mode: 'auto' | 'manuel'; mails: number; pieces: number; contacts: number; first_name: string | null; last_name: string | null; details: { label_fr: string; entity_code: string; mails: number }[] }
-interface Preview { today: string; mails: number; contacts: number; by_type: { type_id: number; entity_code: string; label_fr: string; retention_years: number; mails: number }[] }
+interface Run { id: number; run_at: string; mode: 'auto' | 'manuel'; mails: number; pieces: number; contacts: number; outgoing?: number; journal?: number; tickets?: number; first_name: string | null; last_name: string | null; details: { label_fr: string; entity_code: string; mails: number }[] }
+interface Preview { today: string; mails: number; contacts: number; outgoing?: number; journal?: number; tickets?: number; by_type: { type_id: number; entity_code: string; label_fr: string; retention_years: number; mails: number }[] }
 interface Gdpr {
   register_fr: string; register_nl: string; rights_fr: string; rights_nl: string; dpo_contact: string; aipd_status: 'a_faire' | 'en_cours' | 'validee'; aipd_ref: string;
+  retention_outgoing_years?: number | null; retention_journal_years?: number | null; retention_tickets_years?: number | null;
   retention: RetentionRow[]; recipients: Recipient[]; can_edit: boolean; anonymisations: Run[];
 }
+type YearField = 'retention_outgoing_years' | 'retention_journal_years' | 'retention_tickets_years';
+const YEAR_FIELDS: YearField[] = ['retention_outgoing_years', 'retention_journal_years', 'retention_tickets_years'];
 type TextField = 'register_fr' | 'register_nl' | 'rights_fr' | 'rights_nl' | 'dpo_contact' | 'aipd_status' | 'aipd_ref';
 
 function RetentionEditor({ row, canEdit, onSaved }: { row: RetentionRow; canEdit: boolean; onSaved: () => void }) {
@@ -69,15 +74,28 @@ export default function GdprPage() {
     } catch (e) { message.error(e instanceof ApiError ? e.message : t('common.error')); }
   };
 
+  const saveYears = async () => {
+    try {
+      const v = form.getFieldsValue(YEAR_FIELDS) as Record<YearField, number | null | undefined>;
+      await api.put('/gdpr', Object.fromEntries(YEAR_FIELDS.map((f) => [f, v[f] === undefined || v[f] === null ? null : Number(v[f])])));
+      message.success(t('gdpr.saved'));
+      setPreview(null);
+      load();
+    } catch (e) { message.error(e instanceof ApiError ? e.message : t('common.error')); }
+  };
+
   const simulate = async () => { try { setPreview(await api.get<Preview>('/gdpr/retention-run/preview')); } catch (e) { message.error(e instanceof ApiError ? e.message : t('common.error')); } };
   const runRetention = () => Modal.confirm({
     title: t('gdpr.run.confirm.title'), content: t('gdpr.run.confirm'), okText: t('gdpr.run'), okButtonProps: { danger: true }, cancelText: t('common.cancel'),
     onOk: async () => {
       setBusy(true);
-      try { const r = await api.post<{ mails: number; contacts: number }>('/gdpr/retention-run/run', {}); message.success(`${t('gdpr.run.done')} ${r.mails} · ${t('gdpr.run.contacts')} ${r.contacts}`); setPreview(null); load(); } catch (e) { message.error(e instanceof ApiError ? e.message : t('common.error')); } finally { setBusy(false); }
+      try { const r = await api.post<{ mails: number; contacts: number; outgoing?: number; journal?: number; tickets?: number }>('/gdpr/retention-run/run', {}); message.success(`${t('gdpr.run.done')} ${r.mails} · ${t('gdpr.run.contacts')} ${r.contacts} · ${others(r)}`); setPreview(null); load(); } catch (e) { message.error(e instanceof ApiError ? e.message : t('common.error')); } finally { setBusy(false); }
     },
   });
 
+  // Appels écrits en toutes lettres : le contrôle de l'aide vérifie que chaque explication de champ est appelée.
+  const yearHints: Record<YearField, string> = { retention_outgoing_years: hint('gdpr.retention_outgoing_years'), retention_journal_years: hint('gdpr.retention_journal_years'), retention_tickets_years: hint('gdpr.retention_tickets_years') };
+  const others = (r: { outgoing?: number; journal?: number; tickets?: number }) => `${t('gdpr.run.outgoing')} : ${r.outgoing ?? 0} · ${t('gdpr.run.journal')} : ${r.journal ?? 0} · ${t('gdpr.run.tickets')} : ${r.tickets ?? 0}`;
   if (error) return (<div><Typography.Title level={1} style={{ fontSize: 22 }}>{t('gdpr.title')}</Typography.Title><Alert type="error" showIcon message={error} /></div>);
   if (!data) return <Typography.Title level={1} style={{ fontSize: 22 }}>{t('gdpr.title')}</Typography.Title>;
   const ro = !data.can_edit;
@@ -107,8 +125,8 @@ export default function GdprPage() {
                   </Space>
                 )}
                 {preview && (
-                  <Alert type={preview.mails ? 'warning' : 'success'} showIcon style={{ marginBottom: 16 }}
-                    message={`${t('gdpr.simulate.result')} ${preview.mails} · ${t('gdpr.run.contacts')} ${preview.contacts}`}
+                  <Alert type={preview.mails || preview.outgoing || preview.journal || preview.tickets ? 'warning' : 'success'} showIcon style={{ marginBottom: 16 }}
+                    message={`${t('gdpr.simulate.result')} ${preview.mails} · ${t('gdpr.run.contacts')} ${preview.contacts} · ${others(preview)}`}
                     description={(preview.by_type || []).length ? <ul style={{ margin: 0 }}>{(preview.by_type || []).map((x) => <li key={x.type_id}>{`${x.entity_code} · ${x.label_fr} (${x.retention_years} ${t('gdpr.retention.years')}) : ${x.mails}`}</li>)}</ul> : undefined} />
                 )}
                 <Table<RetentionRow> rowKey="id" size="middle" pagination={false} dataSource={data.retention} scroll={{ x: 'max-content' }} locale={{ emptyText: t('common.nodata') }}
@@ -117,6 +135,16 @@ export default function GdprPage() {
                     { title: t('gdpr.retention.type'), key: 'type', render: (_: unknown, r: RetentionRow) => <span>{lang === 'nl' && r.label_nl ? r.label_nl : r.label_fr}{r.is_active ? '' : ` (${t('common.inactive')})`}</span> },
                     { title: t('gdpr.retention.duration'), key: 'duration', render: (_: unknown, r: RetentionRow) => <RetentionEditor key={`${r.id}-${r.retention_years}-${r.retention_ref}`} row={r} canEdit={!ro} onSaved={load} /> },
                   ]} />
+                <Typography.Title level={2} style={{ fontSize: 16, marginTop: 24 }}>{t('gdpr.general.title')}</Typography.Title>
+                <Typography.Paragraph type="secondary">{t('gdpr.general.intro')}</Typography.Paragraph>
+                <Space wrap align="start" size="large">
+                  {YEAR_FIELDS.map((f) => (
+                    <Form.Item key={f} name={f} label={t(`gdpr.${f}`)} tooltip={yearHints[f]} style={{ marginBottom: 8 }}>
+                      <InputNumber min={1} max={100} precision={0} readOnly={ro} disabled={ro} placeholder={t('gdpr.retention.unset')} addonAfter={t('gdpr.retention.years')} style={{ width: 190 }} />
+                    </Form.Item>
+                  ))}
+                </Space>
+                {!ro && <div><Button type="primary" onClick={saveYears} data-testid="gdpr-save-years">{t('gdpr.general.save')}</Button></div>}
               </>
             ) },
             { key: 'droits', label: t('gdpr.tab.rights'), children: (
@@ -173,7 +201,10 @@ export default function GdprPage() {
                     { title: t('gdpr.run.mode'), key: 'm', render: (_: unknown, r: Run) => (r.mode === 'auto' ? t('gdpr.run.auto') : `${t('gdpr.run.manual')} (${r.first_name || ''} ${r.last_name || ''})`) },
                     { title: t('gdpr.run.mails'), dataIndex: 'mails', key: 'n' },
                     { title: t('gdpr.run.pieces'), dataIndex: 'pieces', key: 'p' },
-                    { title: t('gdpr.run.contacts'), dataIndex: 'contacts', key: 'c' },
+                    { title: t('gdpr.run.contacts.col'), dataIndex: 'contacts', key: 'c' },
+                    { title: t('gdpr.run.outgoing'), key: 'o', render: (_: unknown, r: Run) => r.outgoing ?? 0 },
+                    { title: t('gdpr.run.journal'), key: 'j', render: (_: unknown, r: Run) => r.journal ?? 0 },
+                    { title: t('gdpr.run.tickets'), key: 'k', render: (_: unknown, r: Run) => r.tickets ?? 0 },
                     { title: t('gdpr.run.types'), key: 't', render: (_: unknown, r: Run) => r.details.map((x) => `${x.entity_code} ${x.label_fr} : ${x.mails}`).join(' ; ') },
                   ]} />
               </>

@@ -2,6 +2,7 @@
  * Administration › Paramètres (standard v3.2, section 17.3) : réglages de l'instance qui s'appliquent sans nouvelle
  * version. Version 0.2.5 : carte « Connexion » (Microsoft). Version 0.2.0 : taille maximale d'un fichier déposé (décision D-23 du 20/10/2026, 50 Mo au plus, plafond
  * technique de nginx) et taille maximale d'un fichier lu par un assistant (MCP). Chaque changement est journalisé.
+ * Version 0.9.0 : carte « Configuration » (export et import en un fichier, CP-005).
  */
 import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Form, InputNumber, Typography, message } from 'antd';
@@ -12,6 +13,7 @@ import AuthSettingsCard from '../components/AuthSettingsCard';
 import TicketSettingsCard from '../components/TicketSettingsCard';
 import MailSettingsCard from '../components/MailSettingsCard';
 import IntakeSettingsCard from '../components/IntakeSettingsCard';
+import ConfigTransferCard from '../components/ConfigTransferCard';
 
 interface Settings { pieces_max_mb: number; pieces_mcp_read_max_mb: number; defaults?: { pieces_max_mb: number; pieces_mcp_read_max_mb: number } }
 
@@ -54,6 +56,7 @@ export default function SettingsPage() {
       <IntakeSettingsCard />
       <TicketSettingsCard />
       <AuthSettingsCard />
+      <ConfigTransferCard />
     </div>
   );
 }

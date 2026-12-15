@@ -50,6 +50,7 @@ const intakeSvc = require('./services/intake');
 const circuitsSvc = require('./services/circuits');
 const statsSvc = require('./services/stats');
 const retentionSvc = require('./services/retention');
+const configTransfer = require('./services/config-transfer');
 
 const PROTOCOL_VERSION = '2025-03-26';
 const CONFIRM_TTL_MS = 5 * 60 * 1000;
@@ -417,8 +418,8 @@ const TOOLS = [
     nl: 'Leest het AVG-scherm (beheerder of auditor): register artikel 30 en rechten van de personen in FR en NL, stand van de GEB, contact van de DPO, bewaartermijnen per brieftype, derde ontvangers.',
     run: (u) => gdprSvc.view(u) },
   { name: 'update_gdpr', route: 'PUT /api/gdpr', schema: S.gdprTexts,
-    fr: 'Modifie les textes de l’écran RGPD (administrateur) : registre article 30 et droits des personnes en FR et en NL, contact du DPO, état et référence de l’AIPD.',
-    nl: 'Wijzigt de teksten van het AVG-scherm (beheerder): register artikel 30 en rechten van de personen in FR en NL, contact van de DPO, stand en referentie van de GEB.',
+    fr: 'Modifie l’écran RGPD (administrateur) : registre article 30 et droits des personnes en FR et en NL, contact du DPO, état et référence de l’AIPD ; durées générales de conservation en années du courrier sortant, du journal et des tickets (null : rien n’est effacé).',
+    nl: 'Wijzigt het AVG-scherm (beheerder): register artikel 30 en rechten van de personen in FR en NL, contact van de DPO, stand en referentie van de GEB; algemene bewaartermijnen in jaren van de uitgaande post, het logboek en de tickets (null: er wordt niets gewist).',
     run: (u, a) => gdprSvc.updateTexts(u, a, 'mcp') },
   { name: 'update_mail_type_retention', route: 'PUT /api/gdpr/retention/:id', schema: withId(S.gdprRetention),
     fr: 'Règle la durée de conservation (en années, vide si non fixée) et sa référence pour un type de courrier (administrateur) ; appliquée par la tâche de conservation à l’étape 20.',
@@ -503,13 +504,32 @@ const TOOLS = [
     summary: () => ({ action: 'send_stats_report', period: statsSvc.previousQuarter(new Date().toISOString().slice(0, 10)).key }),
     run: (u) => statsSvc.sendNow(u) },
   { name: 'preview_retention', route: 'GET /api/gdpr/retention-run/preview', read: true, schema: { type: 'object', properties: {}, additionalProperties: false },
-    fr: 'Simule la conservation (administrateur) : nombre de courriers échus par type et de contacts à anonymiser ; ne change rien.', nl: 'Simuleert de bewaring (beheerder): aantal verlopen brieven per type en te anonimiseren contacten; wijzigt niets.',
+    fr: 'Simule la conservation (administrateur) : nombre de courriers échus par type, de courriers sortants, de tickets et de contacts à anonymiser, de lignes de journal à effacer ; ne change rien.',
+    nl: 'Simuleert de bewaring (beheerder): aantal verlopen brieven per type, uitgaande brieven, tickets en contacten om te anonimiseren, logboekregels om te wissen; wijzigt niets.',
     run: (u) => retentionSvc.preview(u) },
   { name: 'run_retention', route: 'POST /api/gdpr/retention-run/run', confirm: true, schema: { type: 'object', properties: {}, additionalProperties: false },
-    fr: 'Applique maintenant la conservation (administrateur) : anonymise les courriers échus, efface leurs fichiers, anonymise les contacts sans courrier vivant ; inscrit le passage. Irréversible.',
-    nl: 'Past nu de bewaring toe (beheerder): anonimiseert de verlopen brieven, wist hun bestanden, anonimiseert de contacten zonder levende brief; schrijft de doorgang in. Onomkeerbaar.',
+    fr: 'Applique maintenant la conservation (administrateur) : anonymise les courriers entrants et sortants échus et les tickets terminés échus, efface leurs fichiers et les lignes de journal échues, anonymise les contacts sans courrier vivant ; inscrit le passage. Irréversible.',
+    nl: 'Past nu de bewaring toe (beheerder): anonimiseert de verlopen inkomende en uitgaande brieven en de verlopen afgehandelde tickets, wist hun bestanden en de verlopen logboekregels, anonimiseert de contacten zonder levende brief; schrijft de doorgang in. Onomkeerbaar.',
     summary: (u) => ({ action: 'run_retention', ...retentionSvc.preview(u) }),
     run: (u) => retentionSvc.runNow(u) },
+  // 0.9.0 : export et import de la configuration en un fichier (CP-005, E62), administrateur.
+  { name: 'list_configuration_transfers', route: 'GET /api/config-transfer', read: true, schema: { type: 'object', properties: {}, additionalProperties: false },
+    fr: 'Liste les 50 derniers exports et imports de la configuration (administrateur) : date, auteur, empreinte du fichier, nombres par section.',
+    nl: 'Lijst de 50 laatste exports en imports van de configuratie op (beheerder): datum, auteur, vingerafdruk van het bestand, aantallen per sectie.',
+    run: (u) => configTransfer.history(u) },
+  { name: 'export_configuration', route: 'GET /api/config-transfer/export', read: true, schema: { type: 'object', properties: {}, additionalProperties: false },
+    fr: 'Exporte la configuration de l’instance (administrateur) : entités, registres, services, types, motifs de clôture, jours fériés, rappels, modèles, circuits, règles, FAQ locale, paramètres généraux. Jamais un secret, un compte, un contact ni un courrier.',
+    nl: 'Exporteert de configuratie van de instantie (beheerder): entiteiten, registers, diensten, types, afsluitredenen, feestdagen, herinneringen, sjablonen, circuits, regels, lokale FAQ, algemene instellingen. Nooit een geheim, een account, een contact of een brief.',
+    run: (u) => { const f = configTransfer.exportConfig(u, 'mcp'); return { name: f.name, sha256: f.sha256, config: f.config }; } },
+  { name: 'simulate_configuration_import', route: 'POST /api/config-transfer/simulate', read: true, schema: S.configSimulate,
+    fr: 'Simule l’import d’un fichier de configuration sans rien écrire (administrateur) : par section, ce qui serait créé, mis à jour, inchangé ou ignoré, avec la raison de chaque refus.',
+    nl: 'Simuleert de import van een configuratiebestand zonder iets te schrijven (beheerder): per sectie wat aangemaakt, bijgewerkt, ongewijzigd of genegeerd zou worden, met de reden van elke weigering.',
+    run: (u, a) => { const { simulation_token: _t, expires_in_seconds: _e, ...r } = configTransfer.simulate(u, a.config, 'mcp'); return r; } },
+  { name: 'import_configuration', route: 'POST /api/config-transfer/import', confirm: true, schema: S.configSimulate,
+    fr: 'Importe un fichier de configuration (administrateur) : ajoute et met à jour, ne supprime ni ne désactive rien ; tout ou rien. La première étape simule et montre le bilan.',
+    nl: 'Importeert een configuratiebestand (beheerder): voegt toe en werkt bij, verwijdert of deactiveert niets; alles of niets. De eerste stap simuleert en toont het overzicht.',
+    summary: (u, a) => { const r = configTransfer.simulate(u, a.config, 'mcp'); return { action: 'import_configuration', sha256: r.sha256, source_version: r.source_version, totals: r.totals, sections: r.sections.map((x) => ({ section: x.section, created: x.created, updated: x.updated, unchanged: x.unchanged, skipped: x.skipped })) }; },
+    run: (u, a) => configTransfer.importConfirmed(u, a.config, 'mcp') },
   // 0.8.0, étapes 18, 19 et 21 : import, webhooks, jetons d'application, liens d'un courrier, liste du Collège ou du Bureau permanent.
   { name: 'list_import_runs', route: 'GET /api/imports', read: true, schema: { type: 'object', properties: {}, additionalProperties: false },
     fr: 'Liste les 50 derniers imports de services ou d’agents (administrateur) : nombres de lignes créées, mises à jour, inchangées, ignorées.',

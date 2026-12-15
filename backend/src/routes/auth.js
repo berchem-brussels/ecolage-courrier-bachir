@@ -52,7 +52,9 @@ function profile(id) {
     if (!withServices.some((r) => r.entity_id === s.entity_id && r.role === 'agent')) withServices.push({ entity_id: s.entity_id, entity_code: s.entity_code, role: 'agent', service_ids: [] });
   }
   // mail_ready : la messagerie sortante est réglée ; sinon l'écran dit que le choix de notification par courriel n'a pas encore d'effet.
-  return { ...db.prepare(`SELECT ${PROFILE} FROM users WHERE id = ?`).get(id), entity_roles: withServices, substituting, mail_ready: require('../services/mailer').isReady() };
+  // release_note_pending (0.9.0, E18) : la note de la version en service n'a pas encore été lue par cette personne.
+  return { ...db.prepare(`SELECT ${PROFILE} FROM users WHERE id = ?`).get(id), entity_roles: withServices, substituting, mail_ready: require('../services/mailer').isReady(),
+    release_note_pending: require('../services/release-notes').isPending(id) };
 }
 
 router.post('/login', loginLimiter, validate(S.login), handle((req, res) => {
@@ -108,6 +110,10 @@ router.put('/preferences', authMiddleware, validate(S.preferences), handle((req,
   }
   ok(res, profile(req.user.id), { resource: 'session' });
 }));
+
+/** Note de version (0.9.0, E18) : lecture des dernières notes ; « lue » pour ne plus la montrer d'elle-même avant la prochaine mise à jour. */
+router.get('/release-notes', authMiddleware, handle((req, res) => ok(res, require('../services/release-notes').view(req.user), { resource: 'session' })));
+router.post('/release-notes/seen', authMiddleware, validate(S.empty), handle((req, res) => ok(res, require('../services/release-notes').markSeen(req.user), { resource: 'session' })));
 
 router.loginLimit = loginLimit;
 module.exports = router;

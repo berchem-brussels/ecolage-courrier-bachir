@@ -1,0 +1,74 @@
+[
+  {
+    "version": "0.9.1",
+    "date": "2026-12-15",
+    "fr": {
+      "title": "Ce qui change dans la version 0.9.1",
+      "items": [
+        {
+          "text": "Version corrective : rien ne change dans vos écrans ni dans votre façon de travailler."
+        },
+        {
+          "text": "Paramètres, import d’une configuration : un texte qui ne diffère du fichier que par des espaces en début ou en fin n’est plus compté comme modifié ni réécrit.",
+          "admin": true
+        }
+      ]
+    },
+    "nl": {
+      "title": "Wat verandert in versie 0.9.1",
+      "items": [
+        {
+          "text": "Correctieve versie: er verandert niets in uw schermen of in uw manier van werken."
+        },
+        {
+          "text": "Instellingen, import van een configuratie: een tekst die alleen door spaties aan het begin of het einde van het bestand verschilt, wordt niet meer als gewijzigd geteld en niet herschreven.",
+          "admin": true
+        }
+      ]
+    }
+  },
+  {
+    "version": "0.9.0",
+    "date": "2026-12-15",
+    "fr": {
+      "title": "Ce qui change dans la version 0.9.0",
+      "items": [
+        {
+          "text": "Après chaque mise à jour, cette fenêtre vous dit ce qui change. « J’ai compris » la referme pour de bon ; vous la retrouvez à tout moment dans le menu de votre compte, sous « Nouveautés »."
+        },
+        {
+          "text": "Écran RGPD : la conservation s’étend au courrier sortant, au journal et aux tickets. Rien n’est effacé tant que l’administrateur n’a pas fixé de durée.",
+          "admin": true
+        },
+        {
+          "text": "Paramètres : la configuration (entités, registres, services, types, délais, modèles, circuits, règles) s’exporte dans un fichier et s’importe sur une autre instance, sans aucun secret ni courrier.",
+          "admin": true
+        },
+        {
+          "text": "Connecteur d’assistant : les adresses annoncées gardent le port de l’application, même sans adresse publique réglée.",
+          "admin": true
+        }
+      ]
+    },
+    "nl": {
+      "title": "Wat verandert in versie 0.9.0",
+      "items": [
+        {
+          "text": "Na elke update zegt dit venster u wat verandert. « Begrepen » sluit het voorgoed; u vindt het altijd terug in het menu van uw account, onder « Nieuw »."
+        },
+        {
+          "text": "AVG-scherm: de bewaring geldt nu ook voor de uitgaande post, het logboek en de tickets. Er wordt niets gewist zolang de beheerder geen termijn heeft vastgelegd.",
+          "admin": true
+        },
+        {
+          "text": "Instellingen: de configuratie (entiteiten, registers, diensten, types, termijnen, sjablonen, circuits, regels) wordt geëxporteerd naar een bestand en geïmporteerd op een andere instantie, zonder geheimen of brieven.",
+          "admin": true
+        },
+        {
+          "text": "Connector voor assistenten: de aangekondigde adressen behouden de poort van de toepassing, ook zonder ingesteld publiek adres.",
+          "admin": true
+        }
+      ]
+    }
+  }
+]

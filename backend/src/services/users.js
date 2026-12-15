@@ -10,6 +10,7 @@ const { AppError } = require('../envelope');
 const { logAudit } = require('../audit');
 const { getSetting } = require('../settings');
 const { AGENT_ROLES } = require('../rights');
+const { VERSION } = require('../config');
 
 const COLUMNS = 'id, email, first_name, last_name, user_role, preferred_lang, is_active, must_change_password, is_admin_local, (oid IS NOT NULL) AS microsoft_linked, created_at, updated_at';
 
@@ -82,9 +83,10 @@ function create(user, data, channel = 'api') {
   const generated = (data.password_mode || 'generated') === 'generated';
   const password = generated ? crypto.randomBytes(12).toString('base64url') : data.password;
   const id = db.transaction(() => {
-    const r = db.prepare(`INSERT INTO users (email, first_name, last_name, user_role, preferred_lang, password_hash, must_change_password, is_admin_local, created_by, updated_by)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(data.email, data.first_name, data.last_name, data.user_role || 'agent',
-      data.preferred_lang || 'fr', bcrypt.hashSync(password, 10), data.must_change_password ? 1 : 0, data.is_admin_local && (data.user_role === 'admin') ? 1 : 0, user.id, user.id);
+    // last_seen_version (0.9.0, E18) : un compte neuf n'a pas à lire la note d'une mise à jour qu'il n'a pas connue.
+    const r = db.prepare(`INSERT INTO users (email, first_name, last_name, user_role, preferred_lang, password_hash, must_change_password, is_admin_local, created_by, updated_by, last_seen_version)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(data.email, data.first_name, data.last_name, data.user_role || 'agent',
+      data.preferred_lang || 'fr', bcrypt.hashSync(password, 10), data.must_change_password ? 1 : 0, data.is_admin_local && (data.user_role === 'admin') ? 1 : 0, user.id, user.id, VERSION);
     if (data.entity_roles) setEntityRoles(user.id, r.lastInsertRowid, data.entity_roles);
     return r.lastInsertRowid;
   })();

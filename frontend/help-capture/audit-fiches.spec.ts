@@ -49,6 +49,8 @@ test('fiches contre écrans réels', async ({ page }) => {
   await page.fill('#password', process.env.HELP_PASSWORD || '');
   await page.click('button[type=submit]');
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+  // 0.9.0 : la redirection qui suit la connexion doit être finie avant d'ouvrir la première fiche, sinon elle interrompt cette ouverture.
+  await page.waitForLoadState('networkidle');
   const out: string[] = [];
   const bad: string[] = [];
   for (const tp of TOPICS) {
