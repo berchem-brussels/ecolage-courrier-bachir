@@ -47,6 +47,9 @@ test('captures de l’aide', async ({ page }) => {
   await page.fill('#password', process.env.HELP_PASSWORD || '');
   await page.click('button[type=submit]');
   await page.waitForURL((u) => !u.pathname.startsWith('/login'));
+  // 0.9.3 : la redirection qui suit la connexion doit être finie avant le premier appel fait depuis la page, sinon elle l'interrompt
+  // (« Execution context was destroyed », relevé une fois à la construction de la 0.9.3 ; même parade que dans audit-fiches.spec.ts).
+  await page.waitForLoadState('networkidle');
   const failures: string[] = [];
   for (const lang of LANGS) {
     const report: string[] = [];

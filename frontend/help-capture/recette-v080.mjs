@@ -105,7 +105,9 @@ try {
     ok('2. Export Excel de la liste', x.status === 200, `HTTP ${x.status}`);
     await page.goto(`${BASE}/college`);
     await page.waitForSelector('.ant-table', { timeout: 15000 });
-    ok('2. Écran « Collège et Bureau permanent » : le courrier est à l’écran', (await page.locator('body').innerText()).includes(made.mail.number));
+    // 0.9.4 (E116) : le tableau s'affiche vide avant l'arrivée de la liste ; on attend la ligne du courrier au lieu de lire la page aussitôt.
+    const shown = await page.locator('.ant-table-row', { hasText: made.mail.number }).first().waitFor({ state: 'visible', timeout: 15000 }).then(() => true, () => false);
+    ok('2. Écran « Collège et Bureau permanent » : le courrier est à l’écran', shown);
     await page.goto(`${BASE}/registre`);
     await page.locator('.ant-table-row', { hasText: made.mail.number }).first().click({ timeout: 15000 });
     await page.waitForSelector('.ant-drawer-body', { timeout: 15000 });

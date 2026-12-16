@@ -1,8 +1,38 @@
 # Historique des versions
 
-Application courrier · version 0.9.2 · historique au 15/12/2026
+Application courrier · version 0.9.4 · historique au 16/12/2026
 
-## 0.9.2 du 15/12/2026, livrée, à installer sur NIXUS (version technique)
+## 0.9.4 du 16/12/2026, livrée, à installer sur NIXUS (correctif de la 0.9.3)
+
+Corrections constatées à la demande de fusion et à la recette de la 0.9.3, qui n'est pas publiée : l'archive 0.9.4 reprend tout le contenu de la 0.9.3. Aucune migration, aucune dépendance changée : construction sans `--no-cache`.
+
+- **Alertes CodeQL de la 0.9.3 (E117, clos)** : dans le générateur de la référence, une cellule de tableau échappe désormais la barre oblique inverse avant la barre verticale (`backend/scripts/doc-reference.js`, fonction `cell`) ; le test de la documentation ne construit plus d'expression régulière à partir du numéro de version : il le cherche comme un mot entier (`backend/tests/documentation.test.js`). Un test de plus sur `cell`.
+- **Script de recette (E116, clos)** : `recette-v080.mjs` attend la ligne du courrier dans le tableau de l'écran « Collège et Bureau permanent » avant de conclure, au lieu de lire la page dès que le tableau, encore vide, s'affiche.
+- **Note de version** : entrée 0.9.4 dans `backend/config/notes-version.json` (FR et NL).
+- **Recette** : `recette.mjs` attend la 0.9.4.
+- **Tests** : serveur 464 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 (1 nouveau dans `documentation.test.js`, 6 tests) ; écrans 417 réussis et 1 ignoré ; `help:check` 22 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit --omit=dev` à 0 dans les deux dossiers ; `help:audit` réussi ; captures de l'aide refaites (numéro de version au bas du menu) ; preuve d'échec : le retour à l'échappement de la 0.9.3 est détecté (`docs/SECURITE.md`).
+- 226 routes, 188 outils MCP (212 exposés) : inchangés.
+- Écarts : E116 et E117 (ouverts par la 0.9.3 et clos).
+
+## 0.9.3 du 16/12/2026, installée sur NIXUS le 16/12/2026, non publiée, remplacée par la 0.9.4 (documentation et grille de sécurité)
+
+Recette sur NIXUS : 494 contrôles conformes sur 495 ; un contrôle de `recette-v080.mjs` en échec par une course du script, conforme au second passage (E116). Demande de fusion n° 28 : `tests` vert, CodeQL en échec sur trois alertes hautes dans les outils de documentation (E117) ; non fusionnée.
+
+Aucune fonction, aucun écran, aucune route ne change. Aucune migration, aucune dépendance changée : construction sans `--no-cache`.
+
+- **Documentation technique en trois langues (CN-007, E13 réduit)** : `docs/fr/`, `docs/nl/` et `docs/en/` portent les mêmes onze documents : `ARCHITECTURE.md` (réécrit : il décrivait la 0.4.0), `INSTALLATION.md`, `EXPLOITATION.md`, `MCP.md`, `SECURITE.md`, `RETENTION.md`, `ACCESSIBILITE.md`, `PIEGES.md`, `CONTRIBUTING.md` (nouveaux), `SSO.md` (les traductions avaient perdu une section : corrigées) et `REFERENCE.md` ; `README.md` réécrit (il décrivait la 0.4.0) et traduit dans `docs/nl/README.md` et `docs/en/README.md`.
+- **Référence générée** : `REFERENCE.md` est écrit par le code (`npm run docs:reference`, `backend/scripts/doc-reference.js`) : 23 migrations, 65 tables, 223 routes de l'API et 3 adresses de découverte, 188 outils MCP (212 exposés), 5 invites, paramètres et variables ; script `docs:reference` dans `backend/package.json`.
+- **Tests de la documentation** : `backend/tests/documentation.test.js` (5 tests) : mêmes documents dans les trois langues, référence égale à ce que le code produit, mêmes sections, lignes de tableau et termes de code dans chaque traduction, version en tête, aucun fichier cité absent.
+- **Grille de sécurité rejouée en entier (standard 10.2)** : les 53 lignes de la section 10.2 du standard, résultat et preuve de chacune dans `docs/SECURITE.md` : 46 conformes dont 7 avec une réserve, 3 écarts, 1 règle en place dont le contrôle n'a pas été joué, 1 non jouée, 2 sans objet ; points ouverts réunis dans E115.
+- **Tests de la grille** : `backend/tests/grille.test.js` (5 tests) : exposition des réponses route par route, schémas fermés et listes écrites des exceptions, limite du connecteur MCP par personne, bcrypt à dix tours, construction des images et ports.
+- **Recette** : `recette-v093.mjs` (39 contrôles à l'écoute de l'instance, sans aucune écriture) dans `recette-tout.mjs` (seize scripts) ; variable facultative `RECETTE_HTTP_URL` ; `recette.mjs` attend la 0.9.3.
+- **Note de version** : entrée 0.9.3 dans `backend/config/notes-version.json` (FR et NL).
+- **Outil de capture de l'aide** : `capture.spec.ts` attend la fin de la redirection de connexion (course relevée une fois à la construction).
+- **Tests** : serveur 463 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 (10 nouveaux : `grille.test.js` 5, `documentation.test.js` 5) ; écrans 417 réussis et 1 ignoré ; `help:check` 22 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit --omit=dev` à 0 dans les deux dossiers ; `help:audit` réussi ; captures de l'aide refaites (numéro de version au bas du menu) ; preuves d'échec : 11 contournements, tous détectés (`docs/SECURITE.md`).
+- 226 routes, 188 outils MCP (212 exposés) : inchangés.
+- Écarts : E13 (réduit), E115 (nouveau), E116 et E117 (relevés à la recette et à la demande de fusion, clos par la 0.9.4).
+
+## 0.9.2 du 15/12/2026, installée sur NIXUS, recettée par scripts (456) et publiée sur GitHub le 15/12/2026 (n° 27, `fa96e8b`, étiquette `v0.9.2`) (version technique)
 
 Aucune fonction, aucun écran, aucune route ne change. Aucune migration, aucune dépendance changée : construction sans `--no-cache`.
 
@@ -10,6 +40,8 @@ Aucune fonction, aucun écran, aucune route ne change. Aucune migration, aucune 
 - **Note de version** : entrée 0.9.2 dans `backend/config/notes-version.json` (FR et NL).
 - **Recette** : `recette.mjs` attend la 0.9.2 ; aucun script nouveau.
 - **Tests** : serveur 453 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 ; écrans 417 réussis et 1 ignoré (4 nouveaux) ; `help:check` 22 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit --omit=dev` à 0 dans les deux dossiers ; `help:audit` réussi ; captures refaites ; preuves d'échec : 3 contournements, tous détectés.
+- **Installation et recette sur NIXUS (15/12/2026)** : `courrier-deploy` depuis le PC du conducteur ; 53 sauvegardes ; construction sans `--no-cache` en 5 min 34 s ; aucune migration ; API 0.9.2 ; `recette-tout.mjs` : 456 contrôles conformes en une session.
+- **Publication** : demande de fusion n° 27 (commit `7ae7cf8`), `tests` (4 min 7 s) et CodeQL verts au premier passage, fusion `fa96e8b`, étiquette `v0.9.2`, archive jointe, empreinte identique (`ac0779f3…71eeccb91`, 5 571 968 octets) ; 0 alerte CodeQL ouverte après l'analyse de `main`.
 - 226 routes, 188 outils MCP (212 exposés) : inchangés.
 - Écarts : E114 (clos).
 
