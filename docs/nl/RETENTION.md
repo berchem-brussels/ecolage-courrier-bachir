@@ -29,7 +29,7 @@ Ze draait één keer per dag. De beheerder kan ze ook starten in het scherm "AVG
 | --- | --- | --- | --- |
 | Inkomende brief | Ontvangstdatum plus de termijn van zijn type | Onderwerp, afzender, nota's, commentaren, taken, visumopmerkingen, oorspronkelijke e-mail; de bestanden worden van de schijf verwijderd | Nummer, data, type, dienst, stand |
 | Uitgaande brief | Verzonden of opgegeven, en ofwel is zijn termijn voorbij, ofwel is de brief waarop hij antwoordt geanonimiseerd | Onderwerp, tekst, referentie, ondertekenaar, volgnummer, redenen; het einddocument wordt van de schijf verwijderd | Vertreknummer, data, dienst, verzendwijze |
-| Logboek | Na de termijn van het logboek | Regels van het auditlogboek, van het raadplegingslogboek en van de oproepen van de vaktoepassingen | De recentere regels |
+| Logboek | Na de termijn van het logboek | Regels van het auditlogboek, van het raadplegingslogboek, van de oproepen van de vaktoepassingen en van de beveiligingswaarschuwingen (0.10.0) | De recentere regels |
 | Ticket | Opgelost, gesloten, geweigerd of geannuleerd sinds langer dan de termijn | Titel, teksten, context, schermafdruk, berichten | Referentie, type, prioriteit, stand, data |
 | Contact van de aard "persoon" | Al zijn brieven, inkomend en uitgaand, zijn geanonimiseerd | Naam, contactgegevens, ondernemingsnummer | De rij, gemarkeerd |
 

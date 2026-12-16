@@ -10,7 +10,7 @@ The security grid of the standard has 53 lines in eleven families. Each line nam
 
 - A check is an automatic test whenever possible. It runs at every `npm test`, on the workstation and on GitHub Actions.
 - A security test must fail when the check it covers is removed. This proof is played when the test is created by `docs/essais/preuves-echec.mjs`, which neutralises the check in the real code, runs the suite, then restores the file.
-- What can only be seen by listening to the server (headers, hidden files, cookie, redirect) is checked on the installed instance, by `frontend/help-capture/recette-v093.mjs`.
+- What can only be seen by listening to the server (headers, hidden files, cookie, redirect) is checked on the installed instance, by `frontend/help-capture/recette-v093.mjs` and `frontend/help-capture/recette-v0100.mjs`.
 - A check that did not run is written "not played", never "compliant".
 - Three checks never stay unplayed: secrets committed to the repository, server-side access control, access to someone else's object.
 - GitHub analyses every pull request with CodeQL and follows the dependencies with Dependabot. A new CodeQL alert is fixed before the merge.
@@ -29,6 +29,8 @@ The security grid of the standard has 53 lines in eleven families. Each line nam
 | Tokens, webhooks, OAuth of the connector | `backend/tests/connecteurs.test.js` |
 | Closed schemas, exposure of answers, connector limit, image build | `backend/tests/grille.test.js` |
 | Mounted routes equal to the written reference | `backend/tests/documentation.test.js` |
+| Access to someone else's object, route by route | `backend/tests/idor.test.js` |
+| Security alerts, restricted webhooks, transfer between entities | `backend/tests/transfert-securite.test.js` |
 
 ## Status at the complete review
 
@@ -42,14 +44,16 @@ The grid was replayed in full for version 0.9.3. The detail of each line is in `
 | Not played | 1 |
 | Not applicable | 2 |
 
+Since version 0.10.0, five reservations or deviations are lifted: SSRF of the webhooks, security alerts, generated test of access to someone else's object, test of the algorithm of the identity token, alerts on development tools (full audit at 0 in both folders). The count becomes 48 compliant, of which 4 with a reservation, and 1 recorded deviation (dependencies outside the list).
+
 ## What remains open
 
-These points are gathered in a numbered deviation (`ECARTS-CDC.md`, E115) and are dealt with before going to production.
+These points are gathered in a numbered deviation (`ECARTS-CDC.md`, E115) and are dealt with before going to production. The first four are closed since version 0.10.0.
 
-1. A webhook accepts an internal address and the `http` protocol. A refusal by default is needed, with an adjustable exception.
-2. Refused sign-ins and changes of settings are in the audit log, but nobody is warned of a burst of refusals or of the creation of an administrator.
-3. Access to someone else's object is tested domain by domain; a test generated route by route is missing.
-4. The refusal of an unsigned identity token is in the code, without a test of its own.
+1. Closed in 0.10.0: a webhook only leaves over `https` to a public address; the address is checked at creation and at every sending, after the name is resolved. An exception is set per host, in Settings › Security.
+2. Closed in 0.10.0: an alert leaves by email on a burst of refused sign-ins, an administrator right granted, a sign-in, collection or security setting changed, a token or webhook created.
+3. Closed in 0.10.0: `backend/tests/idor.test.js` goes through every route with an identifier and checks that a person of another entity reads and changes nothing.
+4. Closed in 0.10.0: an identity token without signature, signed by HMAC with the public key, or whose published key is not RSA, is refused by a test of its own.
 5. No AI assistant has yet been linked to an instance: the set of crafted texts has not been played.
 6. The restore of a backup is written, not yet played.
 7. The code review by the person responsible for the application remains to be done, first for the OAuth server and the configuration import.

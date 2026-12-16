@@ -32,7 +32,6 @@ export default function TicketDrawer({ id, onClose, onChanged, userId }: { id: n
   const load = useCallback(async () => {
     if (!id) { setTicket(null); return; }
     try { setTicket(await api.get<Ticket>(`/tickets/${id}`)); } catch (e) { fail(e); }
-  // eslint-disable-next-line
   }, [id]);
   useEffect(() => { load(); }, [load]);
 

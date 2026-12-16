@@ -55,7 +55,8 @@ async function verifyIdToken(idToken, { tenant, clientId, nonce }) {
   const claims = JSON.parse(Buffer.from(parts[1], 'base64url').toString());
   if (header.alg !== 'RS256') throw new Error('OIDC_ALG');
   const jwk = (await keys(tenant)).find((k) => k.kid === header.kid);
-  if (!jwk) throw new Error('OIDC_KEY');
+  // Clé publiée par Microsoft pour ce kid, et seulement une clé RSA : l'en-tête du jeton ne choisit ni l'algorithme ni le type de clé.
+  if (!jwk || jwk.kty !== 'RSA') throw new Error('OIDC_KEY');
   const key = crypto.createPublicKey({ key: jwk, format: 'jwk' });
   const valid = crypto.verify('RSA-SHA256', Buffer.from(`${parts[0]}.${parts[1]}`), key, Buffer.from(parts[2], 'base64url'));
   if (!valid) throw new Error('OIDC_SIGNATURE');

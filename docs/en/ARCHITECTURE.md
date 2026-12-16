@@ -64,7 +64,7 @@ A role applies to one entity. A person may have one role at the municipal admini
 | Domain | Services | Main tables |
 | --- | --- | --- |
 | Reference data | `entities.js`, `org-services.js`, `mail-types.js`, `contacts.js`, `users.js` | `entities`, `registers`, `org_services`, `mail_types`, `contacts`, `users`, `user_roles`, `user_services` |
-| Incoming mail | `mails.js`, `pieces.js`, `corrections.js` | `mails`, `register_counters`, `pieces`, `mail_date_changes` |
+| Incoming mail | `mails.js`, `pieces.js`, `corrections.js`, `transfer.js` | `mails`, `register_counters`, `pieces`, `mail_date_changes` |
 | Assignment and processing | `attribution.js`, `processing.js`, `tasks.js`, `batch.js` | `mail_attributions`, `mail_copies`, `mail_events`, `mail_comments`, `mail_tasks` |
 | Confidentiality | `confidentiality.js` | `mail_designees`, `mail_confidentiality_changes` |
 | Deadlines and reminders | `deadlines.js`, `reminders.js`, `notifications.js`, `notify-mail.js` | `holidays`, `entity_deadline_settings`, `mail_due_changes`, `reminder_log`, `notifications` |
@@ -74,6 +74,7 @@ A role applies to one entity. A person may have one role at the municipal admini
 | Steering | `dashboard.js`, `stats.js`, `exports.js`, `favorites.js` | `mail_favorites`, `saved_filters` |
 | GDPR | `gdpr.js`, `retention.js`, `consultations.js` | `consultations`, `audit_log`, `anonymisation_runs` |
 | Connectors | `oauth.js`, `api-tokens.js`, `webhooks.js`, `links.js`, `imports.js`, `config-transfer.js` | `oauth_clients`, `oauth_tokens`, `api_tokens`, `webhooks`, `webhook_deliveries`, `mail_links`, `mail_college`, `import_runs`, `config_transfers` |
+| Security | `security-alerts.js` | `security_alerts` |
 | Help and support | `faq.js`, `tickets.js`, `release-notes.js` | `help_faq`, `tickets`, `ticket_messages` |
 | Substitutions | `substitutions.js` | `substitutions`, `mail_acting` |
 

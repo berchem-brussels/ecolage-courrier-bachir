@@ -51,6 +51,8 @@ const circuitsSvc = require('./services/circuits');
 const statsSvc = require('./services/stats');
 const retentionSvc = require('./services/retention');
 const configTransfer = require('./services/config-transfer');
+const securityAlerts = require('./services/security-alerts');
+const transferSvc = require('./services/transfer');
 
 const PROTOCOL_VERSION = '2025-03-26';
 const CONFIRM_TTL_MS = 5 * 60 * 1000;
@@ -305,6 +307,29 @@ const TOOLS = [
     fr: 'Administrateur : envoie un message d’essai (à l’adresse donnée, sinon à la sienne) pour vérifier la messagerie sortante.',
     nl: 'Beheerder: verstuurt een testbericht (naar het opgegeven adres, anders het eigen) om de uitgaande mail te controleren.',
     run: (u, a) => mailSettingsSvc.test(u, a, 'mcp') },
+  // Version 0.10.0 (E115) : alertes de sécurité et exceptions des webhooks, administrateur seulement.
+  { name: 'get_security_settings', route: 'GET /api/settings/security', read: true, schema: { type: 'object', properties: {}, additionalProperties: false },
+    fr: 'Administrateur : lit les réglages de sécurité (adresses qui reçoivent les alertes, seuil de refus de connexion, hôtes admis pour les webhooks) et les dix dernières alertes.',
+    nl: 'Beheerder: leest de beveiligingsinstellingen (adressen die de waarschuwingen ontvangen, drempel van geweigerde aanmeldingen, toegelaten hosts voor webhooks) en de tien laatste waarschuwingen.',
+    run: (u) => securityAlerts.get(u) },
+  { name: 'update_security_settings', route: 'PUT /api/settings/security', schema: S.securitySettings,
+    fr: 'Administrateur : modifie les adresses qui reçoivent les alertes de sécurité (séparées par des virgules), le seuil de refus de connexion en 15 minutes (3 à 1000) et les hôtes admis pour les webhooks.',
+    nl: 'Beheerder: wijzigt de adressen die de beveiligingswaarschuwingen ontvangen (gescheiden door komma’s), de drempel van geweigerde aanmeldingen in 15 minuten (3 tot 1000) en de toegelaten hosts voor webhooks.',
+    run: (u, a) => securityAlerts.update(u, a, 'mcp') },
+  { name: 'test_security_alert', route: 'POST /api/settings/security/test', schema: S.securityTest,
+    fr: 'Administrateur : envoie une alerte d’essai aux adresses réglées, par la messagerie sortante.',
+    nl: 'Beheerder: verstuurt een testwaarschuwing naar de ingestelde adressen, via de uitgaande mail.',
+    run: (u) => securityAlerts.test(u, 'mcp') },
+  // Version 0.10.0 (CE-063) : transfert d'un courrier adressé à la mauvaise entité. Il annule le numéro d'origine : deux appels.
+  { name: 'get_mail_transfer_options', route: 'GET /api/mails/:id/transfer', read: true, schema: idSchema,
+    fr: 'Registre de l’entité : entités vers lesquelles un courrier peut être transféré, avec leurs types de courrier actifs (libellés seulement) et le type proposé.',
+    nl: 'Register van de entiteit: entiteiten waarnaar een brief kan worden overgedragen, met hun actieve brieftypes (alleen de benamingen) en het voorgestelde type.',
+    run: (u, a) => transferSvc.options(u, a.id) },
+  { name: 'transfer_mail', route: 'POST /api/mails/:id/transfer', confirm: true, schema: withId(S.mailTransfer),
+    fr: 'Transfère un courrier adressé à la mauvaise entité au registre de l’autre entité : un numéro est donné dans le registre de destination, le numéro d’origine est annulé avec le motif « transféré », le lien entre les deux est gardé et les pièces sont recopiées.',
+    nl: 'Draagt een brief die aan de verkeerde entiteit gericht is over aan het register van de andere entiteit: er wordt een nummer gegeven in het bestemmingsregister, het oorspronkelijke nummer wordt geannuleerd met de reden « overgedragen », de koppeling tussen beide blijft bewaard en de stukken worden gekopieerd.',
+    summary: (u, a) => ({ action: 'transfer_mail', ...transferSvc.summary(u, a.id, a) }),
+    run: (u, { id, ...a }) => transferSvc.transfer(u, id, a, 'mcp') },
   { name: 'list_mail_tasks', route: 'GET /api/mails/:id/tasks', read: true, schema: idSchema,
     fr: 'Liste les tâches liées à un courrier que la personne peut lire (auteur, destinataire, consigne, échéance, statut, retard).',
     nl: 'Lijst van de taken gekoppeld aan een brief die de persoon mag lezen (auteur, bestemmeling, opdracht, vervaldatum, status, vertraging).',

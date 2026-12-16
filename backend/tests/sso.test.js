@@ -28,7 +28,9 @@ before(async () => {
     if (req.url.endsWith('/discovery/v2.0/keys')) {
       const jwk = good.publicKey.export({ format: 'jwk' });
       res.setHeader('Content-Type', 'application/json');
-      return res.end(JSON.stringify({ keys: [{ ...jwk, kid: 'k1', alg: 'RS256', use: 'sig' }] }));
+      // 0.10.0 : une clé EC publiée sous un autre kid, pour prouver que seule une clé RSA est acceptée (E115 point 4).
+      const ec = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }).publicKey.export({ format: 'jwk' });
+      return res.end(JSON.stringify({ keys: [{ ...jwk, kid: 'k1', alg: 'RS256', use: 'sig' }, { ...ec, kid: 'ec1', use: 'sig' }] }));
     }
     if (req.url.endsWith('/oauth2/v2.0/token')) {
       res.setHeader('Content-Type', 'application/json');
@@ -230,4 +232,39 @@ test('installation : le premier administrateur porte l\'accès de secours ; cook
   assert.ok(set.length >= 2, 'deux cookies distincts : effacement de l\'état et session');
   assert.ok(set.some((c) => /^app_oidc=;/.test(c) && /Max-Age=0/.test(c) && /SameSite=Lax/.test(c) && /Path=\/api\/auth/.test(c)));
   assert.ok(set.some((c) => /^app_session=[^;]{20,}/.test(c) && /SameSite=Strict/.test(c) && /HttpOnly/.test(c) && /Path=\//.test(c)));
+});
+
+// 0.10.0 (standard 10.2, écart E115 point 4) : l'algorithme du jeton d'identité est imposé par le serveur, jamais lu du jeton.
+test('jeton d’identité : alg « none », HS256 signé avec la clé publique, RS512, clé inconnue, clé non RSA et mauvaise signature refusés', async () => {
+  const { verifyIdToken } = require('../src/oidc');
+  const nonce = 'nonce-alg';
+  const claims = claimsFor(nonce);
+  const enc = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const withHeader = (header, signer) => {
+    const h = enc(header); const p = enc(claims);
+    return `${h}.${p}.${signer ? signer(`${h}.${p}`) : ''}`;
+  };
+  const opts = { tenant: TENANT, clientId: CLIENT, nonce };
+  // Le jeton correct passe : la vérification refuse les autres pour leur seul en-tête.
+  assert.equal((await verifyIdToken(sign(claims), opts)).oid, 'oid-admin');
+  await assert.rejects(verifyIdToken(withHeader({ alg: 'none', kid: 'k1' }), opts), /OIDC_ALG/);
+  await assert.rejects(verifyIdToken(withHeader({ alg: 'None', kid: 'k1' }), opts), /OIDC_ALG/);
+  // Confusion d'algorithme : HMAC calculé avec la clé publique publiée par Microsoft comme secret.
+  const pem = good.publicKey.export({ type: 'spki', format: 'pem' });
+  const hs = withHeader({ alg: 'HS256', kid: 'k1' }, (d) => crypto.createHmac('sha256', pem).update(d).digest('base64url'));
+  await assert.rejects(verifyIdToken(hs, opts), /OIDC_ALG/);
+  await assert.rejects(verifyIdToken(withHeader({ alg: 'RS512', kid: 'k1' }, (d) => crypto.sign('RSA-SHA512', Buffer.from(d), good.privateKey).toString('base64url')), opts), /OIDC_ALG/);
+  await assert.rejects(verifyIdToken(withHeader({ alg: 'RS256', kid: 'inconnue' }, (d) => crypto.sign('RSA-SHA256', Buffer.from(d), good.privateKey).toString('base64url')), opts), /OIDC_KEY/);
+  await assert.rejects(verifyIdToken(withHeader({ alg: 'RS256', kid: 'k1' }, (d) => crypto.sign('RSA-SHA256', Buffer.from(d), bad.privateKey).toString('base64url')), opts), /OIDC_SIGNATURE/);
+  await assert.rejects(verifyIdToken(withHeader({ alg: 'RS256', kid: 'ec1' }, (d) => crypto.sign('RSA-SHA256', Buffer.from(d), good.privateKey).toString('base64url')), opts), /OIDC_KEY/);
+  await assert.rejects(verifyIdToken('a.b', opts), /OIDC_TOKEN/);
+  // Par le retour de Microsoft : un jeton HS256 n'ouvre aucune session.
+  const { state, nonce: n2, res } = await start();
+  const cookieState = res.headers.getSetCookie().map((c) => c.split(';')[0]).find((c) => c.startsWith('app_oidc=')).slice('app_oidc='.length);
+  const h = enc({ alg: 'HS256', kid: 'k1' }); const p = enc(claimsFor(n2));
+  nextClaims.token = `${h}.${p}.${crypto.createHmac('sha256', pem).update(`${h}.${p}`).digest('base64url')}`;
+  const cb = await fetch(`${srv.base}/api/auth/callback?code=code-test&state=${state}`, { redirect: 'manual', headers: { Cookie: `app_oidc=${cookieState}` } });
+  assert.equal(cb.status, 302);
+  assert.match(cb.headers.get('location'), /\/login\?erreur=/);
+  assert.equal(cb.headers.getSetCookie().some((c) => c.startsWith('app_session=') && !c.startsWith('app_session=;')), false, 'aucune session ouverte');
 });

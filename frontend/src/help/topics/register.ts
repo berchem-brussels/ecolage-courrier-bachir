@@ -154,6 +154,22 @@ const topic: HelpTopic = {
       ],
     },
     {
+      title: { fr: "Transférer un courrier à l'autre entité", nl: "Een brief overdragen aan de andere entiteit" },
+      when: { fr: "Quand un courrier enregistré ici est en fait adressé à l'autre entité, par exemple une demande d'aide sociale arrivée à l'Administration communale au lieu du CPAS.", nl: "Wanneer een hier ingeschreven brief eigenlijk gericht is aan de andere entiteit, bijvoorbeeld een aanvraag voor sociale hulp die bij het Gemeentebestuur toekwam in plaats van bij het OCMW." },
+      roles: ["secretariat", "gestionnaire"],
+      steps: [
+        { fr: "Ouvrez la fiche du courrier. Dans le cadre {{transfer.title}}, cliquez sur {{transfer.open}}.", nl: "Open de fiche van de brief. Klik in het kader {{transfer.title}} op {{transfer.open}}." },
+        { fr: "Vérifiez l'{{transfer.entity}} et le {{transfer.type}} proposé : c'est le type de même nom dans l'autre entité.", nl: "Controleer de {{transfer.entity}} en het voorgestelde {{transfer.type}}: het is het type met dezelfde naam in de andere entiteit." },
+        { fr: "Si utile, écrivez une {{transfer.note}}, puis cliquez sur {{transfer.confirm}}.", nl: "Schrijf zo nodig een {{transfer.note}} en klik daarna op {{transfer.confirm}}." },
+        { fr: "Pour prévenir l'expéditeur, cliquez sur {{transfer.inform}} : le message de transmission est prêt avec le nom de l'autre entité.", nl: "Om de afzender te verwittigen, klik op {{transfer.inform}}: het overdrachtsbericht is klaar met de naam van de andere entiteit." },
+      ],
+      result: { fr: "Le courrier reçoit un numéro dans le registre de l'autre entité et arrive dans sa bannette « À attribuer », avec une copie des pièces ; son secrétariat et son gestionnaire sont prévenus. Ici, le courrier passe au statut {{mail.status.annule}} avec le motif « Transféré » et le lien vers le nouveau numéro. Les notes, commentaires et tâches restent ici.", nl: "De brief krijgt een nummer in het register van de andere entiteit en komt aan in haar bakje « Toe te wijzen », met een kopie van de stukken; haar secretariaat en haar beheerder worden verwittigd. Hier krijgt de brief de status {{mail.status.annule}} met de reden « Overgedragen » en de link naar het nieuwe nummer. Nota's, opmerkingen en taken blijven hier." },
+      errors: [
+        { problem: { fr: "Le cadre {{transfer.title}} n'apparaît pas.", nl: "Het kader {{transfer.title}} verschijnt niet." }, solution: { fr: "Seul le registre qui a enregistré le courrier le transfère, tant qu'il n'est ni clos, ni annulé, ni confidentiel. Un courrier confidentiel se rend au secrétariat, qui le réenregistre.", nl: "Alleen het register dat de brief inschreef, draagt hem over, zolang hij niet afgesloten, geannuleerd of vertrouwelijk is. Een vertrouwelijke brief gaat terug naar het secretariaat, dat hem opnieuw inschrijft." } },
+        { problem: { fr: "Le message « Aucune autre entité n'a de registre d'entrée actif » s'affiche.", nl: "Het bericht « Geen andere entiteit heeft een actief inkomend register » verschijnt." }, solution: { fr: "L'administrateur doit d'abord créer ou réactiver le registre d'entrée de l'autre entité dans {{nav.entities}}.", nl: "De beheerder moet eerst het inkomend register van de andere entiteit aanmaken of heractiveren in {{nav.entities}}." } },
+      ],
+    },
+    {
       title: { fr: "Préparer un transfert, une transmission ou une demande de pièces", nl: "Een doorsturing, een overdracht of een vraag om stukken voorbereiden" },
       when: { fr: "Quand un courrier doit partir vers un autre service, une autre administration ou son expéditeur pour compléter le dossier.", nl: "Wanneer een brief naar een andere dienst, een ander bestuur of zijn afzender moet vertrekken om het dossier aan te vullen." },
       steps: [

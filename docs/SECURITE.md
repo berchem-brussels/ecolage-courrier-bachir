@@ -893,3 +893,87 @@ Demande de fusion n° 28 (0.9.3) : trois alertes CodeQL hautes `js/incomplete-sa
 | 0.9.4 · Référence : barre oblique inverse non échappée dans une cellule de tableau | `scripts/doc-reference.js` | Détecté (1 en échec) |
 
 1 contournement détecté sur 1.
+
+## Version 0.10.0 : points 1 à 4 de l'écart E115
+
+Décision du conducteur du 16/12/2026 : les quatre points sont corrigés dans cette version ; la relecture du serveur OAuth et de l'import de la configuration (point 7) est faite par l'équipe informatique elle-même, qui a les accès. Lignes de la grille qui changent depuis la relecture de la 0.9.3 :
+
+| # | Famille | Faille à exclure | Résultat | Preuve rejouée |
+| --- | --- | --- | --- | --- |
+| 11 | Authentification | Jeton mal vérifié | Conforme | Suite : `sso.test.js` : en-têtes `alg: none` et `None`, HMAC SHA-256 calculé avec la clé publique publiée, RS512, clé inconnue, clé publiée de type EC, mauvaise signature : refusés ; par le retour de Microsoft, un jeton HS256 n'ouvre aucune session. `oidc.js` n'accepte qu'une clé RSA, quel que soit l'en-tête |
+| 14 | Autorisation | IDOR | Conforme | Suite : `idor.test.js` (nouveau) : des objets fictifs de l'AC portent une marque ; toutes les routes à identifiant du routeur (34 lectures, plus de 40 écritures) sont appelées par une personne du CPAS et par un agent d'un autre service ; aucune réponse ne contient la marque, aucune écriture ne réussit, la base ne change pas |
+| 23 | Injections | SSRF | Conforme | Suite : `connecteurs.test.js`, `transfert-securite.test.js` : `http`, boucle locale, réseaux privés, liaison locale, métadonnées, IPv6 privée et IPv6 qui enveloppe une IPv4, adresse en nombre entier, `localhost` : refusés à la création ; à l'envoi, la résolution du nom est contrôlée et la connexion se fait sur l'adresse contrôlée (un nom qui se résout vers le réseau interne est refusé) ; exception par hôte dans Paramètres › Sécurité. Instance : `recette-v0100.mjs` |
+| 34 | Dépendances | CVE connues | Conforme | `npm audit` complet : 0 dans les deux dossiers. `exceljs` retiré des dépendances de développement du serveur (les tests lisent les classeurs par un lecteur maison qui vérifie la somme CRC-32 de chaque entrée) ; `eslint` 10.17.0 et `@typescript-eslint/parser` 8.76.0 dans l'interface |
+| 45 | Infrastructure | Aucune alerte | Conforme | Suite : `transfert-securite.test.js` : rafale de refus (une alerte au seuil, une par heure au plus), administrateur créé ou nommé, accès de secours donné, réglages de connexion, de relève et de sécurité, jeton, webhook créé ou redirigé ; aucune alerte ne contient de secret ; les anciennes adresses sont prévenues quand on les retire. Instance : `recette-v0100.mjs` (alerte « jeton ») |
+
+Bilan des 53 lignes après la 0.10.0 : 48 conformes, dont 4 avec une réserve (HSTS, MFA, port de PostgreSQL, restauration) ; 1 écart (dépendances hors liste, E16, E27, E87) ; 1 ligne où la règle est en place mais le contrôle n'a pas été joué (textes piégés) ; 1 ligne non jouée (revue du code, à faire par l'équipe informatique) ; 2 sans objet.
+
+Choix de Claude, consignés dans `DECISIONS.md` : refus par défaut de toute adresse interne et de `http`, exception par nom d'hôte et non par plage ; contrôle à la création et à chaque envoi, sur l'adresse résolue (protection contre un nom qui change de résolution) ; alertes par courriel seulement (un webhook d'alerte serait lui-même une adresse à protéger) ; une rafale compte tous les comptes ensemble et ne nomme aucune adresse essayée ; test IDOR généré à partir du routeur réel, pour qu'une route ajoutée plus tard soit couverte sans écrire de test.
+
+Relecture du jeu de preuves d'échec : trois motifs ne se trouvaient plus dans le code (contournements « 0.6.6 · Fiche : fusion proposée… », « 0.7.0 · Conservation : contact anonymisé malgré des courriers vivants », changés par une version précédente sans que leur motif suive, et « 0.8.0 · Webhook : redirection suivie », dont l'envoi par `fetch` est remplacé). Un jeu complet les aurait marqués « MOTIF INTROUVABLE » ; les jeux par version ne les rejouaient plus. Les trois motifs sont repris sur le code actuel et rejoués : détectés.
+
+### Preuves d'échec de la version 0.10.0 (16/12/2026)
+
+Serveur : `node docs/essais/preuves-echec.mjs serveur 0.10.0`.
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| 0.10.0 · Webhook : http accepté sans hôte admis | `src/services/webhooks.js` | Détecté (3 en échec) |
+| 0.10.0 · Webhook : adresse interne acceptée à la création | `src/services/webhooks.js` | Détecté (2 en échec) |
+| 0.10.0 · Webhook : adresse IPv6 privée (fc00::/7) acceptée | `src/services/webhooks.js` | Détecté (1 en échec) |
+| 0.10.0 · Webhook : adresse résolue interne non refusée à l’envoi | `src/services/webhooks.js` | Détecté (1 en échec) |
+| 0.10.0 · Alerte : rafale de refus de connexion jamais signalée | `src/services/security-alerts.js` | Détecté (1 en échec) |
+| 0.10.0 · Alerte : une alerte par refus au lieu d’une par heure | `src/services/security-alerts.js` | Détecté (1 en échec) |
+| 0.10.0 · Alerte : droit d’administrateur donné sans alerte | `src/services/security-alerts.js` | Détecté (1 en échec) |
+| 0.10.0 · Alerte : anciennes adresses non prévenues quand on les retire | `src/services/security-alerts.js` | Détecté (1 en échec) |
+| 0.10.0 · IDOR : liens d’un courrier lus sans droit sur le courrier | `src/services/links.js` | Détecté (1 en échec) |
+| 0.10.0 · IDOR : courrier sortant lu par une autre entité | `src/services/outgoing.js` | Détecté (1 en échec) |
+| 0.10.0 · Jeton d’identité : algorithme autre que RS256 accepté | `src/oidc.js` | Détecté (1 en échec) |
+| 0.10.0 · Jeton d’identité : clé publiée non RSA acceptée | `src/oidc.js` | Détecté (1 en échec) |
+| 0.10.0 · Transfert : par un compte qui ne tient pas le registre d’origine | `src/services/transfer.js` | Détecté (1 en échec) |
+| 0.10.0 · Transfert : courrier confidentiel transféré | `src/services/transfer.js` | Détecté (1 en échec) |
+| 0.10.0 · Transfert : l’origine reste ouverte | `src/services/transfer.js` | Détecté (1 en échec) |
+| 0.10.0 · Transfert : type d’une autre entité accepté | `src/services/transfer.js` | Détecté (1 en échec) |
+
+16 contournements détectés sur 16.
+
+Interface : `node docs/essais/preuves-echec.mjs interface 0.10.0`.
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| 0.10.0 · Transfert : cadre affiché sans droit ni lien | `src/components/TransferCard.tsx` | Détecté (1 en échec) |
+| 0.10.0 · Transfert : type proposé ignoré | `src/components/TransferCard.tsx` | Détecté (1 en échec) |
+| 0.10.0 · Sécurité : seuil de refus non envoyé | `src/components/SecuritySettingsCard.tsx` | Détecté (1 en échec) |
+
+3 contournements détectés sur 3.
+
+Motifs repris sur le code actuel (contournements de versions précédentes), rejoués un par un :
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| 0.6.6 · Fiche : fusion proposée sur un contact déjà fusionné | `src/components/ContactDrawer.tsx` | Détecté (1 en échec) |
+| 0.7.0 · Conservation : contact anonymisé malgré des courriers vivants | `src/services/retention.js` | Détecté (1 en échec) |
+| 0.8.0 · Webhook : redirection prise pour une réception | `src/services/webhooks.js` | Détecté (1 en échec) |
+
+Deux premiers motifs essayés n'ont pas été vus et ont été remplacés, sans retoucher aucun résultat : la conversion d'une IPv6 qui enveloppe une IPv4 est une seconde garde que la liste de blocage de Node assure déjà, et la lecture d'une tâche est refusée deux fois (droit sur le courrier, puis droit sur la tâche) ; leur retrait seul ne change rien de visible.
+
+## Version 0.10.1
+
+Correctif de la 0.10.0, qui a été installée sur l'instance d'acceptance mais n'est pas publiée. Aucune ligne de l'application ne change : la section 0.10.0 vaut pour la 0.10.1. À la recette de la 0.10.0 (`recette-tout.mjs`, 510 contrôles conformes, deux scripts en échec, E120), deux scripts de recette étaient en défaut, pas l'application :
+
+- `recette-v0100.mjs`, lancé après seize scripts dans la même minute, a rencontré la limite d'écritures de l'instance (120 par minute et par adresse, ligne 28 de la grille) : ses écritures suivantes ont reçu `429 TOO_MANY`, et le transfert n'a pas pu être joué. La limite a fait son travail. Le script attend désormais la fin de la fenêtre et rejoue l'appel une fois ; un 429 n'est jamais compté comme un résultat. Rejoué sur l'instance de démonstration avec la limite active et 130 écritures lancées en même temps : 46 contrôles conformes, une reprise après 56 secondes.
+- `recette-v091.mjs` cherchait encore la note de la 0.9.0 parmi celles que montre l'écran « Nouveautés » ; l'écran en garde cinq (la version en service et les quatre précédentes) et la 0.9.0 en est sortie avec la note de la 0.10.0, comme prévu. Le contrôle vérifie maintenant la note en service et le nombre de notes gardées.
+
+Pas de preuve d'échec propre : ce sont des scripts joués sur l'instance, la correction se prouve par la recette de la 0.10.1.
+
+## Version 0.10.2
+
+Correctif de la 0.10.1, installée et recettée sur l'instance d'acceptance (541 contrôles conformes) mais non publiée : sa demande de fusion (n° 30) a reçu une alerte CodeQL haute, `js/double-escaping` (n° 34), et, selon la règle du conducteur, n'a pas été fusionnée. L'alerte vise `backend/tests/xlsx-lecteur.js`, le lecteur de classeur des tests écrit en 0.10.0 pour remplacer `exceljs` : le nom de la feuille était décodé par une chaîne de remplacements commençant par `&amp;`, si bien qu'un nom écrit `&amp;lt;` par l'application aurait été relu `<` au lieu de `&lt;`. Ce fichier ne sert qu'aux tests et n'est pas dans l'image ; rien d'exploitable dans l'application. Correction : décodage en un seul passage, et un test de plus (`xlsx-writer.test.js`) avec un nom de feuille qui contient `&`, `<`, `>`, `&lt;` et des guillemets. Aucune ligne de l'application ne change : la section 0.10.0 vaut pour la 0.10.2.
+
+### Preuve d'échec de la version 0.10.2 (16/12/2026)
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| 0.10.2 · Lecteur de classeur : nom de feuille décodé en chaîne (double décodage) | `tests/xlsx-lecteur.js` | Détecté (1 en échec) |
+
+1 contournement détecté sur 1.

@@ -13,7 +13,7 @@ import { pick, RADIOGROUP } from '../labels';
 import GroupItem from './GroupItem';
 
 export interface TimelineItem {
-  type: 'enregistrement' | 'attribution' | 'prise_en_charge' | 'commentaire' | 'cloture' | 'reouverture' | 'consultation' | 'confidentialite' | 'remise' | 'echeance' | 'date_reception' | 'suppleance' | 'reponse';
+  type: 'enregistrement' | 'attribution' | 'prise_en_charge' | 'commentaire' | 'cloture' | 'reouverture' | 'consultation' | 'confidentialite' | 'remise' | 'echeance' | 'date_reception' | 'suppleance' | 'reponse' | 'transfert_envoye' | 'transfert_recu';
   id: number; at: string; author_first_name: string | null; author_last_name: string | null;
   kind?: 'attribution' | 'reattribution' | 'agent' | 'copies' | 'renvoi';
   service_name_fr?: string | null; service_name_nl?: string | null; from_service_name_fr?: string | null; from_service_name_nl?: string | null;
@@ -105,6 +105,7 @@ export default function TraitementCard<M extends MailTreatment>({ mail, onChange
     if (e.type === 'confidentialite') return `${t(`mail.level.${e.from_level}`)} → ${t(`mail.level.${e.to_level}`)}`;
     if (e.type === 'remise') return fullName(e.to_first_name, e.to_last_name);
     if (e.type === 'reponse') return `${e.number} · ${t(`out.mode.${e.send_mode}`)}`;
+    if (e.type === 'transfert_envoye' || e.type === 'transfert_recu') return `${e.number}${e.note ? ` · ${e.note}` : ''}`;
     if (e.type === 'suppleance') return `${t('subst.event.for')} ${fullName(e.absent_first_name, e.absent_last_name)} : ${t(`subst.action.${e.action}`)}`;
     if (e.type === 'echeance' || e.type === 'date_reception') return `${dayjs(e.from_date).format('L')} → ${dayjs(e.to_date).format('L')}`;
     if (e.type === 'cloture') return pick({ x_fr: e.close_reason_label_fr, x_nl: e.close_reason_label_nl || e.close_reason_label_fr }, 'x', lang);

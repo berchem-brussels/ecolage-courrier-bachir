@@ -123,7 +123,10 @@ function update(user, id, data, channel = 'api') {
     // Le changement est annulé s'il ne laissait plus aucun administrateur joignable en mode « sso ».
     if (getSetting('auth.mode') === 'sso' && reachableAdminCount() === 0) throw new AppError(409, 'SSO_NO_ADMIN');
   })();
-  if (sets.length || entityRoles !== undefined) logAudit(user.id, 'user.update', 'user', id, data, channel);
+  // 0.10.0 (E115) : le journal dit si un droit d'administrateur ou un accès de secours vient d'être donné ; l'alerte de sécurité s'y fie.
+  const grantedAdmin = data.user_role === 'admin' && target.user_role !== 'admin';
+  const grantedLocal = data.is_admin_local === 1 && !target.is_admin_local;
+  if (sets.length || entityRoles !== undefined) logAudit(user.id, 'user.update', 'user', id, { ...data, granted_admin: grantedAdmin, granted_local: grantedLocal }, channel);
   return load(id);
 }
 

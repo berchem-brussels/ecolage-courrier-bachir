@@ -1,4 +1,4 @@
-# Generated reference, version 0.9.4
+# Generated reference, version 0.10.2
 
 This file is written by `npm run docs:reference` (in `backend/`) from the code. It is not edited by hand: a test compares its content with what the code produces.
 
@@ -6,24 +6,24 @@ This file is written by `npm run docs:reference` (in `backend/`) from the code. 
 
 | | |
 | --- | --- |
-| API routes (`/api/…`) | 223 |
+| API routes (`/api/…`) | 228 |
 | OAuth discovery addresses (`/.well-known/…`) | 3 |
 | Open routes (no session), in a written list | 11 |
-| MCP connector tools | 188 |
-| Exposed tools (a two-step tool exposes two) | 212 |
+| MCP connector tools | 193 |
+| Exposed tools (a two-step tool exposes two) | 218 |
 | Business prompts | 5 |
-| Migrations | 23 |
-| Tables | 65 |
+| Migrations | 24 |
+| Tables | 66 |
 
 ## Migrations
 
-`001_noyau`, `002_entites_registres`, `003_referentiels`, `004_courrier_entrant`, `005_pieces_consultations`, `006_connexion_microsoft`, `007_tickets`, `008_faq_locale`, `009_attribution`, `010_traitement`, `011_confidentialite`, `012_delais`, `013_contact_accuse`, `014_dates_suppleances`, `015_sortant`, `016_demande_enregistrement`, `017_sortant_document`, `018_notif_courriel`, `019_contacts_liens`, `020_favoris_rgpd`, `021_releve_circuits_conservation`, `022_import_webhooks_oauth`, `023_note_conservation_configuration`
+`001_noyau`, `002_entites_registres`, `003_referentiels`, `004_courrier_entrant`, `005_pieces_consultations`, `006_connexion_microsoft`, `007_tickets`, `008_faq_locale`, `009_attribution`, `010_traitement`, `011_confidentialite`, `012_delais`, `013_contact_accuse`, `014_dates_suppleances`, `015_sortant`, `016_demande_enregistrement`, `017_sortant_document`, `018_notif_courriel`, `019_contacts_liens`, `020_favoris_rgpd`, `021_releve_circuits_conservation`, `022_import_webhooks_oauth`, `023_note_conservation_configuration`, `024_transfert_alertes`
 
 ## Tables
 
 Tables present after all migrations, in alphabetical order.
 
-`anonymisation_runs`, `api_token_calls`, `api_tokens`, `app_settings`, `audit_log`, `auth_pending`, `circuit_steps`, `circuits`, `close_reasons`, `config_transfers`, `consultations`, `contacts`, `entities`, `entity_deadline_settings`, `help_faq`, `holiday_years`, `holidays`, `import_runs`, `inbound_emails`, `letter_templates`, `mail_acting`, `mail_app_notes`, `mail_attributions`, `mail_circuit_events`, `mail_circuits`, `mail_college`, `mail_comments`, `mail_confidentiality_changes`, `mail_copies`, `mail_date_changes`, `mail_designees`, `mail_due_changes`, `mail_events`, `mail_favorites`, `mail_links`, `mail_tasks`, `mail_types`, `mails`, `message_templates`, `notifications`, `oauth_clients`, `oauth_codes`, `oauth_tokens`, `org_service_entities`, `org_services`, `outgoing_documents`, `outgoing_events`, `outgoing_mails`, `outgoing_settings`, `pieces`, `proposal_rules`, `register_counters`, `registers`, `reminder_log`, `saved_filters`, `schema_migrations`, `sessions`, `substitutions`, `ticket_messages`, `tickets`, `user_roles`, `user_services`, `users`, `webhook_deliveries`, `webhooks`
+`anonymisation_runs`, `api_token_calls`, `api_tokens`, `app_settings`, `audit_log`, `auth_pending`, `circuit_steps`, `circuits`, `close_reasons`, `config_transfers`, `consultations`, `contacts`, `entities`, `entity_deadline_settings`, `help_faq`, `holiday_years`, `holidays`, `import_runs`, `inbound_emails`, `letter_templates`, `mail_acting`, `mail_app_notes`, `mail_attributions`, `mail_circuit_events`, `mail_circuits`, `mail_college`, `mail_comments`, `mail_confidentiality_changes`, `mail_copies`, `mail_date_changes`, `mail_designees`, `mail_due_changes`, `mail_events`, `mail_favorites`, `mail_links`, `mail_tasks`, `mail_types`, `mails`, `message_templates`, `notifications`, `oauth_clients`, `oauth_codes`, `oauth_tokens`, `org_service_entities`, `org_services`, `outgoing_documents`, `outgoing_events`, `outgoing_mails`, `outgoing_settings`, `pieces`, `proposal_rules`, `register_counters`, `registers`, `reminder_log`, `saved_filters`, `schema_migrations`, `security_alerts`, `sessions`, `substitutions`, `ticket_messages`, `tickets`, `user_roles`, `user_services`, `users`, `webhook_deliveries`, `webhooks`
 
 ## API routes
 
@@ -149,6 +149,8 @@ Tables present after all migrations, in alphabetical order.
 | POST | `/api/mails/:id/take` | Session |
 | GET | `/api/mails/:id/tasks` | Session |
 | POST | `/api/mails/:id/tasks` | Session |
+| GET | `/api/mails/:id/transfer` | Session |
+| POST | `/api/mails/:id/transfer` | Session |
 | POST | `/api/mails/batch` | Session |
 | GET | `/api/mails/counts` | Session |
 | GET | `/api/mails/designable-users` | Session |
@@ -222,6 +224,9 @@ Tables present after all migrations, in alphabetical order.
 | PUT | `/api/settings/mail` | Session |
 | POST | `/api/settings/mail/test` | Session |
 | GET | `/api/settings/public` | Open |
+| GET | `/api/settings/security` | Session |
+| PUT | `/api/settings/security` | Session |
+| POST | `/api/settings/security/test` | Session |
 | GET | `/api/settings/tickets` | Session |
 | PUT | `/api/settings/tickets` | Session |
 | GET | `/api/stats` | Session |
@@ -317,6 +322,11 @@ A "two-step" tool is exposed as `prepare_<nom>` then `confirm_<nom>`: the first 
 | `get_mail_settings` | `GET /api/settings/mail` | Read |
 | `update_mail_settings` | `PUT /api/settings/mail` | Write |
 | `test_mail_settings` | `POST /api/settings/mail/test` | Write |
+| `get_security_settings` | `GET /api/settings/security` | Read |
+| `update_security_settings` | `PUT /api/settings/security` | Write |
+| `test_security_alert` | `POST /api/settings/security/test` | Write |
+| `get_mail_transfer_options` | `GET /api/mails/:id/transfer` | Read |
+| `transfer_mail` | `POST /api/mails/:id/transfer` | Two-step |
 | `list_mail_tasks` | `GET /api/mails/:id/tasks` | Read |
 | `create_mail_task` | `POST /api/mails/:id/tasks` | Write |
 | `list_mail_people` | `GET /api/mails/:id/people` | Read |
@@ -503,12 +513,15 @@ Parameters kept in the database (`app_settings`), with their default. A secret i
 | `retention.last_run` | empty | No |
 | `retention.outgoing_years` | empty | No |
 | `retention.tickets_years` | empty | No |
+| `security.alert_emails` | empty | No |
+| `security.login_fail_threshold` | `10` | No |
 | `stats.last_quarter` | empty | No |
 | `stats.quarterly_report` | `0` | No |
 | `tickets.business_roles` | `gestionnaire` | No |
 | `tickets.it_roles` | `admin` | No |
 | `tickets.reopen_days` | `14` | No |
 | `tickets.sla_json` | `{"P1":[1,8],"P2":[4,24],"P3":[8,72],"P4":[24,240]}` | No |
+| `webhooks.allowed_hosts` | empty | No |
 
 ## Instance defaults
 

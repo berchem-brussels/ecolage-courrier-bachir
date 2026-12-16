@@ -64,7 +64,7 @@ Een rol geldt voor één entiteit. Een persoon kan een rol hebben bij het gemeen
 | Domein | Services | Belangrijkste tabellen |
 | --- | --- | --- |
 | Referentiegegevens | `entities.js`, `org-services.js`, `mail-types.js`, `contacts.js`, `users.js` | `entities`, `registers`, `org_services`, `mail_types`, `contacts`, `users`, `user_roles`, `user_services` |
-| Inkomende post | `mails.js`, `pieces.js`, `corrections.js` | `mails`, `register_counters`, `pieces`, `mail_date_changes` |
+| Inkomende post | `mails.js`, `pieces.js`, `corrections.js`, `transfer.js` | `mails`, `register_counters`, `pieces`, `mail_date_changes` |
 | Toewijzing en behandeling | `attribution.js`, `processing.js`, `tasks.js`, `batch.js` | `mail_attributions`, `mail_copies`, `mail_events`, `mail_comments`, `mail_tasks` |
 | Vertrouwelijkheid | `confidentiality.js` | `mail_designees`, `mail_confidentiality_changes` |
 | Termijnen en herinneringen | `deadlines.js`, `reminders.js`, `notifications.js`, `notify-mail.js` | `holidays`, `entity_deadline_settings`, `mail_due_changes`, `reminder_log`, `notifications` |
@@ -74,6 +74,7 @@ Een rol geldt voor één entiteit. Een persoon kan een rol hebben bij het gemeen
 | Sturing | `dashboard.js`, `stats.js`, `exports.js`, `favorites.js` | `mail_favorites`, `saved_filters` |
 | AVG | `gdpr.js`, `retention.js`, `consultations.js` | `consultations`, `audit_log`, `anonymisation_runs` |
 | Connectoren | `oauth.js`, `api-tokens.js`, `webhooks.js`, `links.js`, `imports.js`, `config-transfer.js` | `oauth_clients`, `oauth_tokens`, `api_tokens`, `webhooks`, `webhook_deliveries`, `mail_links`, `mail_college`, `import_runs`, `config_transfers` |
+| Beveiliging | `security-alerts.js` | `security_alerts` |
 | Hulp en ondersteuning | `faq.js`, `tickets.js`, `release-notes.js` | `help_faq`, `tickets`, `ticket_messages` |
 | Vervangingen | `substitutions.js` | `substitutions`, `mail_acting` |
 

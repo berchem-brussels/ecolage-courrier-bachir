@@ -9,7 +9,8 @@
  *   numéro de suivi, motifs et notes de l'historique ; le document final déposé est effacé du disque. Le numéro de départ, les dates, le
  *   service et le mode d'envoi restent. Un brouillon ou un courrier en cours de validation n'est jamais touché.
  * - Journal (0.9.0) : passé la durée du journal, les lignes du journal d'audit, du journal des consultations et du journal des appels des
- *   applications métier sont effacées (une trace n'a pas à durer plus que son utilité).
+ *   applications métier sont effacées (une trace n'a pas à durer plus que son utilité). Depuis la 0.10.0, l'historique des alertes de
+ *   sécurité aussi : il nomme le compte qui a agi.
  * - Tickets (0.9.0, E37) : passé la durée des tickets, un ticket terminé (résolu, clos, rejeté, annulé) perd son titre, ses textes, son
  *   contexte, sa capture et le texte de ses messages ; sa référence, son type, sa priorité, ses dates et son état restent pour les compteurs.
  * - Un contact « personne » dont tous les courriers entrants et sortants sont anonymisés est anonymisé à son tour (CE-134). Une
@@ -88,11 +89,12 @@ function dueTickets(today = todayInInstance()) {
     .filter((t) => addYears(String(t.closed_at || t.resolved_at || t.updated_at).slice(0, 10), years) <= today);
 }
 
-/** Journaux soumis à la durée du journal : journal d'audit, consultations, appels des applications métier. Requêtes écrites en toutes lettres. */
+/** Journaux soumis à la durée du journal : journal d'audit, consultations, appels des applications métier, alertes de sécurité (0.10.0). Requêtes écrites en toutes lettres. */
 const JOURNAL = [
   { count: 'SELECT COUNT(*) AS n FROM audit_log WHERE created_at < ?', purge: 'DELETE FROM audit_log WHERE created_at < ?' },
   { count: 'SELECT COUNT(*) AS n FROM consultations WHERE created_at < ?', purge: 'DELETE FROM consultations WHERE created_at < ?' },
   { count: 'SELECT COUNT(*) AS n FROM api_token_calls WHERE created_at < ?', purge: 'DELETE FROM api_token_calls WHERE created_at < ?' },
+  { count: 'SELECT COUNT(*) AS n FROM security_alerts WHERE created_at < ?', purge: 'DELETE FROM security_alerts WHERE created_at < ?' },
 ];
 /** Lignes de journal plus anciennes que la durée du journal. */
 function dueJournal(today = todayInInstance()) {
@@ -131,7 +133,7 @@ function candidateContacts(assumeMails = [], assumeOutgoing = []) {
 
 function anonymiseMail(db, id) {
   db.prepare(`UPDATE mails SET subject = ?, sender_reference = NULL, addressee_name = NULL, notes = NULL, tracking_number = NULL, close_note = NULL, return_reason = NULL,
-    full_request_note = NULL, cancel_reason = CASE WHEN cancel_reason IS NULL THEN NULL ELSE ? END, anonymised_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`).run(ANON, ANON, id);
+    full_request_note = NULL, transfer_note = NULL, cancel_reason = CASE WHEN cancel_reason IS NULL THEN NULL ELSE ? END, anonymised_at = datetime('now'), updated_at = datetime('now') WHERE id = ?`).run(ANON, ANON, id);
   db.prepare('UPDATE mail_comments SET body = ? WHERE mail_id = ?').run(ANON, id);
   db.prepare('UPDATE mail_tasks SET instruction = ? WHERE mail_id = ?').run(ANON, id);
   db.prepare('UPDATE mail_events SET note = NULL WHERE mail_id = ?').run(id);

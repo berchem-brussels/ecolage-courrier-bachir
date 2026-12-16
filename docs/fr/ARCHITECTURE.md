@@ -62,7 +62,7 @@ Un rôle vaut pour une entité. Une personne peut avoir un rôle à l'administra
 | Domaine | Services | Tables principales |
 | --- | --- | --- |
 | Référentiels | `entities.js`, `org-services.js`, `mail-types.js`, `contacts.js`, `users.js` | `entities`, `registers`, `org_services`, `mail_types`, `contacts`, `users`, `user_roles`, `user_services` |
-| Courrier entrant | `mails.js`, `pieces.js`, `corrections.js` | `mails`, `register_counters`, `pieces`, `mail_date_changes` |
+| Courrier entrant | `mails.js`, `pieces.js`, `corrections.js`, `transfer.js` | `mails`, `register_counters`, `pieces`, `mail_date_changes` |
 | Attribution et traitement | `attribution.js`, `processing.js`, `tasks.js`, `batch.js` | `mail_attributions`, `mail_copies`, `mail_events`, `mail_comments`, `mail_tasks` |
 | Confidentialité | `confidentiality.js` | `mail_designees`, `mail_confidentiality_changes` |
 | Délais et rappels | `deadlines.js`, `reminders.js`, `notifications.js`, `notify-mail.js` | `holidays`, `entity_deadline_settings`, `mail_due_changes`, `reminder_log`, `notifications` |
@@ -72,6 +72,7 @@ Un rôle vaut pour une entité. Une personne peut avoir un rôle à l'administra
 | Pilotage | `dashboard.js`, `stats.js`, `exports.js`, `favorites.js` | `mail_favorites`, `saved_filters` |
 | RGPD | `gdpr.js`, `retention.js`, `consultations.js` | `consultations`, `audit_log`, `anonymisation_runs` |
 | Connecteurs | `oauth.js`, `api-tokens.js`, `webhooks.js`, `links.js`, `imports.js`, `config-transfer.js` | `oauth_clients`, `oauth_tokens`, `api_tokens`, `webhooks`, `webhook_deliveries`, `mail_links`, `mail_college`, `import_runs`, `config_transfers` |
+| Sécurité | `security-alerts.js` | `security_alerts` |
 | Aide et support | `faq.js`, `tickets.js`, `release-notes.js` | `help_faq`, `tickets`, `ticket_messages` |
 | Suppléances | `substitutions.js` | `substitutions`, `mail_acting` |
 

@@ -149,9 +149,14 @@ test('import des agents par CSV : comptes créés, rôles et services ajoutés, 
 
 test('webhooks : secret montré une fois, envoi signé sans contenu, courrier restreint réduit à son numéro, reprise puis échec', async () => {
   assert.equal((await secAC.get('/api/webhooks')).status, 403);
-  for (const url of ['ftp://exemple.test/x', 'https://u:p@exemple.test/x', 'pas une adresse']) {
+  for (const url of ['ftp://exemple.test/x', 'https://u:p@exemple.test/x', 'pas une adresse', 'http://exemple.test/x', hookUrl()]) {
     assert.equal((await admin.post('/api/webhooks', { name: 'X', url, events: ['mail.created'] })).body.code, 'WEBHOOK_URL', url);
   }
+  // 0.10.0 (E115) : le réseau interne est refusé par défaut, en https aussi ; l'exception se règle par hôte dans Paramètres › Sécurité.
+  for (const url of ['https://127.0.0.1/x', 'https://10.0.0.5/x', 'https://[::1]/x', 'https://[::ffff:127.0.0.1]/x', 'https://localhost/x', 'https://169.254.169.254/latest', 'https://2130706433/x']) {
+    assert.equal((await admin.post('/api/webhooks', { name: 'X', url, events: ['mail.created'] })).body.code, 'WEBHOOK_INTERNAL', url);
+  }
+  assert.equal((await admin.put('/api/settings/security', { webhook_allowed_hosts: '127.0.0.1' })).status, 200);
   assert.equal((await admin.post('/api/webhooks', { name: 'X', url: hookUrl(), events: ['mail.inconnu'] })).status, 400);
   const c = await admin.post('/api/webhooks', { name: 'Application fictive', url: hookUrl(), entity_id: AC, events: ['mail.created', 'mail.attributed', 'mail.closed', 'mail.cancelled', 'mail.updated'] });
   assert.equal(c.status, 201, JSON.stringify(c.body));

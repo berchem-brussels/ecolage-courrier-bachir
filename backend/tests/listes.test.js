@@ -5,7 +5,7 @@
  */
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const ExcelJS = require('exceljs');
+const { readWorkbook } = require('./xlsx-lecteur');
 const { startServer, client } = require('./helpers');
 const { getDb } = require('../src/database');
 
@@ -177,13 +177,13 @@ test('export CSV en néerlandais ; Excel lisible avec ses en-têtes, son filtre 
   const x = await secAC.get('/api/mails/export?format=xlsx&entity_id=1');
   assert.equal(x.status, 200);
   assert.match(x.headers.get('content-type'), /spreadsheetml/);
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(x.buffer);
-  const ws = wb.worksheets[0];
-  assert.equal(ws.getRow(1).getCell(1).value, 'Numéro');
-  assert.ok(ws.rowCount >= 5);
-  const subjects = ws.getColumn(5).values.filter(Boolean).map(String);
+  const wb = readWorkbook(x.buffer);
+  assert.equal(wb.rows[0][0], 'Numéro');
+  assert.ok(wb.rows.length >= 5);
+  assert.equal(wb.autoFilter && wb.autoFilter.startsWith('A1:'), true);
+  const subjects = wb.rows.map((r) => r[4]).filter(Boolean).map(String);
   assert.ok(subjects.includes('=SUM(A1) piège'), 'texte conservé tel quel dans la cellule, jamais évalué');
+  assert.equal(wb.formulas, 0);
 });
 
 test('export : mêmes droits que la liste, un pli confidentiel sort sans objet, un agent n’exporte que sa bannette', async () => {
