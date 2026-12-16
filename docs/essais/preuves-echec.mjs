@@ -172,6 +172,20 @@ const SERVEUR = [
   ['0.9.0 · Configuration : jeton de l’écran rendu à un assistant', `${B}mcp.js`, "const { simulation_token: _t, expires_in_seconds: _e, ...r } = configTransfer.simulate(u, a.config, 'mcp'); return r;", "return configTransfer.simulate(u, a.config, 'mcp');", ['preparation-production.test.js']],
   // Version 0.9.1 : comparaison des textes à l'import (E113, constat de la recette de la 0.9.0).
   ['0.9.1 · Configuration : texte en place comparé sans être rogné (défaut de la 0.9.0)', `${B}services/config-transfer.js`, "const sameText = (a, b) => txt(a).replace(/\\r\\n/g, '\\n').trim() === txt(b).replace(/\\r\\n/g, '\\n').trim();", "const sameText = (a, b) => txt(a) === txt(b).replace(/\\r\\n/g, '\\n').trim();", ['preparation-production.test.js']],
+  // Version 0.9.3 : grille de sécurité rejouée en entier, documentation dans les trois langues (E13).
+  ['0.9.3 · Grille : l’empreinte du mot de passe rendue par la liste des comptes', `${B}services/users.js`, "const COLUMNS = 'id, ", "const COLUMNS = 'password_hash, id, ", ['grille.test.js']],
+  ['0.9.3 · Grille : limite du connecteur MCP retirée', `${B}app.js`, "limit: Number(process.env.MCP_RATE_MAX || 60),", "limit: 100000,", ['grille.test.js']],
+  ['0.9.3 · Grille : limite du connecteur MCP commune à tous au lieu d’être par personne', `${B}app.js`, "keyGenerator: (req) => `u${req.user.id}`,", "keyGenerator: () => 'tous',", ['grille.test.js']],
+  ['0.9.3 · Grille : mot de passe haché à quatre tours', `${B}services/users.js`, "bcrypt.hashSync(password, 10)", "bcrypt.hashSync(password, 4)", ['grille.test.js']],
+  ['0.9.3 · Grille : une écriture sans schéma de corps (paramètres de l’instance)', `${B}routes/settings.js`, "router.put('/', requireRole('admin'), validate(S.settingsUpdate), ", "router.put('/', requireRole('admin'), ", ['grille.test.js']],
+  ['0.9.3 · Grille : npm install dans le Dockerfile du serveur', 'backend/Dockerfile', "RUN npm ci --omit=dev", "RUN npm install --omit=dev", ['grille.test.js']],
+  ['0.9.3 · Grille : port de l’API publié', 'docker-compose.yml', "    expose:\n      - \"3001\"", "    ports:\n      - \"3001:3001\"", ['grille.test.js']],
+  ['0.9.3 · Documentation : une route montée sans régénérer la référence', `${B}app.js`, "  app.use('/api/notifications', require('./routes/notifications'));", "  app.use('/api/notifications', require('./routes/notifications'));\n  app.get('/api/route-de-test-oubliee', (req, res) => res.json({}));", ['documentation.test.js']],
+  ['0.9.3 · Documentation : un paramètre ajouté sans régénérer la référence', `${B}settings.js`, "  'stats.last_quarter': '',", "  'stats.last_quarter': '',\n  'essai.parametre': '1',", ['documentation.test.js']],
+  ['0.9.3 · Documentation : une section perdue dans la traduction néerlandaise', 'docs/nl/EXPLOITATION.md', "## Certificaat", "Certificaat", ['documentation.test.js']],
+  ['0.9.3 · Documentation : un terme de code changé dans la traduction anglaise', 'docs/en/MCP.md', "`POST /api/mcp`", "`GET /api/mcp`", ['documentation.test.js']],
+  // Version 0.9.4 : alertes CodeQL de la demande de fusion de la 0.9.3 (échappement incomplet dans le générateur de la référence).
+  ['0.9.4 · Référence : barre oblique inverse non échappée dans une cellule de tableau', 'backend/scripts/doc-reference.js', "String(v).split('\\\\').join('\\\\\\\\').split('|')", "String(v).split('|')", ['documentation.test.js']],
 ];
 
 const INTERFACE = [

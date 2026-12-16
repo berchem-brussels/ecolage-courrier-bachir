@@ -1,92 +1,131 @@
-# Architectuur, versie 0.4.0
+# Architectuur
 
-De Franse tekst is rechtsgeldig. Deze vertaling werd door Claude gemaakt en moet nog worden nagelezen (afwijking E13).
+Het Frans is de referentie; deze vertaling moet nog worden nagelezen.
 
-## Diensten
+Toepassing courrier: beheer van de inkomende en uitgaande post van twee entiteiten, het gemeentebestuur en het OCMW. Dit document beschrijft hoe ze gebouwd is. De volledige lijsten (migraties, tabellen, routes, MCP-tools, parameters) staan in `REFERENCE.md`, dat bij elke versie door de code wordt geschreven.
 
-Twee Docker Compose-containers: `courrier-web` (nginx, gebouwde interface, doorgifte van `/api/`, HTTPS) en `courrier-api` (Express 4, interne poort 3001, niet gepubliceerd, gebruiker `appuser` 10001 sinds 0.2.0). Databank `sql.js` en neergelegde bestanden in het volume `db-data`, gekoppeld op `/app/data`; PostgreSQL 16 in stap 8.
+## Overzicht
 
-| Pad in het volume | Inhoud |
+Twee Docker Compose-containers, een derde na de overschakeling van de databank.
+
+| Container | Rol |
 | --- | --- |
-| `/app/data/app.db` | Databank `sql.js` |
-| `/app/data/pieces/JJJJ/MM/<32 hexadecimale tekens>.<pdf, jpg of png>` | Neergelegde bestanden, onder een naam die de server aanmaakt |
-| `/app/data/pieces/tmp/` | Bestanden in ontvangst; gewist op het einde van elke verzending en, bij een onderbroken verzending, na een uur |
+| `courrier-web` | nginx: levert de gebouwde interface, stuurt `/api/` door naar de API, beëindigt HTTPS, leidt HTTP om naar HTTPS, zet de beveiligingsheaders |
+| `courrier-api` | Node 20 en Express 4, interne poort `3001`, nooit gepubliceerd; gebruiker `appuser` (`10001`), niet root |
+| `courrier-db` | PostgreSQL 16, alleen met het profiel `postgres`; poort nooit gepubliceerd (zie `EXPLOITATION.md`) |
 
-`backup.sh` archiveert heel `/app/data`: de databank en de neergelegde bestanden.
+De naam van de containers komt uit `APP_NAME` in `.env`. Niets varieert in `docker-compose.yml`: alles wat van instantie tot instantie verschilt, komt uit `.env` of uit de parameters die in de beheerschermen worden ingevoerd.
 
-## Tabellen
+## Gegevens op schijf
 
-| Tabel | Inhoud |
+Het volume `db-data` is in de API gekoppeld op `/app/data`. Het bevat alles wat moet worden geback-upt.
+
+| Pad | Inhoud |
 | --- | --- |
-| `users`, `sessions`, `audit_log`, `app_settings` | Basis van het sjabloon; `app_settings` bevat de parameters van de instantie, die voorrang hebben op de standaardwaarden |
-| `entities`, `registers`, `register_counters`, `user_roles` | Entiteiten, registers, tellers per jaar, één rol per persoon en per entiteit |
-| `org_services`, `org_service_entities`, `mail_types`, `contacts` | Diensten, brieftypes, contacten |
-| `mails` | Inkomende post |
-| `pieces` (0.2.0) | Neergelegd bestand: entiteit, brief (na koppeling), status `a_enregistrer`, `rattachee` of `rejetee`, opslagnaam, oorspronkelijke naam, gecontroleerd type, grootte, SHA-256-vingerafdruk, volgorde, reden van weigering |
-| `consultations` (0.2.0) | Raadplegingslogboek: persoon, entiteit, brief, stuk, actie (`fiche` of `piece`), kanaal (`api` of `mcp`), tijdstip in UTC |
+| `/app/data/app.db` | Databank `sql.js`, zolang de overschakeling naar PostgreSQL niet gebeurd is |
+| `/app/data/pieces/` | Bestanden van de inkomende post, onder een door de server gegenereerde naam, geordend per jaar en per maand |
+| `/app/data/pieces/tmp/` | Bestanden in ontvangst, gewist aan het einde van de upload en, bij een onderbroken upload, na één uur |
+| `/app/data/pieces/sortant/` | Einddocumenten bij een uitgaande brief, geordend per jaar en per maand |
+| `/app/data/depot/` | Aflevermap van de kopieerapparaten, één submap per entiteitscode; te vervangen door `DEPOT_DIR` |
 
-Migraties: `001_noyau` tot `005_pieces_consultations`, `007_tickets` (0.2.6: tabellen `tickets` en `ticket_messages`), `006_connexion_microsoft` (0.2.5: `users.oid`, `users.is_admin_local`, tabel `auth_pending` voor lopende Microsoft-aanmeldingen, tien minuten).
+Geen enkel bestand wordt door nginx geleverd: een stuk wordt gelezen via een route van de API die het recht van de persoon controleert. Het volume `ssl-certs` bevat het certificaat; het volume `pg-data` bevat de PostgreSQL-databank.
 
-## Rollen
+## Lagen van de server
 
-| Rol | Bereik | Rechten in versie 0.2.0 |
+| Laag | Bestanden | Regel |
 | --- | --- | --- |
-| `admin` (globaal) | Toepassing | Accounts, rollen, entiteiten, registers, diensten, types, instellingen; geen toegang tot de inhoud van de post noch tot de bestanden |
-| `secretariat` | Entiteit | Registreert, raadpleegt, verbetert en annuleert de post van de entiteit; legt bestanden neer, bekijkt en weigert ze; voegt een bestand toe aan een brief |
-| `gestionnaire` | Entiteit | Zoals het secretariaat, plus de brieftypes |
-| `auditeur` | Entiteit | Raadplegingslogboek van de entiteit, zonder inhoud van de post |
-| `agent`, `chef_service` | Entiteit | Geen toegang tot de post vóór stap 3 |
+| Opstart | `backend/src/config.js`, `backend/src/index.js` | In productie stopt een ontbrekend, te kort of voorbeeldgeheim de opstart |
+| Databank | `backend/src/database.js`, `backend/src/pg-handle.js` | Met de hand geschreven SQL, gebonden parameters, geen ORM; genummerde migraties, toegepast bij de opstart, nooit gewijzigd na levering |
+| Rechten | `backend/src/auth.js`, `backend/src/rights.js`, `backend/src/services/access.js` | Sessie via cookie; rollen per entiteit; het recht om een brief te lezen wordt op één plaats beslist |
+| Services | `backend/src/services/` | Eén functie per actie, opgeroepen door zowel de route als de MCP-tool: dezelfde controles aan beide kanten |
+| Routes | `backend/src/routes/`, `backend/src/schemas.js` | Elke schrijfroute heeft een ajv-schema dat elk onbekend veld weigert |
+| MCP | `backend/src/mcp.js` | Tools beschreven in het Frans en het Nederlands; een tool die annuleert, werkt in twee stappen |
+| Taken | `backend/src/jobs.js` | Timers in het proces van de API; nooit in testmodus |
 
-## Stukken
+Een geslaagd antwoord heeft de vorm `{ data, meta }`, waarbij `meta` altijd `envelope: 1` draagt; een fout heeft de vorm `{ error: true, code, message }`, met het bericht vertaald in de taal van de persoon. Geen enkele fout geeft een technisch spoor terug.
 
-Het neerleggen gebeurt in `multipart/form-data` (veld `file`) via `multer` 2.5.0, één bestand per verzending. Sessie en anti-CSRF-token worden vóór de ontvangst gecontroleerd. Daarna controleert de dienst het recht, de status van de brief, de grootte (parameter `pieces.max_mb`) en het werkelijke type op de eerste bytes (PDF, JPEG, PNG; TIFF geweigerd met een eigen reden). Het bestand krijgt een naam die de server aanmaakt; de oorspronkelijke naam dient enkel voor de weergave.
+## Rollen en rechten
 
-Bij de registratie van een brief worden de stukken (`piece_ids`) in dezelfde transactie als de nummertoekenning gekoppeld. Een stuk dat al genomen, geweigerd of van een andere entiteit is, annuleert de hele registratie zonder nummerverbruik.
+Een rol geldt voor één entiteit. Een persoon kan een rol hebben bij het gemeentebestuur en een andere bij het OCMW; een rol in de ene geeft niets in de andere.
 
-De inhoud wordt gelezen via `GET /api/pieces/:id/contenu`, geauthenticeerd door het sessiecookie, met `frame-ancestors 'self'` en `X-Frame-Options: SAMEORIGIN`: het voorbeeld verschijnt in de toepassing en nergens anders. Elke lezing van de inhoud en elke opening van een fiche wordt in het raadplegingslogboek ingeschreven.
-
-## Parameters
-
-| Sleutel | Standaard | Waar |
+| Rol | Bereik | Wat de rol doet |
 | --- | --- | --- |
-| `pieces.max_mb` | 50 | `config/instance.defaut.json`; wijzigbaar in Beheer › Instellingen, van 1 tot 50 (grens van nginx) |
-| `pieces.mcp_read_max_mb` | 5 | Idem; van 1 tot 10 |
-| `tickets.sla_json`, `tickets.reopen_days`, `tickets.business_roles`, `tickets.it_roles` (0.2.6) | P1 1 u en 8 u, P2 4 u en 24 u, P3 8 u en 72 u, P4 24 u en 240 u; 14 dagen; `gestionnaire`; `admin` | `app_settings`, Beheer › Instellingen › Tickets: uren per prioriteit, heropeningstermijn, rollen van elke wachtrij (`admin` geldt voor de hele toepassing, de andere codes enkel in de entiteit van het ticket) |
-| `auth.mode` (0.2.5) | `local` | `app_settings`, aanpasbaar in Beheer › Instellingen › Aanmelden: `local`, `sso_optional`, `sso` |
-| `auth.tenant`, `auth.client_id`, `auth.public_url`, `auth.domains` (0.2.5) | leeg | Idem; `auth.public_url` in HTTPS, dient voor het terugkeeradres `<adres>/api/auth/callback` |
-| `auth.client_secret` (0.2.5) | leeg | Idem; versleuteld met AES-256-GCM (`CONFIG_ENC_KEY`), nooit teruggegeven noch gelogd; afwezig in de publieke parameters |
-| Overige | Zie de Franse tekst | `config/` |
+| `admin` | Toepassing | Accounts, entiteiten, registers, diensten, parameters, connectoren. Leest de inhoud van de post niet zonder registerrol |
+| `secretariat` | Entiteit | Registreert, verbetert, wijst toe, annuleert; beheert de wachtrij van de bestanden; heropent een afgesloten brief |
+| `gestionnaire` | Entiteit | Zoals het secretariaat, plus de brieftypes, de sjablonen, de visumcircuits en de lokale FAQ |
+| `chef_service` | Entiteit | Leest de post van zijn diensten, duidt de agent aan, sluit af, valideert een uitgaande brief |
+| `agent` | Entiteit | Leest de post van zijn diensten of die hem bij naam noemt, neemt ze in behandeling, geeft commentaar, sluit af |
+| `auditeur` | Entiteit | Raadplegingslogboek, statistieken, AVG-scherm in leesmodus; nooit de inhoud van een brief |
 
-## API en MCP
+`backend/src/services/access.js` beslist wie een brief leest (`canSeeMail`) en wat hij ermee mag doen (`mailRights`). Het resultaat komt terug in het veld `rights` van de fiche: het scherm stelt alleen voor wat de server zal aanvaarden. Dezelfde controle dient voor de lijsten, de tellers, het zoeken, de exports, de meldingen en de MCP-tools.
 
-Nieuwe bronnen in 0.2.0: `/api/pieces` (zes routes, waarvan `GET /:id/contenu`), `/api/consultations` (enkel lezen), `/api/settings` (lezen en wijzigen). 55 routes, 52 MCP-tools. OpenAPI-contract op `GET /api/openapi.json`.
+## Functionele domeinen
 
-Nieuw in 0.2.5: drie vrije routes `/api/auth/config`, `/api/auth/sso/start`, `/api/auth/callback` (Microsoft-aanmelding, geschreven lijst) en `/api/settings/auth` (`GET`, `PUT`, `POST /test`, enkel beheerder). Geen MCP-tools: het zijn navigatieroutes van de browser en aanmeldinstellingen die enkel via het scherm gebeuren. 61 routes in totaal, 52 MCP-tools (0.2.5).
+| Domein | Services | Belangrijkste tabellen |
+| --- | --- | --- |
+| Referentiegegevens | `entities.js`, `org-services.js`, `mail-types.js`, `contacts.js`, `users.js` | `entities`, `registers`, `org_services`, `mail_types`, `contacts`, `users`, `user_roles`, `user_services` |
+| Inkomende post | `mails.js`, `pieces.js`, `corrections.js` | `mails`, `register_counters`, `pieces`, `mail_date_changes` |
+| Toewijzing en behandeling | `attribution.js`, `processing.js`, `tasks.js`, `batch.js` | `mail_attributions`, `mail_copies`, `mail_events`, `mail_comments`, `mail_tasks` |
+| Vertrouwelijkheid | `confidentiality.js` | `mail_designees`, `mail_confidentiality_changes` |
+| Termijnen en herinneringen | `deadlines.js`, `reminders.js`, `notifications.js`, `notify-mail.js` | `holidays`, `entity_deadline_settings`, `mail_due_changes`, `reminder_log`, `notifications` |
+| Visumcircuits | `circuits.js` | `circuits`, `circuit_steps`, `mail_circuits`, `mail_circuit_events`, `proposal_rules` |
+| Uitgaande post | `outgoing.js`, `outgoing-batch.js`, `letters.js`, `templates.js`, `acks.js`, `mailer.js` | `outgoing_mails`, `outgoing_events`, `outgoing_documents`, `letter_templates`, `message_templates` |
+| Ophaling | `intake.js` | `inbound_emails` |
+| Sturing | `dashboard.js`, `stats.js`, `exports.js`, `favorites.js` | `mail_favorites`, `saved_filters` |
+| AVG | `gdpr.js`, `retention.js`, `consultations.js` | `consultations`, `audit_log`, `anonymisation_runs` |
+| Connectoren | `oauth.js`, `api-tokens.js`, `webhooks.js`, `links.js`, `imports.js`, `config-transfer.js` | `oauth_clients`, `oauth_tokens`, `api_tokens`, `webhooks`, `webhook_deliveries`, `mail_links`, `mail_college`, `import_runs`, `config_transfers` |
+| Hulp en ondersteuning | `faq.js`, `tickets.js`, `release-notes.js` | `help_faq`, `tickets`, `ticket_messages` |
+| Vervangingen | `substitutions.js` | `substitutions`, `mail_acting` |
 
-Nieuw in 0.2.6: `/api/tickets` (negen routes) en `/api/settings/tickets` (`GET`, `PUT`, enkel beheerder), 11 MCP-tools. (72 routes en 64 MCP-tools in 0.2.6). Een ticket draagt de entiteit van de aanvrager. De IT-wachtrij (incident, bug, wens, en vraag zonder entiteit) wordt behandeld door de rollen van `tickets.it_roles`; de functionele wachtrij (vraag met entiteit) door de rollen van `tickets.business_roles` die in de entiteit van het ticket gehouden worden. De beheerder heeft dus geen toegang tot de functionele vragen. Geen schermafbeelding op schermen die post tonen (`NO_CAPTURE_SCREENS`, ook in `frontend/src/screens.ts`). Een afbeelding van 2 MB weegt ongeveer 2,8 MB in base64: 4 MB op `/api/tickets` en in nginx.
+Elk domein heeft zijn functionele fiche in `docs/fonctionnel/`, in het Frans.
 
-Nieuw in 0.2.7 (hulp per scherm): een fiche per scherm in `frontend/src/help/topics/`, volgens het schema `HelpTopic` (`help/types.ts`), Frans en Nederlands naast elkaar. Een knop of menu wordt aangehaald met zijn vertaalsleutel (`{{sleutel}}`): `RichText` toont het echte label. `PATHS` geeft het leestraject van elke rol. `help/HelpButton.tsx` opent de fiche in een zijpaneel; `pages/HelpPage.tsx` is het helpcentrum (trajecten, zoeken, afdrukken). De id's en adressen van de fiches zijn die van `frontend/src/screens.ts`, die ook de tickets gebruiken: een test vergelijkt ze. De uitleg van elk veld staat in `frontend/src/hints.ts`. Geen gegevens in de databank, geen route: de hulp is code die met de interface geleverd wordt; de lokale FAQ in de databank komt in 0.2.8. De tekst loopt via React, nooit via `innerHTML`.
+## Nummering
 
-Nieuw in 0.2.8: lokale FAQ (tabel `help_faq`, migratie 008, vijf routes `/api/faq`, vijf MCP-tools; lezen door elke aangemelde persoon, schrijven door de beheerder en de registerbeheerders, logisch intrekken, auditlogboek zonder de tekst, gemeenschappelijk voor beide entiteiten); schermafbeeldingen van de hulp (`frontend/help-capture/capture.spec.ts`, Playwright, op fictieve gegevens van `npm run help:demo`, 18 per taal, een test controleert de aanwezigheid, het JPEG-formaat, de grootte van minder dan 400 KB en de verwijzingen `[[n]]`); nginx met `absolute_redirect off` en `try_files $uri /index.html` zodat `/help` het scherm van het helpcentrum blijft; `components/GroupItem.tsx` voor velden met knoppen of vakjes (de titel is de naam van de groep, geen verweesd `<label>`). 77 routes in totaal, 70 MCP-tools.
+Elke entiteit heeft een register voor inkomende en een register voor uitgaande post, met een prefix en een aantal cijfers. Het nummer wordt in een transactie toegekend: aanmaak van de teller van het jaar indien nodig, verhoging, lezing, invoeging. Het jaar is dat van de ontvangstdatum voor een inkomende brief, dat van de validatie voor een uitgaande brief. Een geannuleerd nummer blijft in het register en wordt nooit hergebruikt. De prefix ligt vast vanaf het eerste toegekende nummer.
 
-Nieuw in 0.2.9: audit « fiche tegenover echt scherm » (`frontend/help-capture/audit-fiches.spec.ts`, `npm run help:audit`: elk label dat in de lijst van de zones wordt aangehaald, moet op het scherm van de fiche voorkomen) en het recetteschrift `frontend/help-capture/recette.mjs`, te starten vanaf een werkplek die de instantie bereikt (account en wachtwoord in het opdrachtvenster, nooit in het bestand; het schrift stuurt de Chrome van de werkplek aan en herspeelt de versie, het paneel, nginx, het Nederlands, de FAQ, de ruwe sleutels, het traject met `#`, en leest de opmerkingen van Chrome en de verkeerd gekoppelde labels of velden zonder id of naam op 11 schermen en vensters). Zoek- en redenvelden buiten `Form.Item` dragen een `name`.
+## Vertrouwelijkheid
 
-## Toewijzing en postbakken (0.3.0)
+Drie niveaus, gekozen bij de registratie: normaal, beperkt (gelezen door het register en de aangeduide personen) en vertrouwelijk (gesloten overhandigde omslag: gelezen door het register en de bestemmeling, zonder onderwerp of bestand). Het niveau wordt bij elke controle opnieuw in de databank gelezen. Een vertrouwelijke brief geeft een AI-assistent geen onderwerp, geen nota en geen stuk, ook niet voor een persoon die de brief op het scherm leest.
 
-- **Migratie 009**: kolommen `service_id`, `agent_id`, `attributed_at`, `return_reason`, `returned_at` op `mails`; tabellen `mail_copies` (diensten in kopie), `mail_attributions` (geschiedenis met reden en auteur), `user_services` (diensten van een persoon per entiteit) en `notifications`. Bestaande brieven behouden al hun waarden.
-- **Rechten**: `services/access.js` bepaalt wie een brief leest en wat hij ermee mag doen. Het register van de entiteit leest alles; de bediende en het diensthoofd lezen de brieven van hun diensten, in kopie of waarvoor ze zijn aangeduid, in de entiteit waar ze die rol hebben; de beheerder, de auditor en de andere entiteit lezen niets. De stukken volgen hetzelfde leesrecht.
-- **Toewijzing**: het secretariaat wijst toe (behandelende dienst, optionele bediende, optionele diensten in kopie; reden verplicht als de dienst wijzigt); het diensthoofd wijzigt de bediende van zijn dienst; elk lid van de behandelende dienst stuurt met een reden terug naar het secretariaat. Elke wijziging komt in de geschiedenis en in het auditlogboek, zonder onderwerp of afzender.
-- **Postbakken**: `GET /api/mails?box=` en `GET /api/mails/counts`, hetzelfde recht als de fiche, geannuleerde brieven uitgesloten.
-- **Meldingen**: nummer en aard enkel; weggelaten als de brief niet meer leesbaar is.
-- **Routes**: 95 in totaal, 89 MCP-tools beschikbaar (84 en 77 tot 0.3.1).
+## API
 
-## Verwerking van de post (0.4.0)
+- Sessie via de cookie `app_session`: `HttpOnly`, `SameSite=Strict`, `Secure` over HTTPS, acht uur; alleen een vingerafdruk wordt in de databank bewaard.
+- Elke schrijfactie via de cookie vereist de header `X-CSRF-Token`.
+- Limieten per minuut en per adres: 3 000 leesacties, 120 schrijfacties; 15 aanmeldingen per kwartier.
+- JSON-body van hoogstens 256 kB; eigen limieten voor bestanden, schermafdrukken van tickets en het configuratiebestand, dezelfde in `frontend/nginx.conf`.
+- Het OpenAPI-contract wordt gegenereerd uit de routes en hun schema's: `GET /api/openapi.json`.
+- De routes die zonder sessie antwoorden, staan in een geschreven lijst; een test weigert elke vrije route die er niet in staat.
 
-- **Effectieve status**: de tabel `mails` bewaart `status` (`enregistre`, `annule`); de vordering zit in `processing` (`none`, `en_traitement`, `clos`). De API geeft de effectieve status via de uitdrukking `STATUS_SQL` (`services/access.js`): `enregistre`, `en_traitement`, `clos`, `annule` (afwijking E50).
-- **Dienst** `services/processing.js`: `take`, `close`, `reopen`, `addComment`, `comments`, `timeline`, `history`. De rechten komen van `access.mailRights` (`take`, `close`, `reopen`, `comment`) en de server controleert ze bij elke oproep opnieuw; het scherm toont enkel wat het dossier toelaat. Verboden overgangen antwoorden 409 (`TRANSITION`, `CLOSED`).
-- **Tabellen** (migratie 010): `close_reasons` (redenen per entiteit), `mail_events` (in behandeling nemen, afsluiten, heropenen), `mail_comments` (bereik `service` of `entity`, nooit gewijzigd), verwerkingskolommen van `mails`, `notifications` herbouwd voor de soorten `commente`, `clos`, `rouvert`.
-- **Routes**: `/api/mails/:id/take`, `close`, `reopen`, `comments` (GET, POST), `history` (`routes/mail-processing.js`) en `/api/close-reasons`. Elke route heeft haar MCP-tool.
-- **Auditlogboek**: enkel nummer, bereik en identificatoren; nooit de tekst van een opmerking, het onderwerp of de afzender.
-- **Interface**: `components/TraitementCard.tsx` (kader van het dossier), `components/CloseReasonsCard.tsx` (pagina van de soorten), het tabblad « Clos » van `BannettesPage`.
+## MCP-connector en integraties
 
-95 routes in totaal, 89 MCP-tools beschikbaar (78 tools, waaronder die met twee oproepen).
+`POST /api/mcp` ontvangt JSON-RPC, met de sessie van de persoon of een OAuth 2.1-token: de assistent heeft de rechten van de persoon, nooit meer. Vaktoepassingen beschikken over integratieroutes met token en over ondertekende webhooks. De details staan in `MCP.md`.
+
+## Geplande taken
+
+| Taak | Ritme | Effect |
+| --- | --- | --- |
+| Herinneringen en escalaties | Eén keer per dag | Meldingen voor en na de vervaldag |
+| Bewaring | Eén keer per dag | Anonimisering van vervallen gegevens (zie `RETENTION.md`) |
+| Kwartaalrapport | Bij de eerste doorloop van het kwartaal | E-mail aan de registerbeheerders, als het aanstaat |
+| Meldingen per e-mail | Om de twee minuten; samenvatting elke ochtend | Volgens de keuze van elke persoon |
+| Ophaling | Om de vijf minuten | Gedeelde postvakken en aflevermap van de kopieerapparaten, als de ophaling aanstaat |
+| Webhooks | Elke minuut | Verschuldigde verzendingen en nieuwe pogingen; geschiedenis van dertig dagen |
+
+Een taak die mislukt, schrijft een regel `[JOB]` in het logboek van de container en stopt de API niet.
+
+## Interface
+
+React 18, Ant Design 5, TypeScript, gebouwd door Vite. Eén scherm per bestand in `frontend/src/pages/`. `frontend/src/api.ts` is het enige toegangspunt tot de API. Alle teksten staan in `frontend/src/i18n.ts`, in het Frans en het Nederlands; een test weigert een sleutel die maar in één taal bestaat. De hulp van elk scherm is een fiche in `frontend/src/help/topics/`; de schermafdrukken worden door een script gemaakt op een demonstratie-instantie met fictieve gegevens.
+
+## Parametrisering
+
+Geen enkele waarde die eigen is aan één bestuur, staat in de code: naam, kleuren, registers, diensten en types zijn gegevens of parameters. `backend/config/instance.defaut.json` en `backend/config/registres.defaut.json` geven de standaardwaarden van een nieuwe databank. Een overdraagbaarheidstest weigert een echt adres, een echte naam of een echte map in de repository.
+
+## Tests
+
+| Suite | Commando | Wat ze bewijst |
+| --- | --- | --- |
+| Server | `npm test` in `backend/` | Rechten, afscherming van de entiteiten, validatie, migraties, beveiliging; opnieuw af te spelen op PostgreSQL met `DB_ENGINE=postgres` |
+| Schermen | `npm test` in `frontend/` | Weergave, taalpariteit, toegankelijkheid met `axe-core` |
+| Hulp | `npm run help:check` en `npm run help:audit` in `frontend/` | Elke fiche beschrijft het scherm zoals het is |
+| Acceptatie | `frontend/help-capture/recette-tout.mjs` | Trajecten gespeeld op een geïnstalleerde instantie, vanaf een werkpost die ze bereikt |

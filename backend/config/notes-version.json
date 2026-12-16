@@ -1,5 +1,61 @@
 [
   {
+    "version": "0.9.4",
+    "date": "2026-12-16",
+    "fr": {
+      "title": "Ce qui change dans la version 0.9.4",
+      "items": [
+        {
+          "text": "Version technique : rien ne change dans vos écrans ni dans votre façon de travailler."
+        },
+        {
+          "text": "Administration : correction de deux outils de documentation et d’un script de recette ; aucune action à faire.",
+          "admin": true
+        }
+      ]
+    },
+    "nl": {
+      "title": "Wat verandert in versie 0.9.4",
+      "items": [
+        {
+          "text": "Technische versie: er verandert niets in uw schermen of in uw manier van werken."
+        },
+        {
+          "text": "Beheer: verbetering van twee documentatiehulpmiddelen en van een acceptatiescript; er is niets te doen.",
+          "admin": true
+        }
+      ]
+    }
+  },
+  {
+    "version": "0.9.3",
+    "date": "2026-12-16",
+    "fr": {
+      "title": "Ce qui change dans la version 0.9.3",
+      "items": [
+        {
+          "text": "Version technique : rien ne change dans vos écrans ni dans votre façon de travailler."
+        },
+        {
+          "text": "Administration : la documentation technique est complète en français, en néerlandais et en anglais, et la grille de sécurité a été rejouée en entier ; aucune action à faire.",
+          "admin": true
+        }
+      ]
+    },
+    "nl": {
+      "title": "Wat verandert in versie 0.9.3",
+      "items": [
+        {
+          "text": "Technische versie: er verandert niets in uw schermen of in uw manier van werken."
+        },
+        {
+          "text": "Beheer: de technische documentatie is volledig in het Frans, het Nederlands en het Engels, en het beveiligingsrooster is volledig opnieuw gespeeld; er is niets te doen.",
+          "admin": true
+        }
+      ]
+    }
+  },
+  {
     "version": "0.9.2",
     "date": "2026-12-15",
     "fr": {

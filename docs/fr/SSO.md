@@ -19,7 +19,7 @@ Le passage en mode `sso` est refusé tant qu'aucun administrateur actif ne peut 
 ## Inscription dans Entra ID (par le service informatique)
 
 1. Une inscription d'application pour courrier, jamais celle d'une autre application.
-2. Adresse de retour : `https://<adresse de l'application>/api/auth/callback`, exactement, une par adresse publique. Vérifier à la création si le portail accepte une adresse IP ; sinon prévoir un nom DNS.
+2. Adresse de retour : `https://<host>/api/auth/callback`, exactement, une par adresse publique. Vérifier à la création si le portail accepte une adresse IP ; sinon prévoir un nom DNS.
 3. Consentement administrateur pour `openid`, `profile` et `email` ; comptes de ce locataire uniquement.
 4. Un secret client. Il se saisit dans l'écran Paramètres, jamais dans une conversation, un courriel ou un fichier ; il est chiffré et ne se réaffiche plus.
 5. Dans Paramètres › Connexion : annuaire (locataire), identifiant de l'application, secret, adresse publique de l'application (HTTPS), domaines acceptés. Le bouton « Tester l'annuaire » vérifie que l'annuaire répond chez Microsoft ; il ne prouve ni l'identifiant ni le secret, que le premier essai de connexion contrôle.
