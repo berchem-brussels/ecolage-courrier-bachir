@@ -47,6 +47,7 @@ The announced address is the public address set in "Parameters", otherwise that 
 - A read of a record or of a file by an assistant is written to the consultation log, with the `mcp` channel.
 - A file uploaded by an assistant goes into the JSON body: about 190 KB at most.
 - `create_api_token` and `create_webhook` exist but refuse with the `SCREEN_ONLY` code: a secret is shown only once, on screen, never to an assistant.
+- Since 0.10.0: `transfer_mail` transfers a mail to the register of the other entity, in two steps like a cancellation; `get_mail_transfer_options` gives the destination entities and types. `get_security_settings`, `update_security_settings` and `test_security_alert` serve the administrator; the answer never carries a secret.
 
 ## Protection of confidential mail
 
@@ -77,6 +78,7 @@ An application subscribes to events: mail registered, modified, assigned, answer
 
 - Content: the event, the time, the entity code and, for the mail, its number, status, type, department, reception date and due date. Never the subject nor the sender. For a restricted or confidential mail, the number only.
 - Signature: `X-Courrier-Signature` header, HMAC SHA-256 of the body with the secret shown once at creation. The receiving application must verify it.
+- Address: `https` to a public address only. An internal address (private network, loopback, metadata address) or `http` is refused at creation with `WEBHOOK_INTERNAL` or `WEBHOOK_URL`, unless the host is allowed in Settings › Security. The name is resolved at every sending and the connection is made to the checked address.
 - Delivery: five seconds at most, no redirect followed, five spaced attempts, then abandoned. The history keeps thirty days.
 
 ## Known limits
@@ -84,4 +86,4 @@ An application subscribes to events: mail registered, modified, assigned, answer
 - The OAuth server is written inside the application; it must be reviewed before production.
 - No fine-grained scopes: a linked assistant has all the rights of the person.
 - The connector has not yet been played with a real assistant on an installed instance: an internal address and a self-signed certificate prevent it.
-- A webhook accepts an internal address: only the administrator creates one.
+- A host allowed in Settings › Security receives the webhooks even on the internal network or over `http`: each addition sends a security alert.

@@ -1,4 +1,4 @@
-# Référence générée, version 0.9.4
+# Référence générée, version 0.10.1
 
 Ce fichier est écrit par `npm run docs:reference` (dans `backend/`) à partir du code. Il ne se modifie pas à la main : un test compare son contenu à ce que le code produit.
 
@@ -6,24 +6,24 @@ Ce fichier est écrit par `npm run docs:reference` (dans `backend/`) à partir d
 
 | | |
 | --- | --- |
-| Routes de l'API (`/api/…`) | 223 |
+| Routes de l'API (`/api/…`) | 228 |
 | Adresses de découverte OAuth (`/.well-known/…`) | 3 |
 | Routes libres (sans session), en liste écrite | 11 |
-| Outils du connecteur MCP | 188 |
-| Outils exposés (un outil en deux temps en expose deux) | 212 |
+| Outils du connecteur MCP | 193 |
+| Outils exposés (un outil en deux temps en expose deux) | 218 |
 | Invites métier | 5 |
-| Migrations | 23 |
-| Tables | 65 |
+| Migrations | 24 |
+| Tables | 66 |
 
 ## Migrations
 
-`001_noyau`, `002_entites_registres`, `003_referentiels`, `004_courrier_entrant`, `005_pieces_consultations`, `006_connexion_microsoft`, `007_tickets`, `008_faq_locale`, `009_attribution`, `010_traitement`, `011_confidentialite`, `012_delais`, `013_contact_accuse`, `014_dates_suppleances`, `015_sortant`, `016_demande_enregistrement`, `017_sortant_document`, `018_notif_courriel`, `019_contacts_liens`, `020_favoris_rgpd`, `021_releve_circuits_conservation`, `022_import_webhooks_oauth`, `023_note_conservation_configuration`
+`001_noyau`, `002_entites_registres`, `003_referentiels`, `004_courrier_entrant`, `005_pieces_consultations`, `006_connexion_microsoft`, `007_tickets`, `008_faq_locale`, `009_attribution`, `010_traitement`, `011_confidentialite`, `012_delais`, `013_contact_accuse`, `014_dates_suppleances`, `015_sortant`, `016_demande_enregistrement`, `017_sortant_document`, `018_notif_courriel`, `019_contacts_liens`, `020_favoris_rgpd`, `021_releve_circuits_conservation`, `022_import_webhooks_oauth`, `023_note_conservation_configuration`, `024_transfert_alertes`
 
 ## Tables
 
 Tables présentes après toutes les migrations, par ordre alphabétique.
 
-`anonymisation_runs`, `api_token_calls`, `api_tokens`, `app_settings`, `audit_log`, `auth_pending`, `circuit_steps`, `circuits`, `close_reasons`, `config_transfers`, `consultations`, `contacts`, `entities`, `entity_deadline_settings`, `help_faq`, `holiday_years`, `holidays`, `import_runs`, `inbound_emails`, `letter_templates`, `mail_acting`, `mail_app_notes`, `mail_attributions`, `mail_circuit_events`, `mail_circuits`, `mail_college`, `mail_comments`, `mail_confidentiality_changes`, `mail_copies`, `mail_date_changes`, `mail_designees`, `mail_due_changes`, `mail_events`, `mail_favorites`, `mail_links`, `mail_tasks`, `mail_types`, `mails`, `message_templates`, `notifications`, `oauth_clients`, `oauth_codes`, `oauth_tokens`, `org_service_entities`, `org_services`, `outgoing_documents`, `outgoing_events`, `outgoing_mails`, `outgoing_settings`, `pieces`, `proposal_rules`, `register_counters`, `registers`, `reminder_log`, `saved_filters`, `schema_migrations`, `sessions`, `substitutions`, `ticket_messages`, `tickets`, `user_roles`, `user_services`, `users`, `webhook_deliveries`, `webhooks`
+`anonymisation_runs`, `api_token_calls`, `api_tokens`, `app_settings`, `audit_log`, `auth_pending`, `circuit_steps`, `circuits`, `close_reasons`, `config_transfers`, `consultations`, `contacts`, `entities`, `entity_deadline_settings`, `help_faq`, `holiday_years`, `holidays`, `import_runs`, `inbound_emails`, `letter_templates`, `mail_acting`, `mail_app_notes`, `mail_attributions`, `mail_circuit_events`, `mail_circuits`, `mail_college`, `mail_comments`, `mail_confidentiality_changes`, `mail_copies`, `mail_date_changes`, `mail_designees`, `mail_due_changes`, `mail_events`, `mail_favorites`, `mail_links`, `mail_tasks`, `mail_types`, `mails`, `message_templates`, `notifications`, `oauth_clients`, `oauth_codes`, `oauth_tokens`, `org_service_entities`, `org_services`, `outgoing_documents`, `outgoing_events`, `outgoing_mails`, `outgoing_settings`, `pieces`, `proposal_rules`, `register_counters`, `registers`, `reminder_log`, `saved_filters`, `schema_migrations`, `security_alerts`, `sessions`, `substitutions`, `ticket_messages`, `tickets`, `user_roles`, `user_services`, `users`, `webhook_deliveries`, `webhooks`
 
 ## Routes de l'API
 
@@ -149,6 +149,8 @@ Tables présentes après toutes les migrations, par ordre alphabétique.
 | POST | `/api/mails/:id/take` | Session |
 | GET | `/api/mails/:id/tasks` | Session |
 | POST | `/api/mails/:id/tasks` | Session |
+| GET | `/api/mails/:id/transfer` | Session |
+| POST | `/api/mails/:id/transfer` | Session |
 | POST | `/api/mails/batch` | Session |
 | GET | `/api/mails/counts` | Session |
 | GET | `/api/mails/designable-users` | Session |
@@ -222,6 +224,9 @@ Tables présentes après toutes les migrations, par ordre alphabétique.
 | PUT | `/api/settings/mail` | Session |
 | POST | `/api/settings/mail/test` | Session |
 | GET | `/api/settings/public` | Libre |
+| GET | `/api/settings/security` | Session |
+| PUT | `/api/settings/security` | Session |
+| POST | `/api/settings/security/test` | Session |
 | GET | `/api/settings/tickets` | Session |
 | PUT | `/api/settings/tickets` | Session |
 | GET | `/api/stats` | Session |
@@ -317,6 +322,11 @@ Un outil « en deux temps » s'expose sous `prepare_<nom>` puis `confirm_<nom>` 
 | `get_mail_settings` | `GET /api/settings/mail` | Lecture | Administrateur : lit les réglages de la messagerie sortante (serveur, port, sécurité, compte, adresse d’expédition) ; le mot de passe n’est jamais rendu. |
 | `update_mail_settings` | `PUT /api/settings/mail` | Écriture | Administrateur : modifie les réglages de la messagerie sortante ; un mot de passe vide est conservé. |
 | `test_mail_settings` | `POST /api/settings/mail/test` | Écriture | Administrateur : envoie un message d’essai (à l’adresse donnée, sinon à la sienne) pour vérifier la messagerie sortante. |
+| `get_security_settings` | `GET /api/settings/security` | Lecture | Administrateur : lit les réglages de sécurité (adresses qui reçoivent les alertes, seuil de refus de connexion, hôtes admis pour les webhooks) et les dix dernières alertes. |
+| `update_security_settings` | `PUT /api/settings/security` | Écriture | Administrateur : modifie les adresses qui reçoivent les alertes de sécurité (séparées par des virgules), le seuil de refus de connexion en 15 minutes (3 à 1000) et les hôtes admis pour les webhooks. |
+| `test_security_alert` | `POST /api/settings/security/test` | Écriture | Administrateur : envoie une alerte d’essai aux adresses réglées, par la messagerie sortante. |
+| `get_mail_transfer_options` | `GET /api/mails/:id/transfer` | Lecture | Registre de l’entité : entités vers lesquelles un courrier peut être transféré, avec leurs types de courrier actifs (libellés seulement) et le type proposé. |
+| `transfer_mail` | `POST /api/mails/:id/transfer` | En deux temps | Transfère un courrier adressé à la mauvaise entité au registre de l’autre entité : un numéro est donné dans le registre de destination, le numéro d’origine est annulé avec le motif « transféré », le lien entre les deux est gardé et les pièces sont recopiées. |
 | `list_mail_tasks` | `GET /api/mails/:id/tasks` | Lecture | Liste les tâches liées à un courrier que la personne peut lire (auteur, destinataire, consigne, échéance, statut, retard). |
 | `create_mail_task` | `POST /api/mails/:id/tasks` | Écriture | Crée une tâche liée à un courrier (registre, membre du service traitant ou agent nommé) pour une personne qui lit ce courrier ; pas pour un pli confidentiel ni un courrier annulé. |
 | `list_mail_people` | `GET /api/mails/:id/people` | Lecture | Liste les personnes qui lisent un courrier : à qui confier une tâche, qui mentionner dans un commentaire (scope service : le service traitant et le registre). |
@@ -503,12 +513,15 @@ Paramètres gardés en base (`app_settings`), avec leur défaut. Un secret est c
 | `retention.last_run` | vide | Non |
 | `retention.outgoing_years` | vide | Non |
 | `retention.tickets_years` | vide | Non |
+| `security.alert_emails` | vide | Non |
+| `security.login_fail_threshold` | `10` | Non |
 | `stats.last_quarter` | vide | Non |
 | `stats.quarterly_report` | `0` | Non |
 | `tickets.business_roles` | `gestionnaire` | Non |
 | `tickets.it_roles` | `admin` | Non |
 | `tickets.reopen_days` | `14` | Non |
 | `tickets.sla_json` | `{"P1":[1,8],"P2":[4,24],"P3":[8,72],"P4":[24,240]}` | Non |
+| `webhooks.allowed_hosts` | vide | Non |
 
 ## Défauts de l'instance
 

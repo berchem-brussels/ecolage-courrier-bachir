@@ -45,6 +45,7 @@ L'adresse annoncée est l'adresse publique réglée dans « Paramètres », sino
 - Une lecture de fiche ou de pièce par un assistant s'inscrit au journal des consultations, avec le canal `mcp`.
 - Un fichier déposé par un assistant passe dans le corps JSON : environ 190 ko au plus.
 - `create_api_token` et `create_webhook` existent mais refusent avec le code `SCREEN_ONLY` : un secret ne se montre qu'une fois, à l'écran, jamais à un assistant.
+- Depuis la 0.10.0 : `transfer_mail` transfère un courrier vers le registre de l'autre entité, en deux temps comme une annulation ; `get_mail_transfer_options` donne les entités et les types de destination. `get_security_settings`, `update_security_settings` et `test_security_alert` servent l'administrateur ; la réponse ne porte jamais de secret.
 
 ## Protection des courriers confidentiels
 
@@ -75,6 +76,7 @@ Une application s'abonne à des événements : courrier enregistré, modifié, a
 
 - Contenu : l'événement, l'heure, le code de l'entité et, pour le courrier, son numéro, son état, son type, son service, sa date de réception et son échéance. Jamais l'objet ni l'expéditeur. Pour un courrier restreint ou confidentiel, le numéro seul.
 - Signature : en-tête `X-Courrier-Signature`, HMAC SHA-256 du corps avec le secret montré une fois à la création. L'application qui reçoit doit la vérifier.
+- Adresse : `https` vers une adresse publique seulement. Une adresse interne (réseau privé, boucle locale, adresse de métadonnées) ou `http` est refusée à la création avec `WEBHOOK_INTERNAL` ou `WEBHOOK_URL`, sauf si l'hôte est admis dans Paramètres › Sécurité. Le nom est résolu à chaque envoi et la connexion se fait sur l'adresse contrôlée.
 - Envoi : cinq secondes au plus, aucune redirection suivie, cinq essais espacés, puis abandon. L'historique garde trente jours.
 
 ## Limites connues
@@ -82,4 +84,4 @@ Une application s'abonne à des événements : courrier enregistré, modifié, a
 - Le serveur OAuth est écrit dans l'application ; il doit être relu avant la production.
 - Pas de portées fines : un assistant relié a tous les droits de la personne.
 - Le connecteur n'a pas encore été joué avec un assistant réel sur une instance installée : une adresse interne et un certificat auto-signé l'empêchent.
-- Un webhook accepte une adresse interne : seul l'administrateur en crée.
+- Un hôte admis dans Paramètres › Sécurité reçoit les webhooks même sur le réseau interne ou en `http` : chaque ajout envoie une alerte de sécurité.

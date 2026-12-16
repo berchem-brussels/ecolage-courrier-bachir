@@ -299,6 +299,11 @@ module.exports = {
     level: T.en('normal', 'restreint', 'confidentiel'), reason: T.reqStr(500), designee_ids: { type: 'array', items: T.int(1), maxItems: 50, uniqueItems: true },
   }, ['level', 'reason']),
   mailFullRequest: obj({ note: T.str(1000) }),
+  // Transfert vers une autre entité (0.10.0, CE-063) : entité et type de destination, note facultative pour le registre qui reçoit.
+  mailTransfer: obj({ entity_id: T.int(1), type_id: T.int(1), note: T.str(1000) }, ['entity_id', 'type_id']),
+  // Alertes de sécurité et exceptions des webhooks (0.10.0, E115).
+  securityTest: obj({}),
+  securitySettings: obj({ alert_emails: T.str(2600), login_fail_threshold: T.int(3, 1000), webhook_allowed_hosts: T.str(5200) }),
   designableList: obj({ entity_id: T.int(1) }, ['entity_id']),
   mailUpdate: obj({
     channel: T.en('courrier', 'recommande', 'colis', 'guichet'), tracking_number: T.str(50), sender_contact_id: T.int(1),

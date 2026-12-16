@@ -176,4 +176,4 @@ function readTable(buf) {
   return { headers, rows: raw.slice(1).map((r) => headers.map((h, i) => r[i] || '')) };
 }
 
-module.exports = { readTable, unzip, MAX_ROWS };
+module.exports = { readTable, readXlsx, unzip, MAX_ROWS };

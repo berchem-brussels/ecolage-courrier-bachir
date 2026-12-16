@@ -29,7 +29,7 @@ It runs once a day. The administrator can also start it in the "GDPR" screen: "S
 | --- | --- | --- | --- |
 | Incoming mail | Reception date plus the period of its type | Subject, sender, notes, comments, tasks, approval remarks, original email; the files are deleted from disk | Number, dates, type, department, status |
 | Outgoing mail | Sent or abandoned, and either its period has passed, or the mail it answers is anonymised | Subject, text, reference, signatory, tracking number, reasons; the final document is deleted from disk | Outgoing number, dates, department, sending mode |
-| Log | Past the log period | Lines of the audit log, of the consultation log and of the calls from business applications | The more recent lines |
+| Log | Past the log period | Lines of the audit log, of the consultation log, of the calls from business applications and of the security alerts (0.10.0) | The more recent lines |
 | Ticket | Resolved, closed, rejected or cancelled for longer than the period | Title, texts, context, screenshot, messages | Reference, type, priority, status, dates |
 | Contact of the "person" kind | All their mail, incoming and outgoing, is anonymised | Name, contact details, company number | The row, marked |
 

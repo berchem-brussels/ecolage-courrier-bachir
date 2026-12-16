@@ -62,7 +62,8 @@ try {
     const me = await api('GET', '/api/auth/me');
     ok('0. Le compte de recette est administrateur', me.status === 200 && me.body.data.user_role === 'admin', `HTTP ${me.status}`);
     const n = await api('GET', '/api/auth/release-notes');
-    ok('0. La note de la version en service est livrée, celle de la 0.9.0 reste lisible', n.status === 200 && n.body.data.notes[0].version === version && n.body.data.notes.some((x) => x.version === '0.9.0'), n.body && n.body.data ? n.body.data.notes.map((x) => x.version).join(', ') : `HTTP ${n.status}`);
+    // 0.10.1 (E120) : l'écran garde la note en service et les quatre précédentes ; depuis la 0.10.0, celle de la 0.9.0 n'en fait plus partie.
+    ok('0. La note de la version en service est livrée, les précédentes restent lisibles (quatre au plus)', n.status === 200 && n.body.data.notes[0].version === version && n.body.data.notes.length >= 2 && n.body.data.notes.length <= 5, n.body && n.body.data ? n.body.data.notes.map((x) => x.version).join(', ') : `HTTP ${n.status}`);
   });
 
   await step('Import : texte en place avec des espaces de bord (E113)', async () => {

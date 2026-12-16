@@ -2,12 +2,13 @@ import type { HelpTopic } from '../types';
 
 const topic: HelpTopic = {
   id: "settings", path: "/admin/parametres", group: "admin", titleKey: "nav.settings", roles: ["admin"],
-  purpose: { fr: "Cet écran, réservé à l'administrateur, règle l'application sans livraison : la taille des fichiers déposés, la messagerie, les files et les délais des tickets, la connexion, et l'export ou l'import de la configuration. Chaque changement s'inscrit au journal de l'application.", nl: "Dit scherm, voorbehouden aan de beheerder, stelt de toepassing in zonder nieuwe versie: de grootte van de geplaatste bestanden, de mail, de wachtrijen en termijnen van de tickets, de aanmelding, en de export of import van de configuratie. Elke wijziging wordt in het logboek van de toepassing genoteerd." },
+  purpose: { fr: "Cet écran, réservé à l'administrateur, règle l'application sans livraison : la taille des fichiers déposés, la messagerie, les files et les délais des tickets, la connexion, les alertes de sécurité, et l'export ou l'import de la configuration. Chaque changement s'inscrit au journal de l'application.", nl: "Dit scherm, voorbehouden aan de beheerder, stelt de toepassing in zonder nieuwe versie: de grootte van de geplaatste bestanden, de mail, de wachtrijen en termijnen van de tickets, de aanmelding, de beveiligingswaarschuwingen, en de export of import van de configuratie. Elke wijziging wordt in het logboek van de toepassing genoteerd." },
   layout: [
     { fr: "[[1]] La carte {{settings.pieces}} règle la taille maximale d'un fichier déposé et celle d'un fichier lu par un assistant.", nl: "[[1]] De kaart {{settings.pieces}} stelt de maximale grootte van een geplaatst bestand en van een door een assistent gelezen bestand in." },
     { fr: "[[2]] La carte {{settings.mail}} règle l'envoi des accusés de réception par courriel : serveur, compte et adresse d'expédition.", nl: "[[2]] De kaart {{settings.mail}} regelt het verzenden van de ontvangstbevestigingen per e-mail: server, account en afzenderadres." },
     { fr: "Plus bas, la carte {{settings.tickets}} règle les rôles de chaque file, les délais par priorité et le délai de réouverture.", nl: "Verderop de kaart {{settings.tickets}} stelt de rollen van elke wachtrij, de termijnen per prioriteit en de heropeningstermijn in." },
     { fr: "Plus bas encore, la carte {{settings.auth}} règle le mode de connexion et l'inscription de l'application chez Microsoft.", nl: "Nog verder de kaart {{settings.auth}} stelt de aanmeldmodus en de registratie van de toepassing bij Microsoft in." },
+    { fr: "Ensuite, la carte {{settings.security}} règle les adresses qui reçoivent les alertes de sécurité, le seuil de refus de connexion et les hôtes admis pour les webhooks ; elle liste les dernières alertes.", nl: "Daarna stelt de kaart {{settings.security}} de adressen in die de beveiligingswaarschuwingen ontvangen, de drempel van geweigerde aanmeldingen en de toegelaten hosts voor webhooks; ze toont de laatste waarschuwingen." },
     { fr: "Tout en bas, la carte {{config.title}} exporte le paramétrage dans un fichier et l'importe depuis un fichier : boutons {{config.export}} et {{config.choose}}, puis la liste des derniers exports et imports.", nl: "Helemaal onderaan de kaart {{config.title}} exporteert de instellingen naar een bestand en importeert ze uit een bestand: knoppen {{config.export}} en {{config.choose}}, en daarna de lijst van de laatste exports en imports." },
   ],
   overviewShot: "settings-overview",
@@ -80,6 +81,32 @@ const topic: HelpTopic = {
       result: { fr: "Les courriels arrivent dans « À enregistrer » toutes les 5 minutes ; le secret n'est jamais réaffiché.", nl: "De e-mails komen om de 5 minuten in « Te registreren »; het geheim wordt nooit opnieuw getoond." },
     },
     {
+      title: { fr: "Recevoir les alertes de sécurité", nl: "De beveiligingswaarschuwingen ontvangen" },
+      when: { fr: "Une fois la messagerie sortante réglée, pour que le service informatique soit prévenu d'un événement de sécurité.", nl: "Zodra de uitgaande mail ingesteld is, opdat de IT-dienst verwittigd wordt van een beveiligingsgebeurtenis." },
+      roles: ["admin"],
+      steps: [
+        { fr: "Dans la carte {{settings.security}}, encodez les {{settings.security.alert_emails}}, séparées par des virgules : par exemple la boîte du service informatique.", nl: "Vul in de kaart {{settings.security}} de {{settings.security.alert_emails}} in, gescheiden door komma's: bijvoorbeeld de mailbox van de IT-dienst." },
+        { fr: "Gardez {{settings.security.login_fail_threshold}} à 10, sauf si le service informatique en décide autrement.", nl: "Behoud {{settings.security.login_fail_threshold}} op 10, tenzij de IT-dienst anders beslist." },
+        { fr: "Cliquez sur {{common.save}}, puis sur {{settings.security.test}}.", nl: "Klik op {{common.save}} en daarna op {{settings.security.test}}." },
+      ],
+      result: { fr: "L'alerte d'essai arrive dans chaque boîte et s'inscrit dans {{settings.security.last}}. Ensuite, une alerte part à chaque rafale de refus de connexion (une par heure au plus), à chaque droit d'administrateur donné, à chaque réglage de connexion, de relève ou de sécurité changé, et à chaque jeton d'application ou webhook créé. Elle nomme le compte qui a agi, jamais un mot de passe ni un secret.", nl: "De testwaarschuwing komt in elke mailbox aan en verschijnt in {{settings.security.last}}. Daarna vertrekt een waarschuwing bij elke reeks geweigerde aanmeldingen (hoogstens één per uur), bij elk toegekend beheerdersrecht, bij elke gewijzigde aanmeldings-, ophaal- of beveiligingsinstelling en bij elk aangemaakt toepassingstoken of webhook. Ze noemt het account dat handelde, nooit een wachtwoord of geheim." },
+      errors: [
+        { problem: { fr: "L'essai est refusé : la messagerie n'est pas réglée.", nl: "De test wordt geweigerd: de mail is niet ingesteld." }, solution: { fr: "Les alertes partent par la messagerie sortante. Réglez d'abord la carte {{settings.mail}} et envoyez son message d'essai.", nl: "De waarschuwingen vertrekken via de uitgaande mail. Stel eerst de kaart {{settings.mail}} in en verstuur haar testbericht." } },
+        { problem: { fr: "Quelqu'un a retiré les adresses.", nl: "Iemand heeft de adressen verwijderd." }, solution: { fr: "Les anciennes adresses reçoivent quand même l'alerte de ce changement : vous en êtes prévenu. Le journal de l'application garde l'auteur.", nl: "De vorige adressen ontvangen toch de waarschuwing van die wijziging: u wordt verwittigd. Het logboek van de toepassing bewaart de auteur." } },
+      ],
+    },
+    {
+      title: { fr: "Admettre un webhook vers une application interne", nl: "Een webhook naar een interne toepassing toelaten" },
+      when: { fr: "Quand une application métier du réseau de l'administration doit recevoir les événements, à une adresse interne ou en http.", nl: "Wanneer een vaktoepassing op het netwerk van het bestuur de gebeurtenissen moet ontvangen, op een intern adres of in http." },
+      roles: ["admin"],
+      steps: [
+        { fr: "Demandez au service informatique le nom d'hôte exact de l'application.", nl: "Vraag aan de IT-dienst de exacte hostnaam van de toepassing." },
+        { fr: "Dans la carte {{settings.security}}, ajoutez-le dans {{settings.security.webhook_allowed_hosts}} et cliquez sur {{common.save}}.", nl: "Voeg hem in de kaart {{settings.security}} toe in {{settings.security.webhook_allowed_hosts}} en klik op {{common.save}}." },
+        { fr: "Créez ensuite le webhook dans {{nav.connectors}}.", nl: "Maak daarna de webhook aan in {{nav.connectors}}." },
+      ],
+      result: { fr: "Ce seul hôte est admis ; les autres webhooks restent limités au https vers une adresse publique. Le changement envoie une alerte de sécurité.", nl: "Alleen deze host wordt toegelaten; de andere webhooks blijven beperkt tot https naar een openbaar adres. De wijziging verstuurt een beveiligingswaarschuwing." },
+    },
+    {
       title: { fr: "Exporter la configuration dans un fichier", nl: "De configuratie naar een bestand exporteren" },
       when: { fr: "Avant une mise en production ou une grosse modification, pour garder le paramétrage ou le reporter sur une autre instance.", nl: "Vóór een ingebruikname of een grote wijziging, om de instellingen te bewaren of naar een andere instantie over te brengen." },
       roles: ["admin"],
@@ -109,6 +136,7 @@ const topic: HelpTopic = {
   ],
   faq: [
     { q: { fr: "Le fichier de configuration contient-il des mots de passe ?", nl: "Bevat het configuratiebestand wachtwoorden?" }, a: { fr: "Non. Ni le mot de passe de la messagerie, ni les secrets Microsoft, ni les secrets des webhooks, ni les jetons n'y entrent ; les réglages de connexion, de messagerie et de relève non plus : ils se règlent à la main sur chaque instance. La seule donnée de personne est l'adresse de travail d'un agent nommé à une étape d'un circuit.", nl: "Nee. Noch het wachtwoord van de mail, noch de Microsoft-geheimen, noch de geheimen van de webhooks, noch de tokens komen erin; de instellingen voor aanmelding, mail en ophaling evenmin: ze worden op elke instantie met de hand ingesteld. Het enige persoonsgegeven is het werkadres van een medewerker die bij een stap van een circuit aangeduid is." } },
+    { q: { fr: "Pourquoi un webhook vers une adresse interne est-il refusé ?", nl: "Waarom wordt een webhook naar een intern adres geweigerd?" }, a: { fr: "Pour qu'un compte administrateur volé ne puisse pas se servir de l'application pour atteindre les serveurs du réseau. Seuls les hôtes inscrits dans {{settings.security.webhook_allowed_hosts}} font exception ; le contrôle est refait à chaque envoi.", nl: "Opdat een gestolen beheerdersaccount de toepassing niet kan gebruiken om de servers van het netwerk te bereiken. Alleen de hosts in {{settings.security.webhook_allowed_hosts}} vormen een uitzondering; de controle wordt bij elke verzending herhaald." } },
     { q: { fr: "Où donner le secret de l'inscription ?", nl: "Waar geef ik het geheim van de registratie op?" }, a: { fr: "Uniquement dans cet écran. Ne l'écrivez jamais dans un message, un ticket ou un fichier.", nl: "Enkel in dit scherm. Schrijf het nooit in een bericht, een ticket of een bestand." } },
   ],
   seeAlso: ["users", "tickets"],

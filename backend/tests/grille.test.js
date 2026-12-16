@@ -51,7 +51,7 @@ test('Grille, API : aucune réponse de lecture ne porte une empreinte de mot de 
   assert.equal((await admin.put('/api/settings/mail', { transport: 'smtp', smtp_host: '127.0.0.1', smtp_port: 2525, smtp_secure: 'aucun', smtp_user: 'compte-fictif', smtp_password: SECRET_SMTP, from_address: 'courrier@exemple.test', from_name: 'Courrier fictif' })).status, 200);
   const tok = await admin.post('/api/api-tokens', { name: 'Application fictive', entity_id: AC, scopes: ['mails:read'] });
   assert.equal(tok.status, 201, JSON.stringify(tok.body));
-  const hook = await admin.post('/api/webhooks', { name: 'Application fictive', url: 'http://127.0.0.1:9/recoit', entity_id: AC, events: ['mail.created'] });
+  const hook = await admin.post('/api/webhooks', { name: 'Application fictive', url: 'https://application-fictive.exemple.test/recoit', entity_id: AC, events: ['mail.created'] });
   assert.equal(hook.status, 201, JSON.stringify(hook.body));
   const shown = [tok.body.data.token, hook.body.data.secret, SECRET_SMTP, secAC.generated, 'mot-de-passe-solide-1'].filter(Boolean);
   assert.ok(shown.length >= 4, 'le jeton et le secret sont montrés une fois, à la création');

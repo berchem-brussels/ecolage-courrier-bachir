@@ -1153,6 +1153,40 @@ const MIGRATIONS = [
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     )
    `],
+  // Version 0.10.0 : transfert d'un courrier vers le registre d'une autre entité (étape 13, CE-063) : lien dans les deux sens, date, auteur et
+  // note du transfert ; nature de notification « transfere » (table `notifications` reconstruite, elle n'est référencée par personne) ;
+  // historique des alertes de sécurité (E115).
+  ['024_transfert_alertes', `
+    ALTER TABLE mails ADD COLUMN transferred_to INTEGER REFERENCES mails(id) ON DELETE RESTRICT;
+    ALTER TABLE mails ADD COLUMN transferred_from INTEGER REFERENCES mails(id) ON DELETE RESTRICT;
+    ALTER TABLE mails ADD COLUMN transferred_at TEXT;
+    ALTER TABLE mails ADD COLUMN transferred_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
+    ALTER TABLE mails ADD COLUMN transfer_note TEXT;
+    CREATE TABLE notifications_v24 (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      mail_id INTEGER NOT NULL REFERENCES mails(id) ON DELETE RESTRICT,
+      kind TEXT NOT NULL CHECK (kind IN ('attribue', 'service', 'copie', 'renvoye', 'commente', 'clos', 'rouvert', 'rappel', 'echeance', 'escalade', 'escalade_secretariat', 'tache', 'tache_faite', 'mention', 'demande_enregistrement', 'visa', 'visa_reoriente', 'transfere')),
+      author_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      read_at TEXT,
+      emailed_at TEXT,
+      email_state TEXT CHECK (email_state IS NULL OR email_state IN ('envoye', 'ignore'))
+    );
+    INSERT INTO notifications_v24 (id, user_id, mail_id, kind, author_id, created_at, read_at, emailed_at, email_state) SELECT id, user_id, mail_id, kind, author_id, created_at, read_at, emailed_at, email_state FROM notifications;
+    DROP TABLE notifications;
+    ALTER TABLE notifications_v24 RENAME TO notifications;
+    CREATE INDEX idx_notifications_user ON notifications(user_id, read_at);
+    CREATE TABLE security_alerts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      kind TEXT NOT NULL CHECK (kind IN ('connexions_refusees', 'administrateur', 'reglage_securite', 'jeton', 'webhook', 'essai')),
+      summary TEXT,
+      sent_count INTEGER NOT NULL DEFAULT 0,
+      error TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX idx_security_alerts_kind ON security_alerts(kind, created_at)
+   `],
 ];
 
 /**

@@ -27,7 +27,7 @@ Elle tourne une fois par jour. L'administrateur peut aussi la lancer dans l'écr
 | --- | --- | --- | --- |
 | Courrier entrant | Date de réception plus la durée de son type | Objet, expéditeur, notes, commentaires, tâches, remarques de visa, courriel d'origine ; les fichiers sont supprimés du disque | Numéro, dates, type, service, état |
 | Courrier sortant | Envoyé ou abandonné, et soit sa durée est passée, soit le courrier auquel il répond est anonymisé | Objet, texte, référence, signataire, numéro de suivi, motifs ; le document final est supprimé du disque | Numéro de départ, dates, service, mode d'envoi |
-| Journal | Passé la durée du journal | Lignes du journal d'audit, du journal des consultations et des appels des applications métier | Les lignes plus récentes |
+| Journal | Passé la durée du journal | Lignes du journal d'audit, du journal des consultations, des appels des applications métier et des alertes de sécurité (0.10.0) | Les lignes plus récentes |
 | Ticket | Résolu, clos, rejeté ou annulé depuis plus longtemps que la durée | Titre, textes, contexte, capture, messages | Référence, type, priorité, état, dates |
 | Contact de nature « personne » | Tous ses courriers, entrants et sortants, sont anonymisés | Nom, coordonnées, numéro d'entreprise | La ligne, marquée |
 

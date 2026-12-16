@@ -1,6 +1,6 @@
 {
   "name": "courrier-frontend",
-  "version": "0.9.4",
+  "version": "0.10.1",
   "private": true,
   "license": "EUPL-1.2",
   "type": "module",
@@ -12,7 +12,7 @@
     "help:capture": "playwright test -c help-capture/playwright.help.config.ts capture.spec.ts",
     "help:audit": "playwright test -c help-capture/playwright.help.config.ts audit-fiches.spec.ts",
     "help:check": "HELP_STRICT=1 vitest run src/test/help.test.ts",
-    "a11y": "eslint -c .eslintrc.a11y.json --no-eslintrc --ext .tsx src"
+    "a11y": "eslint -c eslint.a11y.config.js src"
   },
   "dependencies": {
     "@ant-design/icons": "^5.5.0",
@@ -30,14 +30,19 @@
     "@types/node": "^26.1.1",
     "@types/react": "^18.3.0",
     "@types/react-dom": "^18.3.0",
-    "@typescript-eslint/parser": "^7.18.0",
+    "@typescript-eslint/parser": "^8.76.0",
     "@vitejs/plugin-react": "^6.1.2",
     "axe-core": "^4.12.1",
-    "eslint": "^8.57.1",
+    "eslint": "^10.17.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "jsdom": "^29.1.1",
     "typescript": "^5.6.0",
     "vite": "^8.3.5",
     "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "eslint-plugin-jsx-a11y": {
+      "eslint": "$eslint"
+    }
   }
 }

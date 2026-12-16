@@ -38,12 +38,18 @@ const COLUMNS = `m.id, m.number, m.entity_id, e.code AS entity_code, m.register_
   m.confidentiality, m.handed_by, hb.first_name AS handed_by_first_name, hb.last_name AS handed_by_last_name, m.handed_to,
   ht.first_name AS handed_to_first_name, ht.last_name AS handed_to_last_name, m.handed_at,
   m.full_request_at, m.full_request_by, fr.first_name AS full_request_by_first_name, fr.last_name AS full_request_by_last_name, m.full_request_note,
+  m.transferred_to, (SELECT x.number FROM mails x WHERE x.id = m.transferred_to) AS transferred_to_number,
+  (SELECT e2.name_fr FROM mails x JOIN entities e2 ON e2.id = x.entity_id WHERE x.id = m.transferred_to) AS transferred_to_entity_fr,
+  (SELECT e2.name_nl FROM mails x JOIN entities e2 ON e2.id = x.entity_id WHERE x.id = m.transferred_to) AS transferred_to_entity_nl,
+  m.transferred_from, (SELECT x.number FROM mails x WHERE x.id = m.transferred_from) AS transferred_from_number, m.transferred_at, m.transfer_note,
+  m.transferred_by, tb.first_name AS transferred_by_first_name, tb.last_name AS transferred_by_last_name,
   m.created_at, m.updated_at`;
 const FROM = `FROM mails m JOIN entities e ON e.id = m.entity_id JOIN contacts c ON c.id = m.sender_contact_id
   JOIN mail_types t ON t.id = m.type_id LEFT JOIN users u ON u.id = m.created_by
   LEFT JOIN org_services sv ON sv.id = m.service_id LEFT JOIN users ag ON ag.id = m.agent_id
   LEFT JOIN users tk ON tk.id = m.taken_by LEFT JOIN users cb ON cb.id = m.closed_by LEFT JOIN close_reasons cr ON cr.id = m.close_reason_id
-  LEFT JOIN users hb ON hb.id = m.handed_by LEFT JOIN users ht ON ht.id = m.handed_to LEFT JOIN users fr ON fr.id = m.full_request_by`;
+  LEFT JOIN users hb ON hb.id = m.handed_by LEFT JOIN users ht ON ht.id = m.handed_to LEFT JOIN users fr ON fr.id = m.full_request_by
+  LEFT JOIN users tb ON tb.id = m.transferred_by`;
 
 function load(id) {
   const m = getDb().prepare(`SELECT ${COLUMNS} ${FROM} WHERE m.id = ?`).get(id);

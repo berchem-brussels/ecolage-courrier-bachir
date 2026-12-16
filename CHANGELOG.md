@@ -1,8 +1,31 @@
 # Historique des versions
 
-Application courrier · version 0.9.4 · historique au 16/12/2026
+Application courrier · version 0.10.1 · historique au 16/12/2026
 
-## 0.9.4 du 16/12/2026, livrée, à installer sur NIXUS (correctif de la 0.9.3)
+## 0.10.1 du 16/12/2026, livrée, à installer, recetter et publier (correctif de la 0.10.0)
+
+Correctif de la 0.10.0, constaté à sa recette sur NIXUS ; l'archive 0.10.1 reprend tout le contenu de la 0.10.0, qui n'est pas publiée. Aucune ligne de l'application ne change ; aucune migration nouvelle, aucune dépendance changée par rapport à la 0.10.0.
+
+- **Scripts de recette (E120, clos)** : `recette-v0100.mjs` attend la fin de la fenêtre de la limite d'écritures puis rejoue l'appel une fois quand il reçoit `429 TOO_MANY` (un 429 n'est jamais compté comme un résultat ; reprise rejouée sur l'instance de démonstration, limite active : 46 contrôles conformes) ; `recette-v091.mjs` contrôle la note en service et le nombre de notes gardées (cinq au plus) au lieu de la note de la 0.9.0.
+- **Note de version** : la note de la 0.10.1 reprend les lignes de la 0.10.0 (transfert, cloche, carte Sécurité), presque personne n'ayant vu cette dernière, et ajoute une ligne d'administration (choix de Claude).
+- **Recette** : `recette.mjs` attend la 0.10.1 ; `recette-tout.mjs` : dix-sept scripts.
+- **Tests** : serveur 477 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 ; écrans 422 réussis et 1 ignoré ; `help:check` 22 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit` complet à 0 dans les deux dossiers ; `help:audit` réussi ; captures de l'aide refaites (numéro de version au bas du menu).
+
+## 0.10.0 du 16/12/2026, installée sur NIXUS le 16/12/2026, non publiée (recette : 510 contrôles conformes, deux scripts en échec, E120), remplacée par la 0.10.1
+
+Étape 13 (transfert entre entités, CE-063) et points 1 à 4 de l'écart E115 (grille de sécurité), « go » du conducteur le 16/12/2026 à 10 h 33, après ses décisions du matin (sécurité : oui ; dépendances : oui ; relecture du serveur OAuth et de l'import de la configuration par l'équipe informatique elle-même ; utilisatrices clés du CPAS : Carine Hennion et Lirije Vrella). Migration 024 ; aucune dépendance ajoutée en production.
+
+- **Transfert d'un courrier vers l'autre entité (CE-063, D-17, D-22 et E10 clos)** : depuis la fiche, cadre « Autre entité », le registre d'origine choisit l'entité et le type de destination (le type de même libellé est proposé) et peut laisser une note. Le courrier reçoit un numéro dans le registre de destination, avec une copie des pièces, et arrive non attribué dans « À attribuer » ; le secrétariat et le gestionnaire de destination sont prévenus par la cloche. L'origine est annulée avec le motif « Transféré » et le lien ; son circuit en cours est interrompu. Notes, commentaires et tâches ne passent pas ; un pli confidentiel ne se transfère pas ; le restreint est gardé sans personne désignée. « Prévenir l'expéditeur » ouvre le message de transmission prérempli. Outils MCP `get_mail_transfer_options` et `transfer_mail` (en deux temps). Fiche `docs/fonctionnel/transfert-securite.md`.
+- **Alertes de sécurité (E115, point 2)** : nouvelle carte Paramètres › Sécurité : adresses des alertes, seuil de la rafale de refus (10 par défaut), hôtes admis pour les webhooks, alerte d'essai, dix dernières alertes. Une alerte part par courriel sur une rafale de refus de connexion (une par heure au plus), un droit d'administrateur ou un accès de secours donné, un réglage de connexion, de relève ou de sécurité changé, un jeton ou un webhook créé ; les anciennes adresses sont prévenues quand on les retire ; aucun secret dans une alerte. Historique soumis à la durée du journal.
+- **Webhooks (E115, point 1)** : `https` vers une adresse publique seulement ; adresses internes (IPv4 et IPv6) et `localhost` refusées à la création ; à l'envoi, le nom est résolu et la connexion se fait sur l'adresse contrôlée ; exception par hôte dans la carte Sécurité.
+- **Tests de sécurité (E115, points 3 et 4)** : `idor.test.js` appelle toutes les routes à identifiant du routeur avec deux personnes sans droit ; `sso.test.js` refuse `alg: none`, HMAC avec la clé publique, RS512 et une clé publiée non RSA ; `oidc.js` n'accepte qu'une clé RSA.
+- **Dépendances (E34, E86 clos ; E16, E112 mis à jour)** : `exceljs` retiré des dépendances de développement du serveur (les tests lisent les classeurs par un lecteur qui vérifie la somme CRC-32) ; `eslint` 10.17.0 et `@typescript-eslint/parser` 8.76.0 dans l'interface, configuration à plat `eslint.a11y.config.js` ; `npm audit` complet à 0 dans les deux dossiers. `eslint-plugin-jsx-a11y` 6.10.2 ne déclare pas encore `eslint` 10 : surcharge `overrides` (E118).
+- **Note de version** : note de la 0.10.0 (deux lignes pour tous : transfert, cloche ; une ligne d'administration : carte Sécurité et webhooks) ; celle de la 0.9.4 reste lisible sous « Nouveautés ».
+- **Recette** : `recette.mjs` attend la 0.10.0 ; nouveau `recette-v0100.mjs` (transfert d'un courrier fictif de l'AC vers le CPAS, lu puis annulé par un compte de test du secrétariat du CPAS, désactivé à la fin ; alerte « jeton » ; webhooks internes refusés) ; `recette-tout.mjs` : dix-sept scripts.
+- **Tests** : serveur 477 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 (nouveaux : `transfert-securite.test.js`, 9 tests ; `idor.test.js`, 2 tests ; un test de plus dans `sso.test.js`, un dans `xlsx-writer.test.js`) ; écrans 422 réussis et 1 ignoré (nouveau : `transfert-securite.test.tsx`, 3 tests) ; `help:check` 22 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit` complet à 0 dans les deux dossiers ; `help:audit` réussi ; captures de l'aide refaites ; preuves d'échec : 16 contournements du serveur et 3 de l'interface détectés sur 19 ; trois motifs d'anciennes preuves repris sur le code actuel, détectés (`docs/SECURITE.md`).
+- **Preuves d'échec** : jeu relu ; trois motifs qui ne se trouvaient plus dans le code (0.6.6, 0.7.0, 0.8.0) repris sur le code actuel et détectés.
+
+## 0.9.4 du 16/12/2026, installée sur NIXUS, recettée par scripts (495 contrôles conformes) et publiée sur GitHub le 16/12/2026 (n° 29, `d43405a`, étiquette `v0.9.4`) (correctif de la 0.9.3)
 
 Corrections constatées à la demande de fusion et à la recette de la 0.9.3, qui n'est pas publiée : l'archive 0.9.4 reprend tout le contenu de la 0.9.3. Aucune migration, aucune dépendance changée : construction sans `--no-cache`.
 
@@ -11,6 +34,8 @@ Corrections constatées à la demande de fusion et à la recette de la 0.9.3, qu
 - **Note de version** : entrée 0.9.4 dans `backend/config/notes-version.json` (FR et NL).
 - **Recette** : `recette.mjs` attend la 0.9.4.
 - **Tests** : serveur 464 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 (1 nouveau dans `documentation.test.js`, 6 tests) ; écrans 417 réussis et 1 ignoré ; `help:check` 22 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit --omit=dev` à 0 dans les deux dossiers ; `help:audit` réussi ; captures de l'aide refaites (numéro de version au bas du menu) ; preuve d'échec : le retour à l'échappement de la 0.9.3 est détecté (`docs/SECURITE.md`).
+- **Installation et recette sur NIXUS (16/12/2026)** : `courrier-deploy` depuis le PC du conducteur ; 55 sauvegardes ; construction sans `--no-cache` en 5 min 43 s ; aucune migration ; API 0.9.4 ; `recette-tout.mjs` : 495 contrôles conformes, 0 script en échec.
+- **Publication** : demande de fusion n° 29 (commit `35fd13b`), `tests` vert (4 min 30 s) et CodeQL vert, aucune alerte sur la demande de fusion, fusion `d43405a`, étiquette `v0.9.4`, archive jointe, empreinte identique (`84599669…31656cf6`, 5 680 787 octets) ; 0 alerte CodeQL ouverte après l'analyse de `main`.
 - 226 routes, 188 outils MCP (212 exposés) : inchangés.
 - Écarts : E116 et E117 (ouverts par la 0.9.3 et clos).
 

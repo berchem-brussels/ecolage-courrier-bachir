@@ -79,6 +79,7 @@ function buildApp() {
   app.use('/api/mails', require('./routes/messages').forMail);
   app.use('/api/message-templates', require('./routes/messages').tpl);
   app.use('/api/settings/mail', require('./routes/messages').settings);
+  app.use('/api/settings/security', require('./routes/securite'));
   app.use('/api/mails', require('./routes/tasks').forMail);
   app.use('/api/tasks', require('./routes/tasks').mine);
   app.use('/api/holidays', require('./routes/deadlines').holidays);
@@ -87,6 +88,7 @@ function buildApp() {
   app.use('/api/jobs', require('./routes/deadlines').jobs);
   app.use('/api/search', require('./routes/mail-export').searchRouter);
   app.use('/api/mails', require('./routes/mail-confidentiality'));
+  app.use('/api/mails', require('./routes/mail-transfer'));
   app.use('/api/mails', require('./routes/mail-attribution'));
   app.use('/api/mails', require('./routes/mail-processing'));
   app.use('/api/services', require('./routes/service-members'));

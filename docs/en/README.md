@@ -1,6 +1,6 @@
 # Courrier
 
-Version 0.9.4 of 16/12/2026. The French version prevails; this translation is to be proofread. Web application for managing the incoming and outgoing mail of two entities, the municipal administration and the CPAS (public social welfare centre). It is built to replace the commercial tool used until now, and to be taken over by another local authority. EUPL-1.2 licence.
+Version 0.10.1 of 16/12/2026. The French version prevails; this translation is to be proofread. Web application for managing the incoming and outgoing mail of two entities, the municipal administration and the CPAS (public social welfare centre). It is built to replace the commercial tool used until now, and to be taken over by another local authority. EUPL-1.2 licence.
 
 This repository is a training exercise. The application runs on an acceptance instance, with fictitious data: it is not in production. What remains to be done before putting it there is in `ETAT.md`.
 
@@ -9,7 +9,7 @@ Nederlands: `docs/nl/README.md` · English: `docs/en/README.md`
 ## What the application does
 
 - Incoming mail: upload and collection of files, registration, numbering per register and per year, cancellation with a reason.
-- Two separated entities, each with its registers, its mail types and its roles.
+- Two separated entities, each with its registers, its mail types and its roles; a mail registered in the wrong entity is transferred to the other one.
 - Assignment to a department and to an agent, copies, mail trays, taking in charge, comments, tasks, closing and reopening.
 - Three confidentiality levels, including the sealed envelope handed over.
 - Deadlines per type, public holidays, reminders, escalations, notifications on screen and by email.

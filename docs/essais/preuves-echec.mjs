@@ -108,7 +108,8 @@ const SERVEUR = [
   ['0.7.0 · Relève : agent qui transfère pris pour l’expéditeur', `${B}services/intake.js`, "  const m = /^(?:De|From|Van)", "  const m = null && /^(?:De|From|Van)", ['releve-circuits-stats.test.js']],
   ['0.7.0 · Purge : fichier gardé sur le disque', `${B}services/intake.js`, "    fs.rmSync(pieces.absolutePath(p.storage_name), { force: true });\n", '', ['releve-circuits-stats.test.js']],
   ['0.7.0 · Conservation : durée ignorée', `${B}services/retention.js`, "    .filter((m) => addYears(m.received_date, m.retention_years) <= today);", "    .filter(() => true);", ['releve-circuits-stats.test.js']],
-  ['0.7.0 · Conservation : contact anonymisé malgré des courriers vivants', `${B}services/retention.js`, "    AND NOT EXISTS (SELECT 1 FROM mails m WHERE m.sender_contact_id = c.id AND m.anonymised_at IS NULL)\n", '', ['releve-circuits-stats.test.js']],
+  // 0.10.0 : motif repris sur le code de la 0.9.0, qui a déplacé ce contrôle de la requête vers un filtre (le motif d'origine n'existait plus).
+  ['0.7.0 · Conservation : contact anonymisé malgré des courriers vivants', `${B}services/retention.js`, ".filter((c) => liveIn.all(c.id).every((m) => am.has(m.id)) && liveOut", ".filter((c) => true && liveOut", ['releve-circuits-stats.test.js']],
   ['0.7.0 · Statistiques lisibles par un agent', `${B}services/stats.js`, "  assertRead(user, entityId);", '', ['releve-circuits-stats.test.js']],
   ['0.7.0 · Export d’un contact par un agent', `${B}services/contacts.js`, "function exportData(user, id, channel = 'api') {\n  assertContacts(user);", "function exportData(user, id, channel = 'api') {", ['releve-circuits-stats.test.js']],
   ['0.7.1 · Relève : adresse de boîte non contrôlée', `${B}services/intake.js`, "if (!isEmail(String(b.address || '')) ||", 'if (', ['releve-circuits-stats.test.js']],
@@ -118,7 +119,8 @@ const SERVEUR = [
   ['0.8.0 · Import : son propre compte modifié', `${B}services/imports.js`, "if (existing && existing.id === user.id) return out.push(", "if (false) return out.push(", ['connecteurs.test.js']],
   ['0.8.0 · Webhooks lisibles par tous', `${B}services/webhooks.js`, "function list(user) {\n  assertAdmin(user);", "function list(user) {", ['connecteurs.test.js']],
   ['0.8.0 · Webhook : courrier restreint envoyé en entier', `${B}services/webhooks.js`, "const mail = m.confidentiality === 'normal'", "const mail = true", ['connecteurs.test.js']],
-  ['0.8.0 · Webhook : redirection suivie', `${B}services/webhooks.js`, "redirect: 'manual'", "redirect: 'follow'", ['connecteurs.test.js']],
+  // 0.10.0 : l'envoi ne passe plus par fetch (résolution gardée, E115) et ne peut plus suivre de redirection ; le contournement restant est de la prendre pour une réception.
+  ['0.8.0 · Webhook : redirection prise pour une réception', `${B}services/webhooks.js`, "const ok = r.statusCode >= 200 && r.statusCode < 300;", "const ok = r.statusCode >= 200 && r.statusCode < 400;", ['connecteurs.test.js']],
   ['0.8.0 · Webhook : signature sans le secret', `${B}services/webhooks.js`, "'X-Courrier-Signature': sign(decrypt(hook.secret), body)", "'X-Courrier-Signature': sign('x', body)", ['connecteurs.test.js']],
   ['0.8.0 · Jeton d’application créé par un non-administrateur', `${B}services/api-tokens.js`, "function create(user, data, channel = 'api') {\n  assertAdmin(user);", "function create(user, data, channel = 'api') {", ['connecteurs.test.js']],
   ['0.8.0 · Jeton : portée non contrôlée', `${B}services/api-tokens.js`, "if (!app.scopes.includes(scope)) {", "if (false) {", ['connecteurs.test.js']],
@@ -186,6 +188,24 @@ const SERVEUR = [
   ['0.9.3 · Documentation : un terme de code changé dans la traduction anglaise', 'docs/en/MCP.md', "`POST /api/mcp`", "`GET /api/mcp`", ['documentation.test.js']],
   // Version 0.9.4 : alertes CodeQL de la demande de fusion de la 0.9.3 (échappement incomplet dans le générateur de la référence).
   ['0.9.4 · Référence : barre oblique inverse non échappée dans une cellule de tableau', 'backend/scripts/doc-reference.js', "String(v).split('\\\\').join('\\\\\\\\').split('|')", "String(v).split('|')", ['documentation.test.js']],
+  // Version 0.10.0 : points 1 à 4 de l'écart E115 (alertes, SSRF des webhooks, test générique IDOR, algorithme du jeton) et transfert entre entités (CE-063).
+  ['0.10.0 · Webhook : http accepté sans hôte admis', `${B}services/webhooks.js`, "  if (u.protocol === 'http:' && !allowed) throw new AppError(400, 'WEBHOOK_URL');\n", '', ['connecteurs.test.js', 'transfert-securite.test.js']],
+  ['0.10.0 · Webhook : adresse interne acceptée à la création', `${B}services/webhooks.js`, "if (!allowed && (isInternalIp(host) || isLocalName(host))) throw", 'if (false) throw', ['connecteurs.test.js', 'transfert-securite.test.js']],
+  // La conversion d'une IPv6 qui enveloppe une IPv4 (::ffff:7f00:1) est une seconde garde : la liste de blocage de Node reconnaît déjà ces adresses, son retrait n'est donc pas visible.
+  ['0.10.0 · Webhook : adresse IPv6 privée (fc00::/7) acceptée', `${B}services/webhooks.js`, "['fc00::', 7], ", '', ['transfert-securite.test.js']],
+  ['0.10.0 · Webhook : adresse résolue interne non refusée à l’envoi', `${B}services/webhooks.js`, 'if (!allowInternal && list.some((a) => isInternalIp(a.address)))', 'if (false)', ['transfert-securite.test.js']],
+  ['0.10.0 · Alerte : rafale de refus de connexion jamais signalée', `${B}services/security-alerts.js`, '  if (n < threshold()) return;', '  if (true) return;', ['transfert-securite.test.js']],
+  ['0.10.0 · Alerte : une alerte par refus au lieu d’une par heure', `${B}services/security-alerts.js`, '  if (recent) return;\n', '', ['transfert-securite.test.js']],
+  ['0.10.0 · Alerte : droit d’administrateur donné sans alerte', `${B}services/security-alerts.js`, "if (action === 'user.update' && (d.granted_admin || d.granted_local))", 'if (false)', ['transfert-securite.test.js']],
+  ['0.10.0 · Alerte : anciennes adresses non prévenues quand on les retire', `${B}services/security-alerts.js`, 'const to = [...new Set([...recipients(), ...previousRecipients])];', 'const to = [...new Set([...recipients()])];', ['transfert-securite.test.js']],
+  ['0.10.0 · IDOR : liens d’un courrier lus sans droit sur le courrier', `${B}services/links.js`, "  if (!access.canSeeMail(user, m)) throw new AppError(403, 'FORBIDDEN');\n  return m;", '  return m;', ['idor.test.js']],
+  ['0.10.0 · IDOR : courrier sortant lu par une autre entité', `${B}services/outgoing.js`, 'const canRead = (w) => w.author || w.register || w.member;', 'const canRead = () => true;', ['idor.test.js']],
+  ['0.10.0 · Jeton d’identité : algorithme autre que RS256 accepté', `${B}oidc.js`, "  if (header.alg !== 'RS256') throw new Error('OIDC_ALG');\n", '', ['sso.test.js']],
+  ['0.10.0 · Jeton d’identité : clé publiée non RSA acceptée', `${B}oidc.js`, "if (!jwk || jwk.kty !== 'RSA') throw", 'if (!jwk) throw', ['sso.test.js']],
+  ['0.10.0 · Transfert : par un compte qui ne tient pas le registre d’origine', `${B}services/transfer.js`, "  assertRegister(user, m.entity_id);\n  if (m.status === 'annule')", "  if (m.status === 'annule')", ['transfert-securite.test.js']],
+  ['0.10.0 · Transfert : courrier confidentiel transféré', `${B}services/transfer.js`, "  if (m.confidentiality === 'confidentiel') throw new AppError(409, 'TRANSFER_CONFIDENTIAL');\n", '', ['transfert-securite.test.js']],
+  ['0.10.0 · Transfert : l’origine reste ouverte', `${B}services/transfer.js`, "UPDATE mails SET status = 'annule', cancel_reason", "UPDATE mails SET status = status, cancel_reason", ['transfert-securite.test.js']],
+  ['0.10.0 · Transfert : type d’une autre entité accepté', `${B}services/transfer.js`, "if (!target || !target.types.some((t) => t.id === Number(data.type_id))) throw", 'if (!target) throw', ['transfert-securite.test.js']],
 ];
 
 const INTERFACE = [
@@ -210,7 +230,8 @@ const INTERFACE = [
   ['0.6.7 · RGPD : écran modifiable par l’auditeur', `${F}pages/GdprPage.tsx`, '  const ro = !data.can_edit;', '  const ro = false;', ['lot-favoris-rgpd.test.tsx']],
   ['0.6.6 · BCE : clé de contrôle ignorée à l’écran', `${F}components/ContactForm.tsx`, '  return 97 - (Number(n.slice(0, 8)) % 97) === Number(n.slice(8));', '  return true;', ['contacts-fiche.test.tsx']],
   ['0.6.6 · Fiche : motif de fusion non envoyé', `${F}components/ContactDrawer.tsx`, '{ into_id: v.into_id, reason: v.reason.trim() }', '{ into_id: v.into_id }', ['contacts-fiche.test.tsx']],
-  ['0.6.6 · Fiche : fusion proposée sur un contact déjà fusionné', `${F}components/ContactDrawer.tsx`, '{c.is_active ? (', '{true ? (', ['contacts-fiche.test.tsx']],
+  // 0.10.0 : motif repris sur le code actuel de la fiche (le bouton tient sur une ligne depuis une version précédente).
+  ['0.6.6 · Fiche : fusion proposée sur un contact déjà fusionné', `${F}components/ContactDrawer.tsx`, '{c.is_active ? <Button danger', '{true ? <Button danger', ['contacts-fiche.test.tsx']],
   ['0.6.6 · Fiche : courriers envoyés non montrés', `${F}components/ContactDrawer.tsx`, 'dataSource={data.outgoing.rows}', 'dataSource={[]}', ['contacts-fiche.test.tsx']],
   ['0.6.5 · Courriel : avertissement « messagerie non réglée » absent', `${F}components/NotifyEmailModal.tsx`, '{user && !user.mail_ready && <Alert', '{false && <Alert', ['notifmail.test.tsx']],
   ['0.6.4 · Chatbot : lien proposé sans contrôle du rôle', `${F}components/Chatbot.tsx`, 'const allowed = it.routes.find((r) => !r.access || can(r.access));', 'const allowed = it.routes[0];', ['chatbot.test.tsx']],
@@ -244,6 +265,10 @@ const INTERFACE = [
   ['0.9.2 · Fin de fichier : un message resté ouvert n’est plus fermé', `${F}test/fin-de-fichier.tsx`, "    message.destroy();", "    void message;", ['fin-de-fichier.test.tsx']],
   ['0.9.2 · Fin de fichier : racines statiques avec animation, jamais terminée sous jsdom', `${F}test/fin-de-fichier.tsx`, "theme={{ token: { motion: false } }}", "theme={{ token: {} }}", ['fin-de-fichier.test.tsx']],
   ['0.9.2 · Fin de fichier : `setup.ts` n’appelle plus la fermeture', `${F}test/setup.ts`, "afterAll(endOfTestFile);", "void endOfTestFile;", ['fin-de-fichier.test.tsx']],
+  // Version 0.10.0 : transfert entre entités et carte « Sécurité ».
+  ['0.10.0 · Transfert : cadre affiché sans droit ni lien', `${F}components/TransferCard.tsx`, '  if (!mail.rights?.transfer) return null;', '', ['transfert-securite.test.tsx']],
+  ['0.10.0 · Transfert : type proposé ignoré', `${F}components/TransferCard.tsx`, 'form.setFieldsValue({ entity_id: first?.id, type_id: first?.proposed_type_id ?? undefined, note: \'\' });', 'form.setFieldsValue({ entity_id: first?.id, note: \'\' });', ['transfert-securite.test.tsx']],
+  ['0.10.0 · Sécurité : seuil de refus non envoyé', `${F}components/SecuritySettingsCard.tsx`, 'login_fail_threshold: v.login_fail_threshold, ', '', ['transfert-securite.test.tsx']],
 ];
 
 const which = process.argv[2];

@@ -1,6 +1,6 @@
 # Courrier
 
-Version 0.9.4 du 16/12/2026. Application web de gestion du courrier entrant et sortant de deux entités, l'administration communale et le CPAS. Elle est construite pour remplacer l'outil du marché utilisé jusqu'ici, et pour être reprise par un autre pouvoir local. Licence EUPL-1.2.
+Version 0.10.1 du 16/12/2026. Application web de gestion du courrier entrant et sortant de deux entités, l'administration communale et le CPAS. Elle est construite pour remplacer l'outil du marché utilisé jusqu'ici, et pour être reprise par un autre pouvoir local. Licence EUPL-1.2.
 
 Ce dépôt est un exercice de formation. L'application tourne sur une instance d'acceptance, avec des données fictives : elle n'est pas en production. Ce qui reste à faire avant de l'y mettre est dans `ETAT.md`.
 
@@ -9,7 +9,7 @@ Nederlands: `docs/nl/README.md` · English: `docs/en/README.md`
 ## Ce que fait l'application
 
 - Courrier entrant : dépôt et relève des fichiers, enregistrement, numérotation par registre et par année, annulation avec motif.
-- Deux entités cloisonnées, chacune avec ses registres, ses types de courrier et ses rôles.
+- Deux entités cloisonnées, chacune avec ses registres, ses types de courrier et ses rôles ; un courrier enregistré dans la mauvaise entité se transfère à l'autre.
 - Attribution à un service et à un agent, copies, bannettes, prise en charge, commentaires, tâches, clôture et réouverture.
 - Trois niveaux de confidentialité, dont le pli remis fermé.
 - Délais par type, jours fériés, rappels, escalades, notifications à l'écran et par courriel.
