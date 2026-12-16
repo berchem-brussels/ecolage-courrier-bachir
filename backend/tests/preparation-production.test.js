@@ -245,26 +245,30 @@ test('conservation : la durée générale du courrier sortant part de la date d�
   await admin.put('/api/gdpr', { retention_outgoing_years: null });
 });
 
-test('conservation : le journal échu est effacé (audit, consultations, appels des applications), le reste est gardé', async () => {
+test('conservation : le journal échu est effacé (audit, consultations, appels des applications, alertes de sécurité), le reste est gardé', async () => {
   const db = getDb();
   const m = await mail();
   const before = Number(one('SELECT COUNT(*) AS n FROM audit_log').n);
   db.prepare("INSERT INTO audit_log (user_id, action, entity_type, entity_id, channel, created_at) VALUES (NULL, 'ancienne.action', 'mail', ?, 'api', '2010-05-05 10:00:00')").run(m.id);
   db.prepare("INSERT INTO audit_log (user_id, action, entity_type, entity_id, channel, created_at) VALUES (NULL, 'ancienne.action', 'mail', ?, 'api', '2011-05-05 10:00:00')").run(m.id);
   db.prepare("INSERT INTO consultations (user_id, entity_id, mail_id, action, channel, created_at) VALUES (NULL, ?, ?, 'fiche', 'api', '2010-05-05 10:00:00')").run(AC, m.id);
+  // 0.10.0 : une alerte de sécurité ancienne et une récente ; seule l'ancienne part.
+  db.prepare("INSERT INTO security_alerts (kind, summary, sent_count, created_at) VALUES ('essai', 'Alerte ancienne fictive', 0, '2010-05-05 10:00:00')").run();
+  db.prepare("INSERT INTO security_alerts (kind, summary, sent_count) VALUES ('essai', 'Alerte récente fictive', 0)").run();
   await secAC.get(`/api/mails/${m.id}`);
   const recentConsult = Number(one("SELECT COUNT(*) AS n FROM consultations WHERE created_at > '2020-01-01'").n);
   assert.ok(recentConsult >= 1);
   assert.equal((await admin.get('/api/gdpr/retention-run/preview')).body.data.journal, 0, 'sans durée, rien');
   await admin.put('/api/gdpr', { retention_journal_years: 7 });
-  assert.equal((await admin.get('/api/gdpr/retention-run/preview')).body.data.journal, 3);
+  assert.equal((await admin.get('/api/gdpr/retention-run/preview')).body.data.journal, 4);
   const run = (await admin.post('/api/gdpr/retention-run/run', {})).body.data;
-  assert.equal(run.journal, 3);
+  assert.equal(run.journal, 4);
+  assert.deepEqual(getDb().prepare('SELECT summary FROM security_alerts WHERE summary LIKE ?').all('%fictive').map((x) => x.summary), ['Alerte récente fictive']);
   assert.equal(Number(one("SELECT COUNT(*) AS n FROM audit_log WHERE action = 'ancienne.action'").n), 0);
   assert.equal(Number(one("SELECT COUNT(*) AS n FROM consultations WHERE created_at < '2012-01-01'").n), 0);
   assert.equal(Number(one("SELECT COUNT(*) AS n FROM consultations WHERE created_at > '2020-01-01'").n), recentConsult, 'les consultations récentes restent');
   assert.ok(Number(one('SELECT COUNT(*) AS n FROM audit_log').n) > before, 'le journal récent reste, et le passage y est inscrit');
-  assert.equal((await admin.get('/api/gdpr')).body.data.anonymisations[0].journal, 3);
+  assert.equal((await admin.get('/api/gdpr')).body.data.anonymisations[0].journal, 4);
   await admin.put('/api/gdpr', { retention_journal_years: null });
 });
 
@@ -332,7 +336,7 @@ test('export : administrateur seul ; toutes les sections, désignées par des no
   // De quoi remplir le fichier, et des secrets à ne jamais y trouver.
   await admin.put('/api/settings/mail', { transport: 'smtp', smtp_host: 'smtp.exemple.test', smtp_port: 587, smtp_secure: 'starttls', smtp_user: 'compte-fictif', smtp_password: SECRET_SMTP, from_address: 'courrier@exemple.test', from_name: 'Courrier' });
   await admin.put('/api/settings/auth', { tenant: '11111111-2222-3333-4444-555555555555', client_id: '66666666-7777-8888-9999-000000000000', client_secret: SECRET_ENTRA });
-  const hook = (await admin.post('/api/webhooks', { name: 'Application fictive', url: 'http://127.0.0.1:9/recevoir', entity_id: AC, events: ['mail.created'] })).body.data;
+  const hook = (await admin.post('/api/webhooks', { name: 'Application fictive', url: 'https://application-fictive.exemple.test/recevoir', entity_id: AC, events: ['mail.created'] })).body.data;
   const token = (await admin.post('/api/api-tokens', { name: 'Métier fictif', entity_id: AC, scopes: ['mails:read'] })).body.data;
   const circuit = await admin.post('/api/circuits', { entity_id: AC, name_fr: 'Circuit fictif', type_id: tAC, steps: [{ kind: 'visa', actor: 'secretariat', label_fr: 'Visa du secrétariat' }, { kind: 'connaissance', actor: 'user', actor_user_id: agentA.userId, label_fr: 'Lecture par l’agent' }] });
   assert.equal(circuit.status, 201, JSON.stringify(circuit.body));

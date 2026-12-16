@@ -47,6 +47,7 @@ Het aangekondigde adres is het publieke adres dat in "Parameters" is ingesteld, 
 - Een lezing van een fiche of van een stuk door een assistent wordt in het raadplegingslogboek geschreven, met het kanaal `mcp`.
 - Een bestand dat door een assistent wordt geüpload, gaat in de JSON-body: ongeveer 190 kB hoogstens.
 - `create_api_token` en `create_webhook` bestaan maar weigeren met de code `SCREEN_ONLY`: een geheim wordt maar één keer getoond, op het scherm, nooit aan een assistent.
+- Sinds 0.10.0: `transfer_mail` draagt een brief over aan het register van de andere entiteit, in twee stappen zoals een annulering; `get_mail_transfer_options` geeft de bestemmingsentiteiten en -types. `get_security_settings`, `update_security_settings` en `test_security_alert` dienen de beheerder; het antwoord bevat nooit een geheim.
 
 ## Bescherming van vertrouwelijke post
 
@@ -77,6 +78,7 @@ Een toepassing abonneert zich op gebeurtenissen: brief geregistreerd, gewijzigd,
 
 - Inhoud: de gebeurtenis, het tijdstip, de code van de entiteit en, voor de brief, zijn nummer, zijn stand, zijn type, zijn dienst, zijn ontvangstdatum en zijn vervaldag. Nooit het onderwerp of de afzender. Voor een beperkte of vertrouwelijke brief alleen het nummer.
 - Handtekening: header `X-Courrier-Signature`, HMAC SHA-256 van de body met het geheim dat één keer bij de aanmaak wordt getoond. De ontvangende toepassing moet ze controleren.
+- Adres: alleen `https` naar een openbaar adres. Een intern adres (privénetwerk, lokale lus, metadata-adres) of `http` wordt bij de aanmaak geweigerd met `WEBHOOK_INTERNAL` of `WEBHOOK_URL`, behalve als de host toegelaten is in Instellingen › Beveiliging. De naam wordt bij elke verzending omgezet en de verbinding gebeurt op het gecontroleerde adres.
 - Verzending: hoogstens vijf seconden, geen enkele omleiding gevolgd, vijf gespreide pogingen, daarna opgegeven. De geschiedenis bewaart dertig dagen.
 
 ## Gekende beperkingen
@@ -84,4 +86,4 @@ Een toepassing abonneert zich op gebeurtenissen: brief geregistreerd, gewijzigd,
 - De OAuth-server is in de toepassing geschreven; hij moet voor de productie worden nagelezen.
 - Geen fijne scopes: een gekoppelde assistent heeft alle rechten van de persoon.
 - De connector is nog niet met een echte assistent op een geïnstalleerde instantie gespeeld: een intern adres en een zelfondertekend certificaat verhinderen dat.
-- Een webhook aanvaardt een intern adres: alleen de beheerder maakt er een aan.
+- Een host die in Instellingen › Beveiliging toegelaten is, ontvangt de webhooks ook op het interne netwerk of in `http`: elke toevoeging verstuurt een beveiligingswaarschuwing.

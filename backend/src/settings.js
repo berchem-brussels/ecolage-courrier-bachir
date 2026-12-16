@@ -52,6 +52,11 @@ const DEFAULTS = {
   // Rapport trimestriel (0.7.0, CE-128) : éteint par défaut ; dernier trimestre envoyé.
   'stats.quarterly_report': '0',
   'stats.last_quarter': '',
+  // Alertes de sécurité (0.10.0, E115) : adresses qui reçoivent les alertes (vide : rien ne part), seuil de refus de connexion en 15 minutes.
+  'security.alert_emails': '',
+  'security.login_fail_threshold': '10',
+  // Webhooks (0.10.0, E115) : hôtes admis même s'ils désignent une adresse interne ou une adresse http ; vide : https vers une adresse publique seulement.
+  'webhooks.allowed_hosts': '',
 };
 const SECRETS = new Set(['auth.client_secret', 'mail.smtp_password', 'intake.client_secret']);
 

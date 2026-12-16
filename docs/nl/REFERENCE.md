@@ -1,4 +1,4 @@
-# Gegenereerde referentie, versie 0.9.4
+# Gegenereerde referentie, versie 0.10.2
 
 Dit bestand wordt door `npm run docs:reference` (in `backend/`) uit de code geschreven. Het wordt niet met de hand gewijzigd: een test vergelijkt de inhoud met wat de code voortbrengt.
 
@@ -6,24 +6,24 @@ Dit bestand wordt door `npm run docs:reference` (in `backend/`) uit de code gesc
 
 | | |
 | --- | --- |
-| Routes van de API (`/api/…`) | 223 |
+| Routes van de API (`/api/…`) | 228 |
 | OAuth-ontdekkingsadressen (`/.well-known/…`) | 3 |
 | Vrije routes (zonder sessie), in een geschreven lijst | 11 |
-| Tools van de MCP-connector | 188 |
-| Aangeboden tools (een tool in twee stappen biedt er twee aan) | 212 |
+| Tools van de MCP-connector | 193 |
+| Aangeboden tools (een tool in twee stappen biedt er twee aan) | 218 |
 | Vakprompts | 5 |
-| Migraties | 23 |
-| Tabellen | 65 |
+| Migraties | 24 |
+| Tabellen | 66 |
 
 ## Migraties
 
-`001_noyau`, `002_entites_registres`, `003_referentiels`, `004_courrier_entrant`, `005_pieces_consultations`, `006_connexion_microsoft`, `007_tickets`, `008_faq_locale`, `009_attribution`, `010_traitement`, `011_confidentialite`, `012_delais`, `013_contact_accuse`, `014_dates_suppleances`, `015_sortant`, `016_demande_enregistrement`, `017_sortant_document`, `018_notif_courriel`, `019_contacts_liens`, `020_favoris_rgpd`, `021_releve_circuits_conservation`, `022_import_webhooks_oauth`, `023_note_conservation_configuration`
+`001_noyau`, `002_entites_registres`, `003_referentiels`, `004_courrier_entrant`, `005_pieces_consultations`, `006_connexion_microsoft`, `007_tickets`, `008_faq_locale`, `009_attribution`, `010_traitement`, `011_confidentialite`, `012_delais`, `013_contact_accuse`, `014_dates_suppleances`, `015_sortant`, `016_demande_enregistrement`, `017_sortant_document`, `018_notif_courriel`, `019_contacts_liens`, `020_favoris_rgpd`, `021_releve_circuits_conservation`, `022_import_webhooks_oauth`, `023_note_conservation_configuration`, `024_transfert_alertes`
 
 ## Tabellen
 
 Tabellen die na alle migraties bestaan, in alfabetische volgorde.
 
-`anonymisation_runs`, `api_token_calls`, `api_tokens`, `app_settings`, `audit_log`, `auth_pending`, `circuit_steps`, `circuits`, `close_reasons`, `config_transfers`, `consultations`, `contacts`, `entities`, `entity_deadline_settings`, `help_faq`, `holiday_years`, `holidays`, `import_runs`, `inbound_emails`, `letter_templates`, `mail_acting`, `mail_app_notes`, `mail_attributions`, `mail_circuit_events`, `mail_circuits`, `mail_college`, `mail_comments`, `mail_confidentiality_changes`, `mail_copies`, `mail_date_changes`, `mail_designees`, `mail_due_changes`, `mail_events`, `mail_favorites`, `mail_links`, `mail_tasks`, `mail_types`, `mails`, `message_templates`, `notifications`, `oauth_clients`, `oauth_codes`, `oauth_tokens`, `org_service_entities`, `org_services`, `outgoing_documents`, `outgoing_events`, `outgoing_mails`, `outgoing_settings`, `pieces`, `proposal_rules`, `register_counters`, `registers`, `reminder_log`, `saved_filters`, `schema_migrations`, `sessions`, `substitutions`, `ticket_messages`, `tickets`, `user_roles`, `user_services`, `users`, `webhook_deliveries`, `webhooks`
+`anonymisation_runs`, `api_token_calls`, `api_tokens`, `app_settings`, `audit_log`, `auth_pending`, `circuit_steps`, `circuits`, `close_reasons`, `config_transfers`, `consultations`, `contacts`, `entities`, `entity_deadline_settings`, `help_faq`, `holiday_years`, `holidays`, `import_runs`, `inbound_emails`, `letter_templates`, `mail_acting`, `mail_app_notes`, `mail_attributions`, `mail_circuit_events`, `mail_circuits`, `mail_college`, `mail_comments`, `mail_confidentiality_changes`, `mail_copies`, `mail_date_changes`, `mail_designees`, `mail_due_changes`, `mail_events`, `mail_favorites`, `mail_links`, `mail_tasks`, `mail_types`, `mails`, `message_templates`, `notifications`, `oauth_clients`, `oauth_codes`, `oauth_tokens`, `org_service_entities`, `org_services`, `outgoing_documents`, `outgoing_events`, `outgoing_mails`, `outgoing_settings`, `pieces`, `proposal_rules`, `register_counters`, `registers`, `reminder_log`, `saved_filters`, `schema_migrations`, `security_alerts`, `sessions`, `substitutions`, `ticket_messages`, `tickets`, `user_roles`, `user_services`, `users`, `webhook_deliveries`, `webhooks`
 
 ## Routes van de API
 
@@ -149,6 +149,8 @@ Tabellen die na alle migraties bestaan, in alfabetische volgorde.
 | POST | `/api/mails/:id/take` | Sessie |
 | GET | `/api/mails/:id/tasks` | Sessie |
 | POST | `/api/mails/:id/tasks` | Sessie |
+| GET | `/api/mails/:id/transfer` | Sessie |
+| POST | `/api/mails/:id/transfer` | Sessie |
 | POST | `/api/mails/batch` | Sessie |
 | GET | `/api/mails/counts` | Sessie |
 | GET | `/api/mails/designable-users` | Sessie |
@@ -222,6 +224,9 @@ Tabellen die na alle migraties bestaan, in alfabetische volgorde.
 | PUT | `/api/settings/mail` | Sessie |
 | POST | `/api/settings/mail/test` | Sessie |
 | GET | `/api/settings/public` | Vrij |
+| GET | `/api/settings/security` | Sessie |
+| PUT | `/api/settings/security` | Sessie |
+| POST | `/api/settings/security/test` | Sessie |
 | GET | `/api/settings/tickets` | Sessie |
 | PUT | `/api/settings/tickets` | Sessie |
 | GET | `/api/stats` | Sessie |
@@ -317,6 +322,11 @@ Een tool "in twee stappen" wordt aangeboden als `prepare_<nom>` en daarna `confi
 | `get_mail_settings` | `GET /api/settings/mail` | Lezen | Beheerder: leest de instellingen van de uitgaande mail (server, poort, beveiliging, account, afzenderadres); het wachtwoord wordt nooit teruggegeven. |
 | `update_mail_settings` | `PUT /api/settings/mail` | Schrijven | Beheerder: wijzigt de instellingen van de uitgaande mail; een leeg wachtwoord blijft behouden. |
 | `test_mail_settings` | `POST /api/settings/mail/test` | Schrijven | Beheerder: verstuurt een testbericht (naar het opgegeven adres, anders het eigen) om de uitgaande mail te controleren. |
+| `get_security_settings` | `GET /api/settings/security` | Lezen | Beheerder: leest de beveiligingsinstellingen (adressen die de waarschuwingen ontvangen, drempel van geweigerde aanmeldingen, toegelaten hosts voor webhooks) en de tien laatste waarschuwingen. |
+| `update_security_settings` | `PUT /api/settings/security` | Schrijven | Beheerder: wijzigt de adressen die de beveiligingswaarschuwingen ontvangen (gescheiden door komma’s), de drempel van geweigerde aanmeldingen in 15 minuten (3 tot 1000) en de toegelaten hosts voor webhooks. |
+| `test_security_alert` | `POST /api/settings/security/test` | Schrijven | Beheerder: verstuurt een testwaarschuwing naar de ingestelde adressen, via de uitgaande mail. |
+| `get_mail_transfer_options` | `GET /api/mails/:id/transfer` | Lezen | Register van de entiteit: entiteiten waarnaar een brief kan worden overgedragen, met hun actieve brieftypes (alleen de benamingen) en het voorgestelde type. |
+| `transfer_mail` | `POST /api/mails/:id/transfer` | In twee stappen | Draagt een brief die aan de verkeerde entiteit gericht is over aan het register van de andere entiteit: er wordt een nummer gegeven in het bestemmingsregister, het oorspronkelijke nummer wordt geannuleerd met de reden « overgedragen », de koppeling tussen beide blijft bewaard en de stukken worden gekopieerd. |
 | `list_mail_tasks` | `GET /api/mails/:id/tasks` | Lezen | Lijst van de taken gekoppeld aan een brief die de persoon mag lezen (auteur, bestemmeling, opdracht, vervaldatum, status, vertraging). |
 | `create_mail_task` | `POST /api/mails/:id/tasks` | Schrijven | Maakt een taak gekoppeld aan een brief (register, lid van de behandelende dienst of aangeduide bediende) voor een persoon die deze brief leest; niet voor een vertrouwelijke omslag of een geannuleerde brief. |
 | `list_mail_people` | `GET /api/mails/:id/people` | Lezen | Lijst van de personen die een brief lezen: wie een taak krijgt, wie vermeld kan worden in een opmerking (scope service: de behandelende dienst en het register). |
@@ -503,12 +513,15 @@ Parameters die in de databank staan (`app_settings`), met hun standaardwaarde. E
 | `retention.last_run` | leeg | Nee |
 | `retention.outgoing_years` | leeg | Nee |
 | `retention.tickets_years` | leeg | Nee |
+| `security.alert_emails` | leeg | Nee |
+| `security.login_fail_threshold` | `10` | Nee |
 | `stats.last_quarter` | leeg | Nee |
 | `stats.quarterly_report` | `0` | Nee |
 | `tickets.business_roles` | `gestionnaire` | Nee |
 | `tickets.it_roles` | `admin` | Nee |
 | `tickets.reopen_days` | `14` | Nee |
 | `tickets.sla_json` | `{"P1":[1,8],"P2":[4,24],"P3":[8,72],"P4":[24,240]}` | Nee |
+| `webhooks.allowed_hosts` | leeg | Nee |
 
 ## Standaardwaarden van de instantie
 

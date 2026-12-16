@@ -16,10 +16,11 @@ interface Preview {
 }
 const EXTRA: Partial<Record<MessageCode, 'destinataire' | 'administration' | 'pieces'>> = { transfert: 'destinataire', transmission: 'administration', pieces: 'pieces' };
 
-export default function MessageModal({ mailId, code, onClose, onChanged }: { mailId: number; code: MessageCode; onClose: () => void; onChanged: () => void }) {
+export default function MessageModal({ mailId, code, onClose, onChanged, initialExtra }: { mailId: number; code: MessageCode; onClose: () => void; onChanged: () => void; initialExtra?: string }) {
   const { t } = useI18n();
   const [lang, setLang] = useState<'fr' | 'nl' | undefined>(undefined);
-  const [extra, setExtra] = useState('');
+  // 0.10.0 : après un transfert, le nom de l'entité de destination est proposé d'office (message « transmission »).
+  const [extra, setExtra] = useState(initialExtra || '');
   const [p, setP] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
   const field = EXTRA[code];

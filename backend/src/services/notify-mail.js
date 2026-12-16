@@ -40,6 +40,8 @@ const KIND = {
   demande_enregistrement: ['Enregistrement complet d’un pli demandé', 'Volledige registratie van een omslag aangevraagd'],
   visa: ['Courrier à viser', 'Te viseren brief'],
   visa_reoriente: ['Circuit de visa réorienté vers le secrétariat', 'Visumcircuit teruggestuurd naar het secretariaat'],
+  // 0.10.0 : courrier reçu par transfert d'une autre entité (CE-063).
+  transfere: ['Courrier reçu par transfert d’une autre entité', 'Brief ontvangen door overdracht van een andere entiteit'],
 };
 
 const TEXT = {

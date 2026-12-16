@@ -156,7 +156,9 @@ function mailRights(user, m) {
     take: !!m.service_id && m.status === 'enregistre' && (m.agent_id ? named : member),
     close: m.status === 'en_traitement' && (named || manager),
     reopen: closed && register,
-    message: register && open,
+    // 0.10.0 : un courrier transféré reste annulé, mais son registre d'origine peut encore prévenir l'expéditeur (message « transmission »).
+    message: register && (open || !!m.transferred_to),
+    transfer: register && open && !closed && level !== 'confidentiel',
     correct_date: register && open,
     reply: open && (register || isAgent(user, m.entity_id)),
     extend_due: open && !closed && !!m.due_date && (register || manager),

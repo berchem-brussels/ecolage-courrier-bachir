@@ -1,6 +1,6 @@
 # Courrier
 
-Versie 0.9.4 van 16/12/2026. Het Frans is de referentie; deze vertaling moet nog worden nagelezen. Webtoepassing voor het beheer van de inkomende en uitgaande post van twee entiteiten, het gemeentebestuur en het OCMW. Ze is gebouwd om het tot nu toe gebruikte markthulpmiddel te vervangen, en om door een ander lokaal bestuur te worden overgenomen. Licentie EUPL-1.2.
+Versie 0.10.2 van 16/12/2026. Het Frans is de referentie; deze vertaling moet nog worden nagelezen. Webtoepassing voor het beheer van de inkomende en uitgaande post van twee entiteiten, het gemeentebestuur en het OCMW. Ze is gebouwd om het tot nu toe gebruikte markthulpmiddel te vervangen, en om door een ander lokaal bestuur te worden overgenomen. Licentie EUPL-1.2.
 
 Deze repository is een opleidingsoefening. De toepassing draait op een acceptatie-instantie, met fictieve gegevens: ze is niet in productie. Wat nog moet gebeuren voor ze daar komt, staat in `ETAT.md`.
 
@@ -9,7 +9,7 @@ Nederlands: `docs/nl/README.md` · English: `docs/en/README.md`
 ## Wat de toepassing doet
 
 - Inkomende post: bestanden uploaden en ophalen, registratie, nummering per register en per jaar, annulering met reden.
-- Twee afgeschermde entiteiten, elk met haar registers, haar brieftypes en haar rollen.
+- Twee afgeschermde entiteiten, elk met haar registers, haar brieftypes en haar rollen; een brief die in de verkeerde entiteit ingeschreven is, wordt aan de andere overgedragen.
 - Toewijzing aan een dienst en aan een agent, kopieën, postbakken, in behandeling nemen, commentaren, taken, afsluiten en heropenen.
 - Drie vertrouwelijkheidsniveaus, waaronder de gesloten overhandigde omslag.
 - Termijnen per type, feestdagen, herinneringen, escalaties, meldingen op het scherm en per e-mail.

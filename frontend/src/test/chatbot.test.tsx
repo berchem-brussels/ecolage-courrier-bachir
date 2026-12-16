@@ -69,6 +69,8 @@ const CASES: [string, string, string | undefined][] = [
   ['raccourcis clavier', 'chat.intent.shortcuts', undefined],
   ['sneltoetsen', 'chat.intent.shortcuts', undefined],
   ['passer au CPAS', 'chat.intent.entity', undefined],
+  ['transférer ce courrier au CPAS', 'chat.intent.transfer', '/registre'],
+  ['brief overdragen aan de andere entiteit', 'chat.intent.transfer', '/registre'],
   ['naar het OCMW', 'chat.intent.entity', undefined],
   ['zzz', 'chat.unknown', undefined],
   ['   ', 'chat.unknown', undefined],

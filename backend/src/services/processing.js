@@ -148,7 +148,7 @@ function addComment(user, mailId, data, channel = 'api') {
   return db.prepare(`SELECT ${COLUMNS} ${FROM} WHERE c.id = ?`).get(id);
 }
 
-const ORDER = { reponse: 3, suppleance: 3, enregistrement: 0, date_reception: 1, confidentialite: 1, attribution: 1, remise: 2, echeance: 2, prise_en_charge: 2, commentaire: 3, cloture: 4, reouverture: 5, consultation: 6 };
+const ORDER = { reponse: 3, suppleance: 3, enregistrement: 0, date_reception: 1, confidentialite: 1, attribution: 1, remise: 2, echeance: 2, prise_en_charge: 2, commentaire: 3, cloture: 4, reouverture: 5, consultation: 6, transfert_recu: 1, transfert_envoye: 7 };
 
 /**
  * Historique complet de la fiche (CE-079), du plus récent au plus ancien : enregistrement, attributions, prise en charge,
@@ -191,6 +191,11 @@ function timeline(user, m) {
   // Échéance (1.0.0) : les prolongations, avec leur motif, se lisent de qui lit le courrier ; la date d'origine reste visible.
   for (const c of require('./deadlines').changesOf(m.id)) items.push({ type: 'echeance', id: c.id, at: c.at, from_date: c.from_date, to_date: c.to_date, reason: c.reason,
     author_first_name: c.author_first_name, author_last_name: c.author_last_name });
+  // Transfert entre entités (0.10.0, CE-063) : le numéro de l'autre registre se lit de qui lit ce courrier ; jamais son contenu.
+  if (m.transferred_to) items.push({ type: 'transfert_envoye', id: m.id, at: m.transferred_at, number: m.transferred_to_number, note: m.transfer_note,
+    author_id: m.transferred_by, author_first_name: m.transferred_by_first_name, author_last_name: m.transferred_by_last_name });
+  if (m.transferred_from) items.push({ type: 'transfert_recu', id: m.id, at: m.transferred_at, number: m.transferred_from_number, note: m.transfer_note,
+    author_id: m.transferred_by, author_first_name: m.transferred_by_first_name, author_last_name: m.transferred_by_last_name });
   if (access.isRegister(user, m.entity_id)) {
     for (const c of require('./confidentiality').changesOf(m.id)) items.push({ type: 'confidentialite', id: c.id, at: c.created_at, from_level: c.from_level, to_level: c.to_level, reason: c.reason,
       author_id: c.author_id, author_first_name: c.author_first_name, author_last_name: c.author_last_name });

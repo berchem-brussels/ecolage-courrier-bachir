@@ -1,5 +1,123 @@
 [
   {
+    "version": "0.10.2",
+    "date": "2026-12-16",
+    "fr": {
+      "title": "Ce qui change dans la version 0.10.2",
+      "items": [
+        {
+          "text": "Registre : un courrier enregistré dans la mauvaise entité se transfère à l’autre (Administration communale ou CPAS) depuis sa fiche, cadre « Autre entité ». Il y reçoit un numéro et arrive dans « À attribuer » avec ses pièces ; ici, il est annulé avec le motif « Transféré » et le lien vers le nouveau numéro."
+        },
+        {
+          "text": "Le secrétariat qui reçoit un courrier transféré en est prévenu par la cloche."
+        },
+        {
+          "text": "Administration : nouvelle carte « Sécurité » dans Paramètres. Encodez les adresses qui reçoivent les alertes de sécurité et envoyez une alerte d’essai. Les webhooks ne partent plus qu’en https vers une adresse publique, sauf hôte admis dans cette carte.",
+          "admin": true
+        },
+        {
+          "text": "Administration : la version 0.10.2 reprend tout le contenu de la 0.10.0 et de la 0.10.1, avec des corrections d’outils de test et de recette ; aucune action à faire.",
+          "admin": true
+        }
+      ]
+    },
+    "nl": {
+      "title": "Wat verandert in versie 0.10.2",
+      "items": [
+        {
+          "text": "Register: een brief die in de verkeerde entiteit ingeschreven is, wordt vanuit zijn fiche, kader « Andere entiteit », overgedragen aan de andere (Gemeentebestuur of OCMW). Hij krijgt daar een nummer en komt met zijn stukken aan in « Toe te wijzen »; hier wordt hij geannuleerd met de reden « Overgedragen » en de link naar het nieuwe nummer."
+        },
+        {
+          "text": "Het secretariaat dat een overgedragen brief ontvangt, wordt via de bel verwittigd."
+        },
+        {
+          "text": "Beheer: nieuwe kaart « Beveiliging » in Instellingen. Vul de adressen in die de beveiligingswaarschuwingen ontvangen en verstuur een testwaarschuwing. Webhooks vertrekken alleen nog via https naar een openbaar adres, behalve een host die in deze kaart toegelaten is.",
+          "admin": true
+        },
+        {
+          "text": "Beheer: versie 0.10.2 neemt de volledige inhoud van 0.10.0 en 0.10.1 over, met verbeteringen aan test- en acceptatiehulpmiddelen; er is niets te doen.",
+          "admin": true
+        }
+      ]
+    }
+  },
+  {
+    "version": "0.10.1",
+    "date": "2026-12-16",
+    "fr": {
+      "title": "Ce qui change dans la version 0.10.1",
+      "items": [
+        {
+          "text": "Registre : un courrier enregistré dans la mauvaise entité se transfère à l’autre (Administration communale ou CPAS) depuis sa fiche, cadre « Autre entité ». Il y reçoit un numéro et arrive dans « À attribuer » avec ses pièces ; ici, il est annulé avec le motif « Transféré » et le lien vers le nouveau numéro."
+        },
+        {
+          "text": "Le secrétariat qui reçoit un courrier transféré en est prévenu par la cloche."
+        },
+        {
+          "text": "Administration : nouvelle carte « Sécurité » dans Paramètres. Encodez les adresses qui reçoivent les alertes de sécurité et envoyez une alerte d’essai. Les webhooks ne partent plus qu’en https vers une adresse publique, sauf hôte admis dans cette carte.",
+          "admin": true
+        },
+        {
+          "text": "Administration : la version 0.10.1 corrige deux scripts de recette de la 0.10.0, dont elle reprend tout le contenu ; aucune action à faire.",
+          "admin": true
+        }
+      ]
+    },
+    "nl": {
+      "title": "Wat verandert in versie 0.10.1",
+      "items": [
+        {
+          "text": "Register: een brief die in de verkeerde entiteit ingeschreven is, wordt vanuit zijn fiche, kader « Andere entiteit », overgedragen aan de andere (Gemeentebestuur of OCMW). Hij krijgt daar een nummer en komt met zijn stukken aan in « Toe te wijzen »; hier wordt hij geannuleerd met de reden « Overgedragen » en de link naar het nieuwe nummer."
+        },
+        {
+          "text": "Het secretariaat dat een overgedragen brief ontvangt, wordt via de bel verwittigd."
+        },
+        {
+          "text": "Beheer: nieuwe kaart « Beveiliging » in Instellingen. Vul de adressen in die de beveiligingswaarschuwingen ontvangen en verstuur een testwaarschuwing. Webhooks vertrekken alleen nog via https naar een openbaar adres, behalve een host die in deze kaart toegelaten is.",
+          "admin": true
+        },
+        {
+          "text": "Beheer: versie 0.10.1 verbetert twee acceptatiescripts van 0.10.0, waarvan ze de volledige inhoud overneemt; er is niets te doen.",
+          "admin": true
+        }
+      ]
+    }
+  },
+  {
+    "version": "0.10.0",
+    "date": "2026-12-16",
+    "fr": {
+      "title": "Ce qui change dans la version 0.10.0",
+      "items": [
+        {
+          "text": "Registre : un courrier enregistré dans la mauvaise entité se transfère à l’autre (Administration communale ou CPAS) depuis sa fiche, cadre « Autre entité ». Il y reçoit un numéro et arrive dans « À attribuer » avec ses pièces ; ici, il est annulé avec le motif « Transféré » et le lien vers le nouveau numéro."
+        },
+        {
+          "text": "Le secrétariat qui reçoit un courrier transféré en est prévenu par la cloche."
+        },
+        {
+          "text": "Administration : nouvelle carte « Sécurité » dans Paramètres. Encodez les adresses qui reçoivent les alertes de sécurité et envoyez une alerte d’essai. Les webhooks ne partent plus qu’en https vers une adresse publique, sauf hôte admis dans cette carte.",
+          "admin": true
+        }
+      ]
+    },
+    "nl": {
+      "title": "Wat verandert in versie 0.10.0",
+      "items": [
+        {
+          "text": "Register: een brief die in de verkeerde entiteit ingeschreven is, wordt vanuit zijn fiche, kader « Andere entiteit », overgedragen aan de andere (Gemeentebestuur of OCMW). Hij krijgt daar een nummer en komt met zijn stukken aan in « Toe te wijzen »; hier wordt hij geannuleerd met de reden « Overgedragen » en de link naar het nieuwe nummer."
+        },
+        {
+          "text": "Het secretariaat dat een overgedragen brief ontvangt, wordt via de bel verwittigd."
+        },
+        {
+          "text": "Beheer: nieuwe kaart « Beveiliging » in Instellingen. Vul de adressen in die de beveiligingswaarschuwingen ontvangen en verstuur een testwaarschuwing. Webhooks vertrekken alleen nog via https naar een openbaar adres, behalve een host die in deze kaart toegelaten is.",
+          "admin": true
+        }
+      ]
+    }
+  },
+  {
     "version": "0.9.4",
     "date": "2026-12-16",
     "fr": {

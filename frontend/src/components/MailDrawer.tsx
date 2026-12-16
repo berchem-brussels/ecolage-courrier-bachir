@@ -27,6 +27,7 @@ import ReplyCard, { type MailReply } from './ReplyCard';
 import ReceivedDateCard, { type MailReceived } from './ReceivedDateCard';
 import DueCard, { type MailDue } from './DueCard';
 import LevelTag, { displaySubject, type Level } from './LevelTag';
+import TransferCard, { type MailTransfer } from './TransferCard';
 
 export interface Mail {
   id: number; number: string; entity_id: number; entity_code: string; year: number; seq: number; received_date: string; registered_at: string;
@@ -48,6 +49,7 @@ export interface Mail {
   confidentiality?: Level; designees?: Designee[]; designated?: boolean; handed_at?: string | null; handed_by_first_name?: string | null; handed_by_last_name?: string | null;
   handed_to_first_name?: string | null; handed_to_last_name?: string | null;
   due_date?: string | null; due_original?: string | null; late?: boolean; ack_status?: string | null;
+  transferred_to?: MailTransfer['transferred_to']; transferred_from?: MailTransfer['transferred_from'];
 }
 interface MailType { id: number; label_fr: string; label_nl: string | null }
 const CHANNELS = ['courrier', 'recommande', 'colis', 'guichet'] as const;
@@ -147,6 +149,7 @@ export default function MailDrawer({ mail: row, onClose, onChanged, onReturned }
           {full && mail.id === full.id && <ConfidentialityCard mail={mail as Mail & MailConfidentiality} onChanged={(m) => changed(m as Mail)} />}
           {full && mail.id === full.id && <ReceivedDateCard mail={mail as Mail & MailReceived} onChanged={(m) => changed(m)} />}
           {full && mail.id === full.id && !!mail.due_date && <DueCard mail={mail as Mail & MailDue} onChanged={(m) => changed(m as Mail)} />}
+          {full && mail.id === full.id && <TransferCard mail={mail as Mail & MailTransfer} onChanged={(m) => changed(m)} />}
           {mail.confidentiality !== 'confidentiel' && <AttributionCard mail={mail as Mail & MailAttribution} onChanged={(m) => changed(m as Mail)} onReturned={returned} />}
           {full && mail.id === full.id && full.circuit && <CircuitCard mailId={full.id} circuit={full.circuit} onChanged={(c) => setFull((f) => (f ? { ...f, circuit: c } : f))} />}
           {full && mail.id === full.id && mail.status !== 'annule' && <LinksCard key={`links-${full.id}`} mailId={full.id} />}

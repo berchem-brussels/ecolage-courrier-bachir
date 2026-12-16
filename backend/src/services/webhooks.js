@@ -7,8 +7,17 @@
  * un courrier restreint ou confidentiel ne donne que son numéro (CI-024). L'application abonnée relit le reste par l'API, avec son jeton.
  * Garde-fous : http ou https seulement, sans identifiants dans l'adresse ; aucune redirection suivie ; 5 secondes au plus ; la réponse de
  * l'application n'est jamais gardée ni rendue (seul son code HTTP l'est) ; cinq essais espacés, puis l'envoi est marqué en échec.
+ * Version 0.10.0 (standard 10.2, SSRF, écart E115 point 1) : refus par défaut de toute adresse du réseau interne et de http.
+ * Une adresse est acceptée en https vers une adresse publique ; un hôte inscrit dans les exceptions (Paramètres › Sécurité, réglage
+ * webhooks.allowed_hosts) peut être interne et en http. Le contrôle se fait à l'enregistrement de l'adresse et de nouveau à chaque envoi,
+ * sur les adresses IP que le nom résout au moment de la connexion (un nom qui change d'adresse entre-temps est refusé).
  */
 const crypto = require('crypto');
+const net = require('net');
+const dns = require('dns');
+const http = require('http');
+const https = require('https');
+const { listSetting } = require('../settings');
 const { getDb } = require('../database');
 const { AppError } = require('../envelope');
 const { logAudit } = require('../audit');
@@ -17,17 +26,64 @@ const { encrypt, decrypt } = require('../crypto-util');
 const { STATUS_SQL } = require('./access');
 
 const EVENTS = ['mail.created', 'mail.updated', 'mail.attributed', 'mail.answered', 'mail.closed', 'mail.cancelled'];
-const FROM_AUDIT = { 'mail.register': 'mail.created', 'mail.update': 'mail.updated', 'mail.attribute': 'mail.attributed', 'mail.close': 'mail.closed', 'mail.cancel': 'mail.cancelled' };
+const FROM_AUDIT = { 'mail.register': 'mail.created', 'mail.update': 'mail.updated', 'mail.attribute': 'mail.attributed', 'mail.close': 'mail.closed', 'mail.cancel': 'mail.cancelled', 'mail.transfer': 'mail.cancelled' };
 const BACKOFF_MIN = [1, 5, 30, 120];
 const MAX_ATTEMPTS = 5;
 const TIMEOUT_MS = 5000;
 const COLUMNS = 'w.id, w.name, w.url, w.events_json, w.entity_id, e.code AS entity_code, w.is_active, w.last_status, w.last_at, w.created_at, w.updated_at';
 
+/** Plages qui ne sont pas l'internet public : réseaux privés, boucle locale, lien local, partagé, documentation, multidiffusion, réservé. */
+const BLOCKED = new net.BlockList();
+for (const [a, n] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12], ['192.0.0.0', 24],
+  ['192.0.2.0', 24], ['192.88.99.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24], ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4]]) BLOCKED.addSubnet(a, n, 'ipv4');
+for (const [a, n] of [['::', 128], ['::1', 128], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8], ['2001:db8::', 32], ['100::', 64], ['2001::', 32], ['2002::', 16]]) BLOCKED.addSubnet(a, n, 'ipv6');
+
+/** Adresse IP interne ou réservée (IPv4, IPv6, IPv4 encapsulée dans IPv6). Une valeur qui n'est pas une adresse IP n'est pas interne. */
+function isInternalIp(value) {
+  let ip = String(value || '').replace(/^\[|\]$/g, '').toLowerCase();
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(ip) || /^64:ff9b::(\d+\.\d+\.\d+\.\d+)$/.exec(ip);
+  if (mapped) ip = mapped[1];
+  const v = net.isIP(ip);
+  if (v === 4) return BLOCKED.check(ip, 'ipv4');
+  if (v === 6) {
+    const hex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(ip);
+    if (hex) return isInternalIp([parseInt(hex[1], 16) >> 8, parseInt(hex[1], 16) & 255, parseInt(hex[2], 16) >> 8, parseInt(hex[2], 16) & 255].join('.'));
+    return BLOCKED.check(ip, 'ipv6');
+  }
+  return false;
+}
+
+const allowedHosts = () => listSetting('webhooks.allowed_hosts').map((h) => h.toLowerCase());
+const hostOf = (u) => u.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+const isLocalName = (h) => h === 'localhost' || h.endsWith('.localhost') || h === 'localhost.localdomain';
+
 function checkUrl(value) {
   let u;
   try { u = new URL(String(value)); } catch { throw new AppError(400, 'WEBHOOK_URL'); }
   if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password || !u.hostname) throw new AppError(400, 'WEBHOOK_URL');
+  const host = hostOf(u);
+  const allowed = allowedHosts().includes(host);
+  if (u.protocol === 'http:' && !allowed) throw new AppError(400, 'WEBHOOK_URL');
+  if (!allowed && (isInternalIp(host) || isLocalName(host))) throw new AppError(400, 'WEBHOOK_INTERNAL');
   return u.toString();
+}
+
+/**
+ * Résolution de nom gardée, passée à la connexion : refuse le nom dès qu'une de ses adresses est interne (sauf hôte des exceptions).
+ * `resolver` se remplace dans les tests. Respecte l'option `all` de Node (sélection automatique de la famille d'adresses).
+ */
+function lookupGuard(allowInternal, resolver = dns.lookup) {
+  return (hostname, options, cb) => {
+    const opts = typeof options === 'object' && options ? options : {};
+    resolver(hostname, { all: true, family: opts.family || 0 }, (err, addrs) => {
+      if (err) return cb(err);
+      const list = Array.isArray(addrs) ? addrs : [];
+      if (!allowInternal && list.some((a) => isInternalIp(a.address))) return cb(Object.assign(new Error('adresse interne refusée'), { code: 'EINTERNAL' }));
+      if (list.length === 0) return cb(Object.assign(new Error('aucune adresse'), { code: 'ENOTFOUND' }));
+      if (opts.all) return cb(null, list);
+      return cb(null, list[0].address, list[0].family);
+    });
+  };
 }
 
 function checkEvents(events) {
@@ -131,18 +187,29 @@ function onAudit(action, entityType, entityId) {
 
 const sign = (secret, body) => `sha256=${crypto.createHmac('sha256', secret).update(body).digest('hex')}`;
 
-async function post(hook, deliveryId, event, body) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
-  try {
-    const r = await fetch(hook.url, { method: 'POST', redirect: 'manual', signal: ctl.signal, body,
-      headers: { 'Content-Type': 'application/json', 'User-Agent': 'courrier-webhook', 'X-Courrier-Event': event, 'X-Courrier-Delivery': String(deliveryId), 'X-Courrier-Signature': sign(decrypt(hook.secret), body) } });
-    // Le corps de la réponse n'est jamais lu : seul le code compte.
-    try { await r.body?.cancel(); } catch { /* rien à libérer */ }
-    return { ok: r.status >= 200 && r.status < 300, status: r.status, error: r.status >= 200 && r.status < 300 ? null : `HTTP ${r.status}` };
-  } catch (e) {
-    return { ok: false, status: null, error: e.name === 'AbortError' ? 'délai dépassé' : 'adresse injoignable' };
-  } finally { clearTimeout(timer); }
+/** Envoi : contrôles de l'adresse refaits (exceptions du jour), connexion par la résolution gardée, aucune redirection, corps de réponse ignoré. */
+function post(hook, deliveryId, event, body) {
+  let u;
+  try { checkUrl(hook.url); u = new URL(hook.url); } catch (e) {
+    return Promise.resolve({ ok: false, status: null, error: e.code === 'WEBHOOK_INTERNAL' ? 'adresse interne refusée' : 'adresse refusée' });
+  }
+  const allowInternal = allowedHosts().includes(hostOf(u));
+  const mod = u.protocol === 'https:' ? https : http;
+  const headers = { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body), 'User-Agent': 'courrier-webhook', 'X-Courrier-Event': event,
+    'X-Courrier-Delivery': String(deliveryId), 'X-Courrier-Signature': sign(decrypt(hook.secret), body) };
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (res) => { if (!settled) { settled = true; clearTimeout(timer); resolve(res); } };
+    const req = mod.request(u, { method: 'POST', headers, agent: false, lookup: lookupGuard(allowInternal) }, (r) => {
+      // Le corps de la réponse n'est jamais lu : seul le code compte.
+      r.resume();
+      const ok = r.statusCode >= 200 && r.statusCode < 300;
+      finish({ ok, status: r.statusCode, error: ok ? null : `HTTP ${r.statusCode}` });
+    });
+    const timer = setTimeout(() => { req.destroy(); finish({ ok: false, status: null, error: 'délai dépassé' }); }, TIMEOUT_MS);
+    req.on('error', (e) => finish({ ok: false, status: null, error: e.code === 'EINTERNAL' ? 'adresse interne refusée' : 'adresse injoignable' }));
+    req.end(body);
+  });
 }
 
 function record(hookId, deliveryId, attempts, res) {
@@ -191,4 +258,4 @@ function purge() {
   return getDb().prepare("DELETE FROM webhook_deliveries WHERE status <> 'pending' AND created_at < datetime('now', '-30 days')").run().changes;
 }
 
-module.exports = { EVENTS, list, get, create, update, cancel, emit, onAudit, processDue, test, purge, sign };
+module.exports = { EVENTS, list, get, create, update, cancel, emit, onAudit, processDue, test, purge, sign, isInternalIp, lookupGuard, checkUrl };
