@@ -8,7 +8,7 @@
 const { getDb } = require('../database');
 const { logAudit } = require('../audit');
 const { assertAdmin } = require('../rights');
-const { DEFAULTS, instanceSettings } = require('../instance');
+const { DEFAULTS, instanceSettings, settingsWritten } = require('../instance');
 
 /** Paramètre exposé → clé en base. Seuls ces paramètres se modifient par l'API. */
 const KEYS = {
@@ -35,6 +35,7 @@ function update(user, data, channel = 'api') {
   const db = getDb();
   const before = view();
   const changed = {};
+  settingsWritten();
   db.transaction(() => {
     for (const [field, key] of Object.entries(KEYS)) {
       if (data[field] === undefined) continue;

@@ -29,6 +29,9 @@ function buildApp() {
   app.use(express.json({ limit: '256kb' }));
   // 0.8.0 : le point d'accès des jetons OAuth reçoit un formulaire (RFC 6749), les autres routes du JSON.
   app.use('/api/oauth/token', express.urlencoded({ extended: false, limit: '16kb' }));
+  // 0.11.3 (E128) : réglages de l'instance lus une fois par requête ; posé après la lecture du corps, pour que la suite de la requête
+  // reste dans le même espace (instance.js).
+  app.use(require('./instance').settingsScope);
 
   const limiter = (limit) => rateLimit({
     windowMs: 60 * 1000, limit: TEST_MODE ? 100000 : limit, standardHeaders: true, legacyHeaders: false,

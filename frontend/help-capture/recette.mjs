@@ -4,7 +4,7 @@
  *   RECETTE_URL       adresse de l'application, par exemple https://192.0.2.10:8450
  *   RECETTE_USER      adresse e-mail du compte administrateur d'acceptance
  *   RECETTE_PASSWORD  son mot de passe
- *   RECETTE_VERSION   version attendue au bas du menu (0.11.2 par défaut)
+ *   RECETTE_VERSION   version attendue au bas du menu (0.11.3 par défaut)
  *   RECETTE_HEADLESS  1 pour ne pas afficher le navigateur (poste sans écran)
  * Les contrôles des bannettes (0.3.0 et suivantes) sont en lecture seule : aucun courrier n'est attribué, renvoyé ni modifié.
  * Ce que le script modifie sur l'instance d'acceptance : il crée une question de FAQ d'essai, la corrige puis la retire
@@ -12,7 +12,7 @@
  * Résultat : une ligne OK ou ÉCHEC par contrôle, un rapport rapport.txt et des captures dans le dossier captures.
  */
 import { chromium } from 'playwright';
-import { reuseSession } from './session.mjs';
+import { ficheChargee, reuseSession } from './session.mjs';
 import fs from 'fs';
 import path from 'path';
 
@@ -21,7 +21,7 @@ const USER = process.env.RECETTE_USER;
 const PASSWORD = process.env.RECETTE_PASSWORD;
 if (!BASE || !USER || !PASSWORD) { console.error('Définissez RECETTE_URL, RECETTE_USER et RECETTE_PASSWORD dans cette fenêtre PowerShell.'); process.exit(2); }
 
-const VERSION = process.env.RECETTE_VERSION || '0.11.2';
+const VERSION = process.env.RECETTE_VERSION || '0.11.3';
 const OUT = path.resolve('captures');
 fs.mkdirSync(OUT, { recursive: true });
 const lines = [];
@@ -103,7 +103,7 @@ await step('Attribution (lecture)', async () => {
   await page.goto(`${BASE}/registre?statut=enregistre`); await page.waitForSelector('h1'); await pause(1200);
   // Un pli confidentiel se remet fermé et ne s'attribue pas : on ouvre le premier courrier ordinaire (constat du 08/12/2026 sur l'instance d'acceptance).
   await page.locator('.ant-table-row').filter({ hasNotText: /confidentiel/i }).first().click();
-  await page.waitForSelector('.ant-drawer:visible'); await pause(1200);
+  await page.waitForSelector('.ant-drawer:visible'); await ficheChargee(page);
   const drawer = await page.locator('.ant-drawer').innerText();
   ok('11. Fiche : cadre « Attribution » avec service traitant, agent nommé et services en copie', ['Attribution', 'Service traitant', 'Agent nommé', 'Services en copie'].every((t) => drawer.includes(t)));
   ok('11. Fiche : le secrétariat dispose du bouton « Attribuer »', (await page.locator('.ant-drawer button:has-text("Attribuer")').count()) === 1);
@@ -258,7 +258,7 @@ const screens = [
   ['Suppléances', '/suppleances'],
   ['Courrier sortant › Nouveau courrier sortant', '/sortant', async () => { await page.locator('button:has-text("Nouveau courrier sortant")').first().click(); await page.waitForSelector('.ant-drawer:visible'); }],
   ['Utilisateurs › Modifier les rôles', '/admin/utilisateurs', async () => { await page.locator('button:has-text("Modifier les rôles")').first().click(); await page.waitForSelector('.ant-modal:visible'); }],
-  ['Registre › fiche d’un courrier', '/registre', async () => { await page.locator('.ant-table-row').first().click(); await page.waitForSelector('.ant-drawer:visible'); }],
+  ['Registre › fiche d’un courrier', '/registre', async () => { await page.locator('.ant-table-row').first().click(); await page.waitForSelector('.ant-drawer:visible'); await ficheChargee(page); }],
 ];
 for (const [name, route, action] of screens) {
   await step(name, async () => {

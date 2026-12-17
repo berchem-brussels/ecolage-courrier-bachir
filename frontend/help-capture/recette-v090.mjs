@@ -14,7 +14,7 @@
  */
 import { chromium } from 'playwright';
 import { createHash } from 'node:crypto';
-import { reuseSession } from './session.mjs';
+import { bareFetch, reuseSession } from './session.mjs';
 import fs from 'fs';
 
 const BASE = (process.env.RECETTE_URL || '').replace(/\/$/, '');
@@ -48,11 +48,9 @@ const api = (method, url, body, { csrf = true } = {}) => page.evaluate(async ({ 
   return { status: r.status, body: json, text, sha: r.headers.get('x-content-sha256') || '', disposition: r.headers.get('content-disposition') || '' };
 }, { method, url, body, csrf });
 // Appel sans session : découverte OAuth et connecteur MCP.
-const bare = (method, url, body) => page.evaluate(async ({ method, url, body }) => {
-  const r = await fetch(url, { method, headers: body ? { 'Content-Type': 'application/json' } : {}, credentials: 'omit', body: body ? JSON.stringify(body) : undefined });
-  const type = r.headers.get('content-type') || '';
-  return { status: r.status, challenge: r.headers.get('www-authenticate') || '', body: /json/.test(type) ? await r.json().catch(() => null) : null };
-}, { method, url, body });
+// 0.11.3 (E127) : rejoué une fois, toujours sans cookie, après un 429 de la limite d'écritures (`bareFetch`, session.mjs) ; le 429 reçu
+// par le contrôle « Le 401 du connecteur renvoie à cette adresse » à la recette de la 0.11.2 sur NIXUS ne peut plus passer pour un résultat.
+const bare = (method, url, body) => bareFetch(page, { method, url, headers: body ? { 'Content-Type': 'application/json' } : {}, payload: body ? JSON.stringify(body) : undefined });
 
 let ticketsYearsBefore;
 let durationChanged = false;

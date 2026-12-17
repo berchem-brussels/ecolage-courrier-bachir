@@ -54,6 +54,43 @@ export async function guardWriteLimit(ctx, base, log = (line) => console.log(lin
   });
 }
 
+/**
+ * 0.11.3 (E127) : appel envoyé depuis la page sans cookie (essai « sans identité » : routes d'intégration, OAuth, connecteur MCP).
+ * `guardWriteLimit` le laisse passer sans intervention (rejoué par Playwright, il recevrait les cookies du contexte) : un `429` de la
+ * limite d'écritures arrivait donc tel quel au contrôle (recette de la 0.11.2 sur NIXUS). Ici, l'appel lui-même attend la fenêtre annoncée
+ * puis se rejoue une fois, toujours sans cookie. Renvoie { status, type, challenge, body } ; `body` est le JSON de la réponse, ou null.
+ * `send` : { method, url, headers, payload } ; `payload` est déjà un texte (JSON ou formulaire) ou absent.
+ */
+export async function bareFetch(page, send, log = (line) => console.log(line)) {
+  const once = () => page.evaluate(async ({ method, url, headers, payload }) => {
+    const r = await fetch(url, { method, headers: headers || {}, credentials: 'omit', redirect: 'manual', body: payload === undefined ? undefined : payload });
+    const type = r.headers.get('content-type') || '';
+    return {
+      status: r.status, type: r.type, challenge: r.headers.get('www-authenticate') || '',
+      limit: { 'ratelimit-reset': r.headers.get('ratelimit-reset'), 'retry-after': r.headers.get('retry-after') },
+      body: /json/.test(type) ? await r.json().catch(() => null) : null,
+    };
+  }, send);
+  let r = await once();
+  if (r.status === 429) {
+    const wait = waitSeconds(Object.fromEntries(Object.entries(r.limit).filter(([, v]) => v !== null)));
+    log(`  (limite de l'instance atteinte : ${send.method} ${new URL(send.url, 'http://x').pathname} sans session, rejoué dans ${wait} s)`);
+    await pause((wait + 1) * 1000);
+    r = await once();
+  }
+  const { limit, ...out } = r;
+  return out;
+}
+
+/**
+ * 0.11.3 (E128) : attend que la fiche d'un courrier ouverte dans un tiroir soit relue par le serveur (repère `data-fiche="complete"`
+ * de MailDrawer), au lieu d'une pause fixe. Sur NIXUS en PostgreSQL, la fiche a mis plus de 1,5 s : le script lisait une fiche partielle.
+ * Renvoie true si la fiche est complète dans le délai, false sinon (le contrôle qui suit échoue alors avec ce qu'il voit).
+ */
+export async function ficheChargee(page, timeout = 20000) {
+  return page.locator('.ant-drawer [data-fiche="complete"]').first().waitFor({ state: 'attached', timeout }).then(() => true, () => false);
+}
+
 /** Pose la session partagée dans le contexte si elle vaut pour ce compte ; renvoie true si elle est valide. */
 export async function reuseSession(ctx, base, email) {
   await guardWriteLimit(ctx, base);

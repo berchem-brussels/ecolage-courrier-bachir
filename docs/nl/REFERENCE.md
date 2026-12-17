@@ -1,4 +1,4 @@
-# Gegenereerde referentie, versie 0.11.2
+# Gegenereerde referentie, versie 0.11.3
 
 Dit bestand wordt door `npm run docs:reference` (in `backend/`) uit de code geschreven. Het wordt niet met de hand gewijzigd: een test vergelijkt de inhoud met wat de code voortbrengt.
 

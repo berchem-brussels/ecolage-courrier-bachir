@@ -23,7 +23,7 @@ const { logAudit } = require('../audit');
 const { assertAdmin } = require('../rights');
 const { VERSION } = require('../config');
 const settingsStore = require('../settings');
-const { DEFAULTS: INSTANCE_DEFAULTS } = require('../instance');
+const { DEFAULTS: INSTANCE_DEFAULTS, settingsWritten } = require('../instance');
 const templates = require('./templates');
 
 const FORMAT = 'courrier-configuration';
@@ -542,6 +542,7 @@ function applyConfig(db, user, config, at) {
     const value = String(raw);
     if (!check(value)) { note(sec, key, 'skipped', 'VALIDATION'); continue; }
     if (settingValue(db, key) === value) { note(sec, key, 'unchanged'); continue; }
+    settingsWritten();
     db.prepare(`INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now'))
       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`).run(key, value);
     note(sec, key, 'updated');

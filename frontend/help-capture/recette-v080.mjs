@@ -12,7 +12,7 @@
  * Résultat : une ligne OK ou ÉCHEC par contrôle et un rapport rapport-v080.txt.
  */
 import { chromium } from 'playwright';
-import { reuseSession } from './session.mjs';
+import { bareFetch, reuseSession } from './session.mjs';
 import fs from 'fs';
 
 const BASE = (process.env.RECETTE_URL || '').replace(/\/$/, '');
@@ -44,15 +44,14 @@ const api = (method, url, body) => page.evaluate(async ({ method, url, body }) =
 
 const made = { contact: null, mail: null, token: null, hook: null };
 // Appel sans session, avec ou sans jeton : routes d'intégration, OAuth et connecteur MCP.
-const bare = (method, url, { bearer, body, form } = {}) => page.evaluate(async ({ method, url, bearer, body, form }) => {
+// 0.11.3 (E127) : rejoué une fois, toujours sans cookie, après un 429 de la limite d'écritures (`bareFetch`, session.mjs).
+const bare = (method, url, { bearer, body, form } = {}) => {
   const headers = {};
   if (bearer) headers.Authorization = `Bearer ${bearer}`;
   if (body) headers['Content-Type'] = 'application/json';
   if (form) headers['Content-Type'] = 'application/x-www-form-urlencoded';
-  const r = await fetch(url, { method, headers, credentials: 'omit', redirect: 'manual', body: body ? JSON.stringify(body) : form || undefined });
-  const type = r.headers.get('content-type') || '';
-  return { status: r.status, type: r.type, challenge: r.headers.get('www-authenticate') || '', body: /json/.test(type) ? await r.json().catch(() => null) : null };
-}, { method, url, bearer, body, form });
+  return bareFetch(page, { method, url, headers, payload: body ? JSON.stringify(body) : form || undefined });
+};
 
 try {
   const shared = await reuseSession(ctx, BASE, USER);

@@ -4,17 +4,42 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { AsyncLocalStorage } = require('node:async_hooks');
 const { getDb } = require('./database');
 
 const DEFAULTS = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'config', 'instance.defaut.json'), 'utf8'));
 
-function instanceSettings() {
+/**
+ * 0.11.3 (E128) : les réglages sont lus une fois par requête de l'API au lieu de une à quatre fois (date du jour des suppléances, des
+ * échéances, des droits). Le résultat est gardé dans un espace propre à la requête (`settingsScope`, posé par app.js) et rendu en copie.
+ * Dès qu'une requête écrit un réglage (`settingsWritten`), elle ne garde plus rien et relit la table à chaque appel : une valeur écrite,
+ * ou annulée avec sa transaction, n'est jamais servie depuis la mémoire. Hors requête (tâches planifiées, scripts), rien n'est gardé.
+ */
+const perRequest = new AsyncLocalStorage();
+
+function settingsScope(req, res, next) {
+  perRequest.run({ settings: null, wrote: false }, next);
+}
+
+function settingsWritten() {
+  const store = perRequest.getStore();
+  if (store) { store.wrote = true; store.settings = null; }
+}
+
+function readSettings() {
   const out = JSON.parse(JSON.stringify(DEFAULTS));
   for (const row of getDb().prepare('SELECT key, value FROM app_settings').all()) {
     const [group, name] = row.key.split('.');
     if (out[group] && name in out[group] && !String(row.key).includes('secret')) out[group][name] = row.value;
   }
   return out;
+}
+
+function instanceSettings() {
+  const store = perRequest.getStore();
+  if (!store || store.wrote) return readSettings();
+  if (!store.settings) store.settings = readSettings();
+  return structuredClone(store.settings);
 }
 
 /** Date du jour (AAAA-MM-JJ) dans le fuseau de l'instance ; le stockage des horodatages reste en UTC. */
@@ -44,4 +69,4 @@ function dayBoundsUtc(day) {
   return { from: fmt(start(day)), to: fmt(new Date(start(next.toISOString().slice(0, 10)).getTime() - 1000)) };
 }
 
-module.exports = { DEFAULTS, instanceSettings, todayInInstance, dayBoundsUtc };
+module.exports = { DEFAULTS, instanceSettings, todayInInstance, dayBoundsUtc, settingsScope, settingsWritten };

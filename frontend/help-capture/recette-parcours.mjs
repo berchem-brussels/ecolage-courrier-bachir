@@ -11,6 +11,7 @@
  */
 import { chromium } from 'playwright';
 import fs from 'fs';
+import { ficheChargee } from './session.mjs';
 
 const BASE = (process.env.RECETTE_URL || '').replace(/\/$/, '');
 const SEC = { user: process.env.RECETTE_SEC_USER, password: process.env.RECETTE_SEC_PASSWORD };
@@ -89,7 +90,7 @@ try {
   }
   await sec.page.goto(`${BASE}/registre`); await sec.page.waitForSelector('h1'); await pause(1000);
   await sec.page.locator('.ant-table-row', { hasText: mail.number }).first().click();
-  await sec.page.waitForSelector('.ant-drawer:visible'); await pause(1500);
+  await sec.page.waitForSelector('.ant-drawer:visible'); await ficheChargee(sec.page);
   await shot(sec, '1-secretariat-fiche-attribuee');
   await sec.page.keyboard.press('Escape'); await pause(300);
 
@@ -98,11 +99,12 @@ try {
   ok('2. L’agent voit le courrier dans sa bannette', (await agt.page.locator('body').innerText()).includes(mail.number));
   await shot(agt, '2-agent-bannette-mon-service');
   await agt.page.locator('.ant-table-row', { hasText: mail.number }).first().click();
-  await agt.page.waitForSelector('.ant-drawer:visible'); await pause(1500);
+  await agt.page.waitForSelector('.ant-drawer:visible'); await ficheChargee(agt.page);
   const btn = agt.page.locator('.ant-drawer button:has-text("Prendre en charge")');
   ok('2. À l’écran, l’agent voit le bouton « Prendre en charge »', (await btn.count()) === 1);
   await shot(agt, '3-agent-fiche-avant-prise-en-charge');
-  await btn.click(); await pause(1800);
+  // 0.11.3 (E128) : on attend que le bouton disparaisse (réponse du serveur reçue) au lieu d'une pause fixe.
+  await btn.click(); await btn.first().waitFor({ state: 'detached', timeout: 20000 }).catch(() => {});
   const after = await agt.api('GET', `/api/mails/${mail.id}`);
   ok('2. Après le clic : « en traitement » et agent nommé', after.body.data.status === 'en_traitement' && after.body.data.agent_id === meAgt.id);
   ok('2. Le bouton de prise en charge a disparu', (await agt.page.locator('.ant-drawer button:has-text("Prendre en charge")').count()) === 0);
@@ -115,7 +117,7 @@ try {
   await agt.page.keyboard.press('Escape'); await pause(300);
   await agt.page.goto(`${BASE}/bannettes`); await agt.page.waitForSelector('h1'); await pause(1000);
   await agt.page.locator('.ant-table-row', { hasText: mail.number }).first().click().catch(() => {});
-  await pause(1500);
+  await ficheChargee(agt.page, 15000);
   await shot(agt, '5-agent-fiche-commentaires');
   await agt.page.keyboard.press('Escape'); await pause(300);
   const reasons = (await agt.api('GET', `/api/close-reasons?entity_id=${ac.id}&limit=50`)).body.data.filter((r) => r.is_active !== 0);
@@ -125,7 +127,7 @@ try {
   // 4. Le secrétariat voit l'historique et rouvre
   await sec.page.goto(`${BASE}/registre`); await sec.page.waitForSelector('h1'); await pause(1000);
   await sec.page.locator('.ant-table-row', { hasText: mail.number }).first().click();
-  await sec.page.waitForSelector('.ant-drawer:visible'); await pause(1800);
+  await sec.page.waitForSelector('.ant-drawer:visible'); await ficheChargee(sec.page);
   await shot(sec, '6-secretariat-fiche-close-et-historique');
   await sec.page.keyboard.press('Escape'); await pause(300);
   const ro = await sec.api('POST', `/api/mails/${mail.id}/reopen`, { reason: 'Réouverture de recette' });

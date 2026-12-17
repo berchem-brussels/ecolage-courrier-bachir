@@ -1,6 +1,6 @@
 # Après déploiement
 
-Application courrier · version 0.11.2 · journal des déploiements au 17/12/2026 (0.11.2 livrée, à installer ; 0.11.1 installée, recettée et publiée le 17/12/2026 ; 0.11.0 installée, non publiée ; 0.10.2 installée, recettée et publiée ; 0.10.1 installée, non publiée ; 0.10.0 installée, non publiée ; 0.9.4 installée, recettée et publiée ; 0.9.3 installée, non publiée ; 0.9.2 installée, recettée et publiée ; 0.9.1 installée, recettée et publiée ; 0.9.0 installée, non publiée)
+Application courrier · version 0.11.3 · journal des déploiements au 17/12/2026 (0.11.3 livrée le 17/12/2026, à installer ; NIXUS passé à PostgreSQL 16 le 17/12/2026 avec la 0.11.2 ; 0.11.2 installée, recettée et publiée le 17/12/2026 ; 0.11.1 installée, recettée et publiée le 17/12/2026 ; 0.11.0 installée, non publiée ; 0.10.2 installée, recettée et publiée ; 0.10.1 installée, non publiée ; 0.10.0 installée, non publiée ; 0.9.4 installée, recettée et publiée ; 0.9.3 installée, non publiée ; 0.9.2 installée, recettée et publiée ; 0.9.1 installée, recettée et publiée ; 0.9.0 installée, non publiée)
 
 Ce fichier reprend en tête les procédures sur NIXUS, puis un bloc par version déployée, la plus récente d'abord. Les commandes se donnent une à une dans la conversation, avec leur résultat attendu, et la suivante n'arrive qu'après le résultat de la précédente. Chaque commande dit sur quelle machine elle s'exécute.
 
@@ -50,7 +50,66 @@ Faite le 13/10/2026 (bloc 0.1.0). La procédure complète est dans `NOTES_LIVRAI
 
 Sur l'hôte, `sudo courrier-deploy <action>` sans mot de passe, pour `administrator` seulement ; tout autre `sudo` demande le mot de passe. Actions : `backup`, `check X_Y_Z` (taille, empreinte, nombre d'entrées), `extract X_Y_Z` (retire `backend`, `frontend`, `docs` puis extrait ; refuse une archive illisible), `env-acceptance` (ajoute `LOGIN_RATE_MAX=1000` si `.env` est en acceptance), `env-limite-standard` (retire la ligne), `build [--no-cache]`, `up`, `ps`, `logs [N]`, `version`. Chaque appel est noté dans un journal de l'hôte. L'archive se copie depuis le PC par `scp -O <archive> <hôte>:<dossier>/`. Retrait : `sudo sh courrier-deploy-retrait.sh` (action 51). Une mise à jour majeure de DSM peut effacer la règle : le programme demande alors le mot de passe.
 
-## 2. Version 0.11.2, livrée le 17/12/2026, à installer et recetter
+### 1.5 Bascule vers PostgreSQL par `courrier-deploy` version 2 (faite le 17/12/2026)
+
+Installation de la version 2, une fois, par le conducteur (action 83) : Claude copie `courrier-deploy` et `courrier-deploy-install.sh` dans `/tmp` sur NIXUS ; dans une session SSH ouverte depuis PowerShell sur le PC, le conducteur tape `sudo sh /tmp/courrier-deploy-install.sh` puis son mot de passe `administrator`. Résultat attendu : `INSTALLATION_OK`. Toutes les actions de la version 1 restent les mêmes.
+
+Puis Claude, une action à la fois, résultat lu avant la suivante (`docs/POSTGRESQL.md`, section 3) :
+
+| # | Action (NIXUS) | Résultat attendu |
+| --- | --- | --- |
+| 1 | `backup` | « sauvegarde terminée » |
+| 2 | `stop-api` | `courrier-api` arrêté ; l'interface répond sans API |
+| 3 | `pg-prepare` | « PG_PASSWORD : créé », « bien formé : 1 » ; le mot de passe n'est jamais affiché |
+| 4 | `pg-on` | `COMPOSE_PROFILES=postgres` et `DB_ENGINE=postgres` dans `.env` |
+| 5 | `db-up`, puis `ps` | `courrier-db` démarré, puis `healthy` |
+| 6 | `pg-copy` | « [COPIE] … lignes copiées et vérifiées » |
+| 7 | `pg-count` | comptes, courriers, sortants, contacts, pièces, historique |
+| 8 | `up`, `ps`, `logs`, `version` | `courrier-api` sain ; « [DB] Moteur : PostgreSQL » ; version inchangée |
+| 9 | Recette par scripts (PC) | `recette-tout.mjs` : tous les scripts conformes |
+| 10 | `backup`, puis `pg-restore-test` | vidage PostgreSQL écrit ; restauré dans une base jetable : comptes identiques, base d'essai effacée |
+
+Retour arrière : `pg-off`, puis `up` (l'API repart sur `app.db`, gardé intact par la bascule), puis `db-stop`. Ce qui a été saisi sur PostgreSQL entre-temps reste dans le vidage du jour.
+
+Faite le 17/12/2026, de 15:56 à 16:14, par Claude depuis le PC du conducteur. Installation de la version 2 à 15:54 : Claude a ouvert sur le PC la fenêtre « Installation courrier-deploy v2 », commande prête, et le conducteur n'y a tapé que le mot de passe (règle 26) ; un premier essai, laissé sans saisie, a été abandonné par `sudo` après 5 minutes sans rien changer. Vérifié ensuite sur NIXUS : empreinte du programme `ea91fdb1aab33720f8150858d310c1ac1575b3a248ae08cb37eec1ed20d3a608`, règle sans mot de passe relue, fichiers de `/tmp` effacés.
+
+| # | Résultat lu le 17/12/2026 |
+| --- | --- |
+| Avant | Mesure de rapidité sur sql.js (`rapport-perf-sqlite.txt`) |
+| 1 | « sauvegarde terminée, 62 sauvegardes conservées » |
+| 2 | `Container courrier-api Stopped` ; interface 200, `/api/version` 504 |
+| 3 | « PG_PASSWORD : créé (64 caractères hexadécimaux, non affiché) », « bien formé : 1 » |
+| 4 | `COMPOSE_PROFILES=postgres`, `DB_ENGINE=postgres` |
+| 5 | Image `postgres:16.15-alpine3.23` chargée, volume `courrier_pg-data` créé, `courrier-db` démarré en 36 s, `healthy` 40 s après |
+| 6 | 25 migrations appliquées à la base vide ; « [COPIE] 65 tables, 8449 lignes copiées et vérifiées (comptes : 312, courriers : 291, contacts : 144) » en 77 s |
+| 7 | 312 comptes, 291 courriers, 82 sortants, 144 contacts, 14 pièces, 198 événements |
+| 8 | `courrier-api` `Healthy` en 50 s ; « [DB] Moteur : PostgreSQL », `API 0.11.2` ; `{"data":{"version":"0.11.2"}` ; trois conteneurs sains |
+| 9 | `recette-tout.mjs` de 16:01:56 à 16:08:17 : 620 conformes ; `recette-agent.mjs` 66 conformes et 3 en échec (fiche lue avant la fin de son chargement, E128), rejoué seul : 69 sur 69 ; total 623 sur 623 ; mesure après la bascule (`rapport-perf-postgresql.txt`) |
+| 10 | « vidage PostgreSQL : 1 conservés », 63 sauvegardes conservées ; `pg-restore-test` : vidage `courrier-pg-20261217-1613.dump` (373 200 octets), 331 comptes, 307 courriers, 86 sortants, 153 contacts, 14 pièces, 209 événements en service et restaurés : « Comptes : IDENTIQUES ; base d'essai effacée » |
+
+Depuis la bascule, sur NIXUS : `up` démarre aussi `courrier-db` (profil `postgres` dans `.env`) ; `ps` montre trois conteneurs ; `backup` ajoute un vidage `pg_dump` (`courrier-pg-AAAAMMJJ-HHMM.dump`) ; une version se déploie comme avant (1.4), sans étape de plus ; `pg-restore-test` se rejoue après une sauvegarde pour vérifier un vidage. Journaux sur le PC : `projet demo courrier\v0.11.2\journaux\postgresql`.
+
+## 2. Version 0.11.3, livrée le 17/12/2026, à installer et recetter
+
+Rapidité sur PostgreSQL (E128) et scripts de recette (E127). Aucune migration ; les verrous ne changent pas : construction sans `--no-cache`. Première installation sur la base PostgreSQL : la sauvegarde fait aussi le vidage `pg_dump`. Déploiement par `courrier-deploy` (1.4), une action à la fois, résultat lu avant la suivante ; mesure de rapidité avant et après.
+
+| Étape | Résultat attendu |
+| --- | --- |
+| Mesure avant (PC) | `mesure-perf.mjs` sur la 0.11.2, étiquette `avant-0113` : fiche d'un courrier vers 0,6 s |
+| Archive déposée sur le PC puis copiée sur NIXUS (`scp -O`) | Taille et empreinte des notes de livraison |
+| `courrier-deploy check 0_11_3` (NIXUS) | Même taille, même SHA-256 |
+| `courrier-deploy backup` (NIXUS) | « sauvegarde terminée », vidage `pg_dump` compris |
+| `courrier-deploy extract 0_11_3` (NIXUS) | version 0.11.3 dans les deux `package.json` |
+| `courrier-deploy build` (NIXUS) | code 0, aucune ligne `ERROR` |
+| `courrier-deploy up`, `ps`, `logs`, `version` (NIXUS) | trois conteneurs sains ; « [DB] Moteur : PostgreSQL » ; aucune migration ; `API 0.11.3` ; `{"data":{"version":"0.11.3"}` |
+| Recette par scripts (PC) | Recopier de l'archive tous les `.mjs` de `frontend/help-capture` dans le dossier de recette ; `recette-tout.mjs`, une session, dix-huit scripts : 623 contrôles conformes |
+| Mesure après (PC) | `mesure-perf.mjs`, étiquette `apres-0113` : fiche d'un courrier nettement sous 0,6 s |
+| À l'écran | Note 0.11.3 dans « Nouveautés » ; bas du menu `v0.11.3` ; rien d'autre ne change |
+| Retour arrière | Archive 0.11.2, sans restauration de base (aucune migration) |
+
+## 3. Version 0.11.2, installée, recettée par scripts et publiée le 17/12/2026
+
+Installée sur NIXUS le 17/12/2026 par `courrier-deploy`, par Claude depuis le PC du conducteur, dans le cadre de son accord du jour : archive copiée par `scp -O` ; `check 0_11_2` : 5 793 494 octets, SHA-256 `b8ad2ddf894676b9246be4a7f447fbcf76c23065db6edee0f54918de900a9718`, 556 entrées ; `backup` : 61 conservées à 14:10:25 ; `extract 0_11_2` : 0.11.2 dans les deux `package.json` ; `build` : 2 min 33 s, code 0, aucune erreur ; `up`, `ps`, `logs`, `version` : `courrier-api` sain, aucune migration, `API 0.11.2`, version 0.11.2. Recette `recette-tout.mjs` de 14:13:16 à 14:18:50 : 622 contrôles conformes ; `recette-v090.mjs` : un `429` sur une requête sans session (E127), rejoué seul à 14:19:11 : 47 sur 47 ; au total 623 sur 623. Publiée sur GitHub le 17/12/2026 : demande de fusion n° 34, fusion `093e05a`, étiquette `v0.11.2`, archive jointe, empreinte relue après téléchargement : identique. Journaux sur le PC du conducteur, dossier `projet demo courrier\v0.11.2\journaux`.
 
 Version de sécurité (E126) : `vite` 8.3.8 dans le verrou de l'interface. Aucune ligne de l'application ne change, aucune migration ; le verrou change, la construction refait l'étape `npm ci` de l'interface : sans `--no-cache`. Déploiement par `courrier-deploy` (1.4), une action à la fois, résultat lu avant la suivante.
 
@@ -66,7 +125,7 @@ Version de sécurité (E126) : `vite` 8.3.8 dans le verrou de l'interface. Aucun
 | À l'écran | Note 0.11.2 dans « Nouveautés » (version technique) ; bas du menu `v0.11.2` ; rien d'autre ne change |
 | Retour arrière | Archive 0.11.1, sans restauration de base |
 
-## 3. Version 0.11.1, installée, recettée par scripts et publiée le 17/12/2026
+## 4. Version 0.11.1, installée, recettée par scripts et publiée le 17/12/2026
 
 Installée sur NIXUS le 17/12/2026 par `courrier-deploy`, par Claude depuis le PC du conducteur, avec son accord du jour : archive copiée par `scp -O` ; `check 0_11_1` : 5 783 628 octets, SHA-256 `70a4ee8751ef1067e0c8908d33672d603fb263ea7edfb0d49e6ca14fc6d7d118`, 555 entrées ; `backup` : 60 conservées à 12:42:15 ; `extract 0_11_1` : 0.11.1 dans les deux `package.json` ; `build` : 2 min 24 s, code 0, aucune erreur ; `up`, `ps`, `logs`, `version` : `courrier-api` sain, aucune migration, `API 0.11.1`, version 0.11.1. Recette `recette-tout.mjs` de 12:45:02 à 12:50:42 : 623 contrôles conformes sur 623, dix-huit scripts conformes, aucune écriture rejouée. Publiée sur GitHub le 17/12/2026 : demande de fusion n° 33, fusion `5d8a9c0`, étiquette `v0.11.1`, archive jointe, empreinte relue après téléchargement : identique. Journaux sur le PC du conducteur, dossier `projet demo courrier\v0.11.1\journaux` (`check`, `backup`, `extract`, `build`, `up`, `ps`, `logs`, `version`, `recette-0111.log`, rapports des scripts, captures, demande de fusion, contrôles, publication).
 
@@ -84,7 +143,7 @@ Correctif de la 0.11.0 (E125 pour les menus et le mode d'emploi, script de recet
 | À l'écran | Note 0.11.1 dans « Nouveautés » ; menu clair à groupes repliables ; menu de la personne lu sans nom d'icône |
 | Retour arrière | Archive 0.11.0 (mêmes écrans, noms d'icônes lus) ou 0.10.2 (la colonne `ui_menu_view` reste en base, ignorée) |
 
-## 4. Version 0.11.0, installée le 16/12/2026, non publiée, remplacée par la 0.11.1
+## 5. Version 0.11.0, installée le 16/12/2026, non publiée, remplacée par la 0.11.1
 
 Installée sur NIXUS le 16/12/2026 par `courrier-deploy`, par Claude depuis le PC du conducteur : archive copiée par `scp -O` ; `check 0_11_0` : 5 809 990 octets, SHA-256 `d00b06883a050413c76386f4fbcde7bccc760659ac500ff519d8d508e2e95770`, 554 entrées ; `backup` : 59 conservées à 15:12:38 ; `extract 0_11_0` : 0.11.0 dans les deux `package.json` ; `build` : 2 min 26 s, code 0, aucune erreur ; `up`, `ps`, `logs`, `version` : `courrier-api` sain, migration `025_menu_parcours` appliquée, `API 0.11.0`, version 0.11.0. Recette `recette-tout.mjs` de 15:15:14 à 15:20:22 : 618 contrôles conformes, dix-sept scripts conformes, une écriture rejouée après la limite (E122) ; `recette-v0110.mjs` : 74 conformes, 1 en échec (E125). Non publiée, remplacée par la 0.11.1. Journaux sur le PC du conducteur, dossier `projet demo courrier\v0.11.0\journaux`.
 
@@ -102,7 +161,7 @@ Kit de Renaud (menu, style, mode d'emploi), en-tête adaptatif et contraste (E12
 | À l'écran | Fenêtre « Nouveautés de l'application » : note 0.11.0 ; menu clair à groupes repliables, « Trouver un écran », « Par thèmes » / « Par parcours » ; mode d'emploi ouvert sur « Enregistrer et répartir le courrier du jour » |
 | Retour arrière | Archive 0.10.2 : la colonne `ui_menu_view` reste en base, ignorée par la 0.10.2 |
 
-## 5. Version 0.10.2, installée, recettée par scripts et publiée le 16/12/2026
+## 6. Version 0.10.2, installée, recettée par scripts et publiée le 16/12/2026
 
 Installée sur NIXUS le 16/12/2026 par `courrier-deploy`, par Claude depuis le PC du conducteur (contrôle de l'archive : 5 727 380 octets, SHA-256 `e935d102a45622b244313e6c0d046df40a18de478c117eb3e78d7d9351c65f4b`, 540 entrées ; sauvegarde, 58 conservées à 12:43:33 ; construction en 7 min 44 s, aucune erreur ; aucune migration ; `API 0.10.2` ; version 0.10.2). Recette `recette-tout.mjs`, une session : de 12:52:55 à 12:58:07, 500 contrôles conformes au premier passage ; trois scripts (`recette-v080.mjs`, `recette-v090.mjs`, `recette-v091.mjs`) arrêtés par la limite de 120 écritures par minute de l'instance (E122) ; objets fictifs restés (webhook, courrier `AC-2026-000241`, contact) retirés par un script ponctuel ; second passage de ces trois scripts à 13:00:05 : 105 contrôles conformes sur 105 ; au total 541 contrôles conformes sur 541. Publiée sur GitHub le 16/12/2026 : demande de fusion n° 31 (commit `a5f86b7`), `tests` vert (4 min 42 s), analyses CodeQL vertes, CodeQL vert, aucune alerte sur la demande de fusion, fusion `de0ae48`, étiquette `v0.10.2`, publication `v0.10.2` avec l'archive, empreinte relue après téléchargement, 0 alerte CodeQL ouverte après l'analyse de `main` ; 0 alerte Dependabot ouverte ; demandes de fusion de Dependabot n° 8, 14 et 15 fermées comme remplacées, branches supprimées.
 
@@ -124,7 +183,7 @@ Ce qui était attendu, et qui a été relevé à chaque étape :
 | À l'écran | Fenêtre « Nouveautés de l'application » : note 0.10.2 (lignes du transfert et de la carte Sécurité) ; Paramètres › Sécurité ; cadre « Autre entité » sur la fiche d'un courrier ouvert, pour le registre |
 | Retour arrière | Archive 0.10.1 ou 0.10.0 (outils de test seulement en moins) ; archive 0.9.4 comme dit pour la 0.10.0 |
 
-## 6. Version 0.10.1, installée le 16/12/2026, non publiée, remplacée par la 0.10.2
+## 7. Version 0.10.1, installée le 16/12/2026, non publiée, remplacée par la 0.10.2
 
 Installée sur NIXUS le 16/12/2026 par `courrier-deploy`, par Claude depuis le PC du conducteur (contrôle de l'archive : 5 723 071 octets, SHA-256 `5bc06c10c85fb8a86be2d658958fe6e2304b38a56ffa5f8e02374b6a67314e79`, 539 entrées ; sauvegarde, 57 conservées à 12:12:18 ; construction en 3 min 2 s, aucune erreur ; aucune migration ; `API 0.10.1` ; version 0.10.1). Recette `recette-tout.mjs`, une session, de 12:15:23 à 12:18:59 : 541 contrôles conformes sur 541, 0 script en échec ; `recette-v0100.mjs` : 46 sur 46, une reprise après la limite d'écritures (2 s) ; transfert `AC-2026-000228` vers `CPAS-2026-000002`, lu par le compte de test du secrétariat du CPAS, annulé, compte désactivé. Demande de fusion n° 30 (commit `874facb`, 15 `A`, 128 `M`, 1 `D`) : `tests` vert (4 min 13 s), analyses CodeQL faites, CodeQL en échec sur une alerte haute `js/double-escaping` (n° 34, `backend/tests/xlsx-lecteur.js`, lecteur de classeur des tests, hors de l'image) : non fusionnée, fermée, branche supprimée (E121). Journaux dans `projet demo courrier\v0.10.1\journaux` : `build-0101.log`, `up-0101.log`, `recette-0101.log`, les rapports des dix-sept scripts, `pr-0101.md`, `checks-30.log`.
 
@@ -145,7 +204,7 @@ Correctif de la 0.10.0 (E120), dont elle reprend tout le contenu. Aucune ligne d
 | Après l'installation | Comme pour la 0.10.0 : rien n'est réglé dans Paramètres › Sécurité ; aucune alerte ne part tant que la messagerie sortante et des adresses ne sont pas réglées (actions 57 et 69) |
 | Retour arrière | Archive 0.10.0 (scripts de recette seulement en moins) ; archive 0.9.4 comme dit pour la 0.10.0 ; retour complet : restaurer la sauvegarde prise avant la 0.10.0 |
 
-## 7. Version 0.10.0, installée le 16/12/2026, non publiée, remplacée par la 0.10.1
+## 8. Version 0.10.0, installée le 16/12/2026, non publiée, remplacée par la 0.10.1
 
 Installée sur NIXUS le 16/12/2026 par `courrier-deploy`, par Claude depuis le PC du conducteur (contrôle de l'archive : 5 720 274 octets, SHA-256 `80b82faf34a6278b17b07b22b70648d76202189760e7213870ef599cdbc3e75b`, 538 entrées ; sauvegarde, 56 conservées à 11:37:24 ; construction en 2 min 33 s, aucune erreur ; migration `024_transfert_alertes` appliquée ; `API 0.10.0` ; version 0.10.0). Recette `recette-tout.mjs`, une session, de 11:42:56 à 11:46:16 : 510 contrôles conformes, deux scripts en échec, par défaut des scripts et non de l'application (E120) : `recette-v091.mjs`, 10 sur 11 (il cherchait la note de la 0.9.0, sortie des cinq notes gardées avec la note de la 0.10.0) ; `recette-v0100.mjs`, 16 sur 27 (à partir du troisième bloc, ses écritures ont reçu `429 TOO_MANY` de la limite de 120 écritures par minute, atteinte par les seize scripts précédents dans la même minute ; le transfert n'a pas pu être joué). Rien n'est resté sur l'instance hormis un jeton fictif révoqué. Non publiée : la recette de la 0.10.0 n'était pas complète ; la branche préparée sur le PC a été abandonnée avant tout envoi. Journaux dans `projet demo courrier\v0.10.0\journaux` : `build-0100.log`, `up-0100.log`, `recette-0100.log`, les rapports des dix-sept scripts.
 
@@ -166,7 +225,7 @@ Ce qui était attendu à la livraison :
 | Après l'installation | Rien n'est réglé dans Paramètres › Sécurité : aucune alerte ne part tant que la messagerie sortante et des adresses ne sont pas réglées (actions 57 et 69). Un webhook existant en `http` ou vers une adresse interne ne part plus : l'admettre par son hôte dans la carte Sécurité. Sur NIXUS, aucun webhook n'est abonné |
 | Retour arrière | Archive 0.9.4 : la migration 024 n'ajoute que des colonnes, un type de notification et une table, que l'ancien code ignore ; un courrier transféré resterait annulé à l'origine et enregistré à destination. Retour complet : restaurer la sauvegarde prise avant l'installation |
 
-## 8. Version 0.9.4, installée, recettée par scripts et publiée le 16/12/2026
+## 9. Version 0.9.4, installée, recettée par scripts et publiée le 16/12/2026
 
 Installée sur NIXUS le 16/12/2026 par `courrier-deploy`, par Claude depuis le PC du conducteur (contrôle de l'archive : 5 680 787 octets, SHA-256 `84599669f22347b21ff9142ed712e1955f69650b8d1740ab49e2c5fc31656cf6`, 525 entrées ; sauvegarde, 55 conservées à 01:00:38 ; construction en 5 min 43 s, aucune erreur ; aucune migration ; `API 0.9.4` ; version 0.9.4). Recette `recette-tout.mjs`, une session : de 01:07:11 à 01:11:55, 495 contrôles conformes sur 495, 0 script en échec ; `recette-v080.mjs` : 47 sur 47 au premier passage ; `recette-v093.mjs` : 39 sur 39, redirection de HTTP vers HTTPS comprise. Publiée sur GitHub le 16/12/2026 : demande de fusion n° 29 (commit `35fd13b`), `tests` vert (4 min 30 s) et CodeQL vert, aucune alerte sur la demande de fusion, fusion `d43405a`, étiquette `v0.9.4`, publication `v0.9.4` avec l'archive, empreinte relue après téléchargement, 0 alerte CodeQL ouverte après l'analyse de `main`.
 
@@ -188,7 +247,7 @@ Ce qui était attendu, et qui a été relevé à chaque étape :
 | À l'écran | Fenêtre « Nouveautés de l'application » à la première connexion de chaque compte : note 0.9.4 (version technique) ; rien d'autre ne change |
 | Retour arrière | Archive 0.9.3 ou 0.9.2, sans restauration de base |
 
-## 9. Version 0.9.3, installée le 16/12/2026, non publiée, remplacée par la 0.9.4
+## 10. Version 0.9.3, installée le 16/12/2026, non publiée, remplacée par la 0.9.4
 
 Installée sur NIXUS le 16/12/2026 par `courrier-deploy`, par Claude depuis le PC du conducteur (contrôle de l'archive : 5 675 488 octets, SHA-256 `08c8020dd21e80b9b58a73966c4afc14ba43d17b85cd71daabb714c4ca17dac9`, 524 entrées ; sauvegarde, 54 conservées à 00:22:24 ; construction en 6 min 0 s, aucune erreur ; aucune migration ; `API 0.9.3` ; version 0.9.3). Recette `recette-tout.mjs`, une session, de 00:28:55 à 00:33:30 : 494 contrôles conformes sur 495. Un contrôle de `recette-v080.mjs` en échec (« Écran Collège et Bureau permanent : le courrier est à l'écran », 46 sur 47) : course du script, qui lit la page avant l'arrivée de la liste ; second passage de ce script seul : 47 sur 47 (E116). `recette-v093.mjs` : 39 sur 39, redirection de HTTP vers HTTPS comprise. Demande de fusion n° 28 (commit `6317dc9`, 34 `A`, 81 `M`, aucun `D`) : `tests` vert (4 min 13 s), CodeQL en échec sur trois alertes hautes `js/incomplete-sanitization` (n° 31 à 33 : échappement incomplet dans `backend/scripts/doc-reference.js` et `backend/tests/documentation.test.js`, outils de documentation, aucune ligne servie par l'application) : non fusionnée, fermée, branche supprimée (E117). Corrigée par la 0.9.4. Non publiée.
 
@@ -212,7 +271,7 @@ Version technique : documentation dans les trois langues (E13) et grille de séc
 
 Ce que `recette-v093.mjs` laisse sur l'instance : rien. Les deux écritures qu'il tente (sans jeton anti-CSRF, avec un champ inconnu) sont refusées, c'est ce qu'il contrôle.
 
-## 10. Version 0.9.2, installée, recettée par scripts et publiée le 15/12/2026
+## 11. Version 0.9.2, installée, recettée par scripts et publiée le 15/12/2026
 
 Installée sur NIXUS le 15/12/2026 par `courrier-deploy`, par Claude depuis le PC du conducteur (contrôle de l'archive : 5 571 968 octets, SHA-256 `ac0779f33d0a5f049cb82a59e3eac51a519735519ddf908ee35ab0671eeccb91`, 490 entrées ; sauvegarde, 53 conservées à 22:52:54 ; construction en 5 min 34 s, aucune erreur ; aucune migration ; `API 0.9.2` ; version 0.9.2). Recette `recette-tout.mjs`, une session : 41, 5, 36, 69, 37, 49, 21, 15, 9, 16, 26, 27, 47, 47 et 11 contrôles conformes (456), 0 script en échec. Publiée sur GitHub le 15/12/2026 : demande de fusion n° 27 (commit `7ae7cf8`), `tests` (4 min 7 s) et CodeQL verts au premier passage, fusion `fa96e8b`, étiquette `v0.9.2`, publication `v0.9.2` avec l'archive, empreinte relue après téléchargement, 0 alerte CodeQL ouverte après l'analyse de `main`.
 
@@ -234,7 +293,7 @@ Ce qui était attendu, et qui a été relevé à chaque étape :
 | À l'écran | Fenêtre « Nouveautés de l'application » à la première connexion de chaque compte : note 0.9.2 (version technique) ; rien d'autre ne change |
 | Retour arrière | Archive 0.9.1, sans restauration de base |
 
-## 11. Version 0.9.1, installée, recettée par scripts et publiée le 15/12/2026
+## 12. Version 0.9.1, installée, recettée par scripts et publiée le 15/12/2026
 
 Installée sur NIXUS le 15/12/2026 par `courrier-deploy`, par Claude depuis le PC du conducteur (contrôle de l'archive : 5 567 558 octets, SHA-256 `2405e70f40a2792979f75c82a4e559c7125974ebca441eadaf101e4a8d5b90cc`, 487 entrées ; sauvegarde, 52 conservées à 20:50:48 ; construction en 5 min 33 s, aucune erreur ; aucune migration nouvelle ; `API 0.9.1` ; version 0.9.1). Recette `recette-tout.mjs`, une session : 41, 5, 36, 69, 37, 49, 21, 15, 9, 16, 26, 27, 47, 47 et 11 contrôles conformes (456), 0 script en échec ; `recette-v090.mjs` repasse à 47 sur 47. Publiée sur GitHub le 15/12/2026 : demande de fusion n° 26 (commit `33b0638`, 14 `A`, 94 `M`, aucun `D`), CodeQL vert, `tests` vert au second passage (premier passage : les 413 tests d'écran réussis, mais une erreur hors test pendant `suppleances.test.tsx`, test préexistant instable, E114), fusion `907c83a`, étiquette `v0.9.1`, publication `v0.9.1` avec l'archive, empreinte relue après téléchargement, 0 alerte CodeQL ouverte après l'analyse de `main`.
 
@@ -256,7 +315,7 @@ Ce qui était attendu, et qui a été relevé à chaque étape :
 
 Ce que `recette-v091.mjs` laisse sur l'instance : une question fictive de la FAQ locale, désactivée ; deux lignes d'historique de configuration (un export, un import sans changement).
 
-## 12. Version 0.9.0, installée le 15/12/2026, non publiée, remplacée par la 0.9.1
+## 13. Version 0.9.0, installée le 15/12/2026, non publiée, remplacée par la 0.9.1
 
 Installée sur NIXUS le 15/12/2026 par `courrier-deploy` (contrôle de l'archive : 5 558 814 octets, SHA-256 `4befa94d…eed4553b3`, 485 entrées ; sauvegarde, 51 conservées à 20:03:26 ; construction en 6 min 25 s, aucune erreur ; migration 023 appliquée ; version 0.9.0 ; adresses OAuth annoncées avec le port de l'instance : E109 vérifié derrière le vrai nginx). Recette `recette-tout.mjs` : 442 contrôles conformes sur 445. Trois contrôles de `recette-v090.mjs` en échec pour un même défaut : l'import du fichier tout juste exporté annonçait une mise à jour et l'a faite (la question n° 2 de la FAQ locale, « Question de recette automatique (ne pas garder) », fictive et désactivée, créée par une recette du 17/11/2026 avec des espaces de bord : l'import l'a rognée, sans autre effet). Défaut E113, corrigé par la 0.9.1. Demande de fusion n° 25 : contrôles verts, non fusionnée, fermée au profit de celle de la 0.9.1. Non publiée.
 
@@ -278,7 +337,7 @@ Migration 023 (sauvegarde obligatoire ; sept colonnes et une table ajoutées, au
 | Après l'installation | Aucune durée générale n'est réglée sur NIXUS : la conservation n'efface rien de plus. La recette pose puis retire une durée de 100 ans, exporte la configuration et réimporte le même fichier (aucun changement, deux lignes d'historique) ; elle n'inscrit pas la note de version comme lue |
 | Retour arrière | Archive 0.8.0 sans restauration de base : la 0.8.0 ignore les colonnes et la table de la migration 023 ; la sauvegarde reste là en cas de doute |
 
-## 13. Version 0.8.0, installée, recettée par scripts et publiée le 15/12/2026
+## 14. Version 0.8.0, installée, recettée par scripts et publiée le 15/12/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -309,7 +368,7 @@ Migration 022 (sauvegarde obligatoire ; onze tables ajoutées, aucune table exis
 | Après l'installation | Aucun webhook, aucun jeton d'application et aucun assistant n'est réglé sur NIXUS : rien ne sort de l'application. La recette crée puis révoque un jeton et un webhook fictifs, et laisse un client OAuth fictif sans autorisation (effacé après 30 jours) |
 | Retour arrière | Archive 0.7.1 sans restauration de base : la 0.7.1 ignore les tables de la migration 022 ; la sauvegarde reste là en cas de doute |
 
-## 14. Version 0.7.1, installée, recettée par scripts et publiée le 15/12/2026
+## 15. Version 0.7.1, installée, recettée par scripts et publiée le 15/12/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -326,7 +385,7 @@ Ce qui était attendu :
 
 Correctif CodeQL de la 0.7.0 (`services/intake.js`). Aucune migration, aucune dépendance changée : construction **sans** `--no-cache`. Même procédure que la 0.7.0 (section 15) avec `0_7_1` ; au démarrage, aucune ligne `[DB] Migration` ; `[APP] API 0.7.1 sur le port 3001`. Recette : `recette-tout.mjs` (`recette.mjs` attend désormais 0.7.1), 351 contrôles. Retour arrière : archive 0.7.0.
 
-## 15. Version 0.7.0, installée et recettée par scripts le 15/12/2026, publiée avec la 0.7.1
+## 16. Version 0.7.0, installée et recettée par scripts le 15/12/2026, publiée avec la 0.7.1
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -356,7 +415,7 @@ Migration 021 (sauvegarde obligatoire ; sept tables ajoutées, sept colonnes ajo
 | Après l'installation | La tâche de conservation tourne la nuit : elle n'agit que sur les types qui ont une durée ; aucun type n'en a sur NIXUS. La relève reste éteinte : ne pas la régler avant l'inscription Entra ID dédiée (action 61) |
 | Retour arrière | Archive 0.6.7 sans restauration de base : la 0.6.7 ignore les tables et colonnes de la migration 021 ; la sauvegarde reste là en cas de doute |
 
-## 16. Version 0.6.7, installée, recettée par scripts et publiée le 15/12/2026
+## 17. Version 0.6.7, installée, recettée par scripts et publiée le 15/12/2026
 
 Installée le 15/12/2026 par Claude depuis le PC du conducteur (`courrier-deploy`), après son accord du jour. Résultats relevés :
 
@@ -387,7 +446,7 @@ Migration 020 (sauvegarde obligatoire ; deux tables et deux colonnes ajoutées, 
 | À l'écran | Registre et Bannettes : cases à cocher, étoiles, « Filtres enregistrés » ; onglet « Favoris » ; menu « RGPD » pour l'administrateur et l'auditeur |
 | Retour arrière | Archive 0.6.6 sans restauration de base : la 0.6.6 ignore les tables et colonnes de la migration 020 ; la sauvegarde reste là en cas de doute |
 
-## 17. Version 0.6.6, installée, recettée par scripts et publiée le 15/12/2026
+## 18. Version 0.6.6, installée, recettée par scripts et publiée le 15/12/2026
 
 Installée le 15/12/2026 par Claude depuis le PC du conducteur (`courrier-deploy`), après son accord du jour. Résultats relevés :
 
@@ -418,7 +477,7 @@ Migration 019 (sauvegarde obligatoire ; deux colonnes et un index ajoutés sur `
 | À l'écran | Contacts : bouton « Fiche » sur chaque ligne ; la fiche montre les courriers reçus et envoyés et propose « Fusionner ce doublon dans un autre contact » |
 | Retour arrière | Archive 0.6.5 sans restauration de base : la 0.6.5 ignore les deux colonnes de la migration 019 (un contact fusionné y apparaît simplement désactivé, avec son motif) ; la sauvegarde reste là en cas de doute |
 
-## 18. Version 0.6.5, installée, recettée par scripts et publiée le 15/12/2026
+## 19. Version 0.6.5, installée, recettée par scripts et publiée le 15/12/2026
 
 Installée le 15/12/2026 par Claude depuis le PC du conducteur (`courrier-deploy`, VPN, accord du jour). Résultats relevés :
 
@@ -450,7 +509,7 @@ Migration 018 (sauvegarde obligatoire ; quatre colonnes ajoutées, aucune table 
 | À l'écran | Menu de la personne › « Notifications par courriel » : trois choix ; tant que la messagerie n'est pas réglée, la fenêtre l'annonce |
 | Retour arrière | Archive 0.6.4 sans restauration de base : la 0.6.4 ignore les quatre colonnes de la migration 018 ; la sauvegarde reste là en cas de doute |
 
-## 19. Version 0.6.4, installée, recettée par scripts et publiée le 15/12/2026
+## 20. Version 0.6.4, installée, recettée par scripts et publiée le 15/12/2026
 
 Installée le 15/12/2026 par Claude depuis le PC du conducteur (`courrier-deploy`, VPN), après son accord du jour. Résultats relevés :
 
@@ -482,7 +541,7 @@ Aucune migration, aucune dépendance changée : construction **sans** `--no-cach
 | À l'écran | Bouton rond en bas à droite : « où déposer un scan ? » répond et propose « Ouvrir l'écran » pour le registre ; « lijst van postafgifte » répond sur l'envoi en série |
 | Retour arrière | Archive 0.6.3, sans restauration de base : la 0.6.4 ne change pas la base |
 
-## 20. Version 0.6.3, installée, recettée par scripts et publiée le 08/12/2026
+## 21. Version 0.6.3, installée, recettée par scripts et publiée le 08/12/2026
 
 Installée sur NIXUS le 08/12/2026 au soir par Claude depuis le PC du conducteur (`courrier-deploy`, VPN), après un premier essai à 20 h 15 impossible (PC hors réseau de la commune) : archive copiée par `scp`, 4 471 630 octets, SHA-256 `ccacd197…20013e913` identique sur le PC, sur NIXUS et sur GitHub ; 391 entrées ; 43 sauvegardes conservées ; construction sans `--no-cache` en 3 min 20 s environ, code 0, aucune ligne `ERROR` ; `[DB] Migration 017_sortant_document appliquée`, `[APP] API 0.6.3 sur le port 3001` ; deux conteneurs `Up (healthy)`. Recette par `recette-tout.mjs` depuis le PC, mot de passe tapé par le conducteur dans une fenêtre PowerShell, masqué et jamais écrit : une seule session, 41, 5, 36, 69, 37, 49 et 21 contrôles conformes (258). Trace laissée par `recette-v063.mjs` : courriers sortants fictifs `D-AC-2026-000005` (avec un PDF fictif déposé) et `D-AC-2026-000006`, envoyés par la poste par l'envoi en série ; contact fictif désactivé. Publiée sur GitHub le 08/12/2026 : demande de fusion n° 17 (commit `2d8f133`, 11 fichiers nouveaux, 80 modifiés, aucun supprimé), travail `tests` vert au premier passage (3 min 21 s : le test instable ne s'est pas reproduit) ; CodeQL en échec sur 11 alertes nouvelles, analysées et non exploitables (E100) ; fusion `c1c6c25`, étiquette `v0.6.3`, publication avec l'archive, empreinte relue après téléchargement : identique. Le tableau garde ce qui était attendu.
 
@@ -500,7 +559,7 @@ Migration 017 (sauvegarde obligatoire). Aucune dépendance changée : constructi
 | À l'écran | Menu « Envoi en série » pour le registre ; la série du jour, « Imprimer les lettres (PDF) », « Envoyés par la poste », « Liste de dépôt postal (PDF) » ; sur la fiche d'un courrier sortant, le cadre « Document final » ; une lettre avec pied de page tient sur une page |
 | Retour arrière | Archive 0.6.2 sans restauration de base : la migration 017 ajoute une table que la 0.6.2 ignore et une nature d'historique (`document`) que la 0.6.2 affiche sans libellé ; la sauvegarde reste là en cas de doute |
 
-## 21. Version 0.6.2, installée, recettée par scripts et publiée le 08/12/2026
+## 22. Version 0.6.2, installée, recettée par scripts et publiée le 08/12/2026
 
 Installée sur NIXUS le 08/12/2026 par Claude depuis le PC du conducteur (`courrier-deploy`) : archive copiée par `scp`, 4 275 051 octets, SHA-256 `64a51fc2…f783291` identique sur le PC, sur NIXUS et sur GitHub ; 380 entrées ; 42 sauvegardes conservées ; construction sans `--no-cache` en 15 min 39 s (NAS lent), code 0, aucune ligne `ERROR` ; `[DB] Migration 016_demande_enregistrement appliquée`, `[APP] API 0.6.2 sur le port 3001` ; deux conteneurs `Up (healthy)` ; version 0.6.2 servie en HTTPS. Recette par `recette-tout.mjs` depuis le PC : une seule session du compte de recette, 41, 5, 36, 69, 37 et 49 contrôles conformes (237) en 2 min 47 s. Contrôle ponctuel de la demande d'enregistrement complet (`controle-e60.mjs`) : 14 contrôles conformes (refus avant la remise, droit du seul destinataire, refus au registre, demande, seconde demande refusée, notification du registre, note visible du registre ; pli fictif `AC-2026-000051` annulé et compte de test désactivé). Visite guidée vue à l'écran sur le registre (capture du PC) ; la liste « Entité active » n'apparaît pas pour le compte du conducteur, qui n'a de rôle qu'à l'AC (comportement voulu). Publiée sur GitHub le 08/12/2026 : demande de fusion n° 16 (commit `f8d66bf`, 9 fichiers nouveaux, 99 modifiés, aucun supprimé), CodeQL sans alerte nouvelle, travail `tests` d'abord en échec sur un test d'écran instable préexistant (`sortant.test.tsx`, « le modèle s'enregistre pour la langue de l'onglet », valeur lue avant le chargement), vert au second passage ; fusion `4426867`, étiquette `v0.6.2`, publication avec l'archive ; les deux alertes CodeQL de E98 sont fermées (10 alertes ouvertes, toutes sur `pieces.js`). Le tableau garde ce qui était attendu.
 
@@ -518,7 +577,7 @@ Migration 016 (sauvegarde obligatoire). Aucune dépendance changée : constructi
 | À l'écran | Liste « Entité active » dans l'en-tête (compte avec deux entités) ; visite guidée à la première ouverture du registre ; « ? » ouvre la liste des raccourcis ; demande d'enregistrement complet d'un pli par son destinataire, notification au registre |
 | Retour arrière | Archive 0.6.1 sans restauration de base : la migration 016 n'ajoute que trois colonnes et une nature de notification permise, que la 0.6.1 ignore ; la sauvegarde reste là en cas de doute |
 
-## 22. Version 0.6.1, installée, recettée par scripts et publiée le 08/12/2026
+## 23. Version 0.6.1, installée, recettée par scripts et publiée le 08/12/2026
 
 Installée sur NIXUS le 08/12/2026 : archive copiée depuis le PC par `scp` (empreinte relue sur NIXUS, identique), 41 sauvegardes conservées (rotation), 402 entrées, ancien code retiré, ligne `LOGIN_RATE_MAX=1000` ajoutée à `.env` (`APP_ENVIRONMENT=acceptance` présent), construction avec `--no-cache` en 9 min (deux constructions simultanées, aucune ligne `ERROR`), deux conteneurs `Up (healthy)`, `[APP] API 0.6.1 sur le port 3001`, aucune migration, version 0.6.1 servie en HTTPS. Commandes lancées par Claude depuis le PC du conducteur, par le programme `courrier-deploy` (DECISIONS.md, 08/12/2026 ; E97). Recette par scripts le jour même : 41, 5, 36, 69, 37 et 49 contrôles conformes (237), sans attente entre les scripts (le réglage `LOGIN_RATE_MAX` agit) ; `recette-faq.mjs` interrompu au premier passage par une course de navigation (page d'accueil pendant l'ouverture du registre), conforme au second. Export Excel ouvert dans Microsoft Excel 16.0 sur le PC : aucune réparation, feuille « Registre des entrées », en-têtes en gras, première ligne figée, filtre. Publiée sur GitHub le 08/12/2026 (demande de fusion n° 13, fusion `73f5de6`, étiquette `v0.6.1`, publication avec l'archive jointe), avec tout le contenu de la 0.6.0. Le tableau garde ce qui était attendu.
 
@@ -538,7 +597,7 @@ Aucune migration. Dépendances changées (`exceljs` sort de l'image, `react-rout
 | Retour à la limite du standard | Retirer la ligne `LOGIN_RATE_MAX` de `.env`, puis `sudo docker compose up -d` : la limite revient à 15, sans nouvelle version |
 | Retour arrière | Archive 0.6.0, sans restauration de base (aucune migration) |
 
-## 23. Version 0.6.0, installée le 25/11/2026, recettée par scripts le 08/12/2026, publiée avec la 0.6.1
+## 24. Version 0.6.0, installée le 25/11/2026, recettée par scripts le 08/12/2026, publiée avec la 0.6.1
 
 Faits de l'installation du 25/11/2026 : empreinte identique sur NIXUS ; 47 sauvegardes conservées ; 409 entrées dans l'archive ; construction avec `--no-cache` en 3 min 13 s (15:50:15 à 15:53:28), 30 étapes, aucune erreur ; `courrier-api` Healthy en 79,9 s, `courrier-web` Started ; migrations 012 à 015 appliquées ; version 0.6.0 servie en HTTPS ; aucun conteneur `courrier-db`. Recette par scripts du 08/12/2026, depuis le PC du projet (`C:\dev\recette-060`, `playwright` 1.64.1) : 41, 5, 36, 69, 37 et 49 contrôles conformes ; deux défauts des scripts corrigés en 0.6.1 (`ECARTS-CDC.md`, section 4) ; la limite de 15 connexions par quart d'heure a été atteinte au cinquième script (attente d'un quart d'heure). Trace laissée : le courrier sortant fictif `D-AC-2026-000001`.
 
@@ -558,7 +617,7 @@ Version unique (E94). Migrations 012 à 015, dépendances ajoutées (`exceljs`, 
 | Réglages après installation | Administration › Paramètres › Messagerie sortante : seulement avec le serveur SMTP du service informatique, puis « Envoyer un message d'essai » ; Types de courrier › Modèles de message, Lettre et circuit ; Services › contact |
 | Retour arrière | Archive 0.5.0 **avec** restauration de la base de la sauvegarde (les migrations 012 à 015 ont changé le schéma) ; `docker-compose.yml` et `backup.sh` de la 0.5.0 reviennent avec l'archive |
 
-## 24. Version 0.5.0, installée le 24/11/2026, recettée par script et à l'écran, publiée
+## 25. Version 0.5.0, installée le 24/11/2026, recettée par script et à l'écran, publiée
 
 Déployée le 24/11/2026 (46 sauvegardes, construction en 8 min 7 s, `courrier-api` Healthy en 61,1 s, migration 011 appliquée au démarrage, API 0.5.0, `docker compose ps` : deux conteneurs `Up (healthy)`) ; recettée par script sur NIXUS : 38, 5, 69, 36 et 37 contrôles conformes. Publiée : demande de fusion n° 12, fusion `9e9397b`, étiquette `v0.5.0`, empreinte identique sur le PC, sur NIXUS et sur GitHub. Le tableau garde ce qui était attendu.
 
@@ -574,7 +633,7 @@ Déployée le 24/11/2026 (46 sauvegardes, construction en 8 min 7 s, `courrier-a
 | Scripts de recette (PC) | `recette.mjs` 38 contrôles ; `recette-faq.mjs` 5 ; `recette-agent.mjs` 69 ; `recette-e55.mjs` ; `recette-confidentialite.mjs` (sur la démonstration : 36 et 37) ; les comptes de test se désactivent et les courriers fictifs s'annulent à la fin |
 | Retour arrière | Archive 0.4.1, **avec** restauration de la base de la sauvegarde (la migration 011 a changé le schéma) |
 
-## 25. Version 0.4.1, installée le 24/11/2026, recettée par script (remplace la 0.4.0, installée le 17/11/2026)
+## 26. Version 0.4.1, installée le 24/11/2026, recettée par script (remplace la 0.4.0, installée le 17/11/2026)
 
 Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-api` Healthy en 60,6 s, aucune migration appliquée : la 010 datait du 17/11/2026) ; recettée par script et à la main ; publiée (demande de fusion n° 11, `bb5e03c`). Le tableau garde ce qui était attendu.
 
@@ -589,7 +648,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Scripts de recette (PC) | `recette.mjs` 38 contrôles ; `recette-faq.mjs` 5 ; `recette-agent.mjs` 69 (sur la démonstration) ; les comptes de test se désactivent et le courrier fictif s'annule à la fin |
 | Retour arrière | Archive 0.3.1, avec restauration de la base de la sauvegarde (la migration 010 a changé le schéma) : sans restauration, la 0.3.1 verrait comme « enregistrés » les courriers déjà pris en charge ou clos |
 
-## 26. Version 0.3.1, déployée, recettée par script et publiée le 17/11/2026
+## 27. Version 0.3.1, déployée, recettée par script et publiée le 17/11/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -605,7 +664,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Constats | Alerte Dependabot n° 30 (1 modérée) signalée par GitHub au `push` ; nouvelle branche `dependabot/npm_and_yarn/frontend/multi-…` ; `gh` installé sur le PC pendant la publication ; un courrier fictif de l'AC annulé et trois comptes désactivés restent sur l'instance d'acceptance (données fictives) |
 | Incidents de procédure | `git diff` resté dans le lecteur paginé (`(END)`) : rejoué avec `--no-pager` ; aucun effet sur les données |
 
-## 27. Version 0.3.0, déployée le 17/11/2026, non publiée, remplacée par la 0.3.1
+## 28. Version 0.3.0, déployée le 17/11/2026, non publiée, remplacée par la 0.3.1
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -619,7 +678,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Script `recette-agent.mjs` | Non joué sur la 0.3.0 : écrit après l'installation, il a trouvé sur la démonstration le défaut corrigé en 0.3.1 ; à jouer sur la 0.3.1 |
 | Constats | Contrôle manuel dans le navigateur remplacé par des scripts à la demande du conducteur ; aucun incident de procédure |
 
-## 28. Version 0.2.9, déployée, recettée et publiée le 17/11/2026
+## 29. Version 0.2.9, déployée, recettée et publiée le 17/11/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -635,7 +694,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Constats | La question de FAQ d'essai créée à la main reste active sur l'instance d'acceptance (« Que faire d'une enveloppe abîmée ? (essai) ») ; GitHub ne rappelle plus l'alerte Dependabot n° 29 (E38) ; annonce de GitHub : double authentification obligatoire après le 12/12/2026 |
 | Incidents de procédure | Deux commandes PowerShell tapées dans la session SSH puis une phrase terminée par un point copiée dans une commande (`-3.`) : refusées sans effet ; commande de recette lancée avant d'avoir renseigné l'adresse : sans effet |
 
-## 29. Version 0.2.8, déployée le 17/11/2026, non publiée, remplacée par la 0.2.9
+## 30. Version 0.2.8, déployée le 17/11/2026, non publiée, remplacée par la 0.2.9
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -649,7 +708,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Dépôt GitHub | Non publiée : remplacée par la 0.2.9 |
 | Incidents de procédure | Mes fichiers de travail ont été réinitialisés entre deux sessions : reconstruits à partir de l'archive livrée, identique à celle installée (même taille) ; Claude ne peut pas atteindre l'adresse interne de NIXUS |
 
-## 30. Version 0.2.7, déployée, recettée et publiée le 03/11/2026
+## 31. Version 0.2.7, déployée, recettée et publiée le 03/11/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -665,7 +724,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Constats | Alerte Dependabot n° 29 (1 modérée) toujours signalée à l'envoi, non examinée (E38) |
 | Incidents de procédure | Une sortie de commande (« Started 66.2s ») collée dans le terminal : refusée par le NAS, sans effet |
 
-## 31. Version 0.2.6, déployée, recettée et publiée le 03/11/2026
+## 32. Version 0.2.6, déployée, recettée et publiée le 03/11/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -680,7 +739,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Constats | À l'envoi, GitHub signale une alerte Dependabot n° 29 (1 modérée, branche principale), non examinée (E38) |
 | Incidents de procédure | Archive rangée par le navigateur dans un dossier OneDrive (`files1427`) : retrouvée par `Get-ChildItem`, copiée dans `Téléchargements`, empreinte vérifiée avant l'extraction (règle 9) |
 
-## 32. Version 0.2.5, déployée, recettée et publiée le 03/11/2026
+## 33. Version 0.2.5, déployée, recettée et publiée le 03/11/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -695,7 +754,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Constats | Code scanning : 10 alertes ouvertes, toutes sur `pieces.js` (E25), 1 fermée (`ci.yml`, E28) |
 | Incidents de procédure | `cd C:\dev\...` tapé dans la session SSH de NIXUS : sans effet, règle 9 ajoutée ; archive rangée par le navigateur dans un dossier OneDrive et non dans `Téléchargements` : copiée avant la section 5 |
 
-## 33. Version 0.2.4, déployée, recettée et publiée le 27/10/2026
+## 34. Version 0.2.4, déployée, recettée et publiée le 27/10/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -708,7 +767,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Dépôt GitHub | Branche `version/v0.2.4` (commit `8cbd53c`), demande de fusion #3, travail « tests » réussi en 49 s, fusion `0415b2f`, branche supprimée, étiquette `v0.2.4`, publication `v0.2.4` immuable « Latest » avec `courrier-v0_2_4.tar.gz` ; empreinte SHA-256 `e79cdfaa6f087dbe88f3d8e50633def06ca5845dd61f57ca6dccf8ad4b4cfaf5` identique sur le PC et sur GitHub (début relevé à l'écran) |
 | Constats | Demandes de fusion ouvertes : 0 (3 fermées dont #1 et #2 de Dependabot) ; alertes Dependabot : 28 fermées, 0 ouverte ; Code scanning : 11 ouvertes, soit les 10 de `pieces.js` (E25) et une nouvelle « Workflow does not contain permissions » (gravité moyenne, `ci.yml` ligne 8, E28) |
 
-## 34. Version 0.2.3, déployée le 27/10/2026, défaut relevé à la recette, remplacée par la 0.2.4
+## 35. Version 0.2.3, déployée le 27/10/2026, défaut relevé à la recette, remplacée par la 0.2.4
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -721,7 +780,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Dépôt GitHub | Non publiée : le défaut a été relevé avant l'envoi |
 | Fichier laissé dans la file | `Pièce fictive.pdf` déposé pendant la recette, non enregistré : il reste dans la file « À enregistrer » de l'entité AC |
 
-## 35. Version 0.2.2, déployée et recettée le 27/10/2026
+## 36. Version 0.2.2, déployée et recettée le 27/10/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -736,7 +795,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Constats | Dependabot a ouvert deux demandes de fusion (#1 `@vitest/mocker` et `vitest`, #2 `vite`) et CodeQL s'est configuré tout seul ; l'onglet « Security and quality » affiche 38 signalements : 0 secret, 28 Dependabot (10 hautes sur `multer`, 15 sur `vite`, `launch-editor`, `vitest`, `esbuild`), 10 CodeQL sur `pieces.js` ; rien n'est fermé |
 | Protection de `main` | Règle `protection-main` créée et active : demande de fusion, travail « tests » obligatoire, suppression et `--force` interdits, liste de contournement vide, cible `main` |
 
-## 36. Version 0.2.1, déployée le 20/10/2026, recettée le 27/10/2026
+## 37. Version 0.2.1, déployée le 20/10/2026, recettée le 27/10/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -747,7 +806,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Version et compte | `{"data":{"version":"0.2.1"},"meta":{"envelope":1,"version":"0.2.1"}}` ; `id -u` = `10001` |
 | Liste de contrôle à l'écran (27/10/2026) | 6 points sur 6 conformes : version et données conservées ; TIFF glissé refusé avec « Fichier TIFF refusé : réglez le copieur pour produire des PDF. » ; enregistrement depuis la file (`AC-2026-000004`, puis `AC-2026-000005`) et grande barre verte effacée au dépôt suivant ; trombone de `AC-2026-000004` passé à « 2 » sans rechargement ; onglet « Issues » de Chrome à 0 erreur et 0 avertissement (20 remarques d'information, écart E23) ; mention « Valeur livrée » présente après enregistrement |
 
-## 37. Version 0.2.0, déployée le 20/10/2026
+## 38. Version 0.2.0, déployée le 20/10/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -763,7 +822,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Liste de contrôle à l'écran | 12 points conformes sur 13 : version et menus, données conservées, aperçu PDF lisible dans Chrome, enregistrement depuis la file (`AC-2026-000003`), rejet avec motif, registre et fiche (téléchargement de 668 octets, identique), ajout d'un fichier à `AC-2026-000002`, journal de l'auditeur, taille maximale réglable (refus à 1 Mo), néerlandais, thème sombre, affichage étroit (501 px). Non conforme : point 5 (TIFF écarté sans message). Relevé en marge du point 8 : trombone du registre non mis à jour sans F5. Console : huit signalements d'étiquettes. Corrigés en 0.2.1 |
 | Comptes | « Test Auditeur » (AC · Auditeur) créé pour le point 9, puis désactivé ; son mot de passe est passé dans la conversation |
 
-## 38. Version 0.1.1, déployée le 20/10/2026
+## 39. Version 0.1.1, déployée le 20/10/2026
 
 | Étape | Résultat relevé |
 | --- | --- |
@@ -777,7 +836,7 @@ Déployée le 24/11/2026 (44 sauvegardes, construction en 2 min 23 s, `courrier-
 | Liste de contrôle à l'écran | 8 points sur 8 conformes : onglet « Courrier » et « Briefwisseling », nom de l'administration sur deux lignes, v0.1.1, cadre « Entités », services sans « NL à valider » avec RD et SCAD renommés, seul « Fermer » après création d'un compte, menu mis à jour sans F5, « Inkomende post » entier, données conservées |
 | Comptes | « Version Essai » créé pour le test, puis désactivé |
 
-## 39. Version 0.1.0, installée le 13/10/2026
+## 40. Version 0.1.0, installée le 13/10/2026
 
 | Étape | Résultat relevé |
 | --- | --- |

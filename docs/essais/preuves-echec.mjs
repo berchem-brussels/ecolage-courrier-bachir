@@ -213,6 +213,12 @@ const SERVEUR = [
   // Version 0.11.2 : alerte Dependabot n° 41 sur vite (E126).
   ['0.11.2 · Verrou : vite 8.3.5, touché par l’avis, accepté', 'frontend/package-lock.json', '"node_modules/vite": {\n      "version": "8.3.8"', '"node_modules/vite": {\n      "version": "8.3.5"', ['depot.test.js']],
   ['0.11.2 · Plage : vite « ^8.3.5 » accepté dans package.json', 'frontend/package.json', '"vite": "^8.3.8"', '"vite": "^8.3.5"', ['depot.test.js']],
+  // Version 0.11.3 : session, rôles et suppléances lus une seule fois par requête (E128).
+  ['0.11.3 · Session relue à chaque routeur traversé', `${B}auth.js`, '  if (req[CHECKED] === true && req.user) return next();\n', '', ['requetes.test.js']],
+  ['0.11.3 · Contrôle de session non gardé sur la requête', `${B}auth.js`, '  req[CHECKED] = true;\n', '', ['requetes.test.js']],
+  ['0.11.3 · Réglages relus à chaque appel dans une requête', `${B}instance.js`, '  if (!store.settings) store.settings = readSettings();\n  return structuredClone(store.settings);', '  return readSettings();', ['requetes.test.js']],
+  ['0.11.3 · Fichier de tests absent de npm test (jamais joué en CI)', 'backend/package.json', 'tests/idor.test.js tests/requetes.test.js', 'tests/idor.test.js', ['depot.test.js']],
+  ['0.11.3 · Réglage écrit, ancienne valeur servie dans la même requête', `${B}services/settings.js`, '  settingsWritten();\n  db.transaction(() => {', '  db.transaction(() => {', ['requetes.test.js']],
 ];
 
 const INTERFACE = [
@@ -296,6 +302,8 @@ const INTERFACE = [
   ['0.11.1 · Menu de la personne : choix actif non dit', `${F}components/AppLayout.tsx`, "{on && <span className=\"sr-only\">({t('layout.current')})</span>}", '', ['entete.test.tsx']],
   ['0.11.1 · Mode d’emploi : nom de l’icône lu avec les boutons', `${F}pages/HelpPage.tsx`, '<Button block icon={<PrinterOutlined aria-hidden />}', '<Button block icon={<PrinterOutlined />}', ['aide.test.tsx']],
   ['0.11.0 · Aide : « Où le trouver » absent de la fiche', `${F}help/TopicView.tsx`, '{where && <Paragraph className="help-where">', '{false && <Paragraph className="help-where">', ['aide.test.tsx']],
+  // Version 0.11.3 : repère de fin de chargement de la fiche, attendu par les scripts de recette (E128).
+  ['0.11.3 · Fiche dite complète avant la réponse du serveur', `${F}components/MailDrawer.tsx`, "data-fiche={full && mail.id === full.id ? 'complete' : 'partielle'}", 'data-fiche="complete"', ['confidentialite.test.tsx']],
 ];
 
 const which = process.argv[2];

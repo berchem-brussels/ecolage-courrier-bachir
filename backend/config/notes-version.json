@@ -1,5 +1,33 @@
 [
   {
+    "version": "0.11.3",
+    "date": "2026-12-17",
+    "fr": {
+      "title": "Ce qui change dans la version 0.11.3",
+      "items": [
+        {
+          "text": "La fiche du courrier et les bannettes s’affichent plus vite : le serveur ne relit plus vos droits plusieurs fois pour une même demande."
+        },
+        {
+          "text": "Administration : la session, les rôles et les suppléances sont lus une seule fois par requête (moins de requêtes vers la base PostgreSQL) ; scripts de recette plus robustes ; aucune action à faire.",
+          "admin": true
+        }
+      ]
+    },
+    "nl": {
+      "title": "Wat verandert in versie 0.11.3",
+      "items": [
+        {
+          "text": "De fiche van de brief en de postbakken worden sneller getoond: de server leest uw rechten niet langer meermaals voor eenzelfde aanvraag."
+        },
+        {
+          "text": "Beheer: de sessie, de rollen en de vervangingen worden één keer per aanvraag gelezen (minder aanvragen naar de PostgreSQL-databank); robuustere testscripts; er is niets te doen.",
+          "admin": true
+        }
+      ]
+    }
+  },
+  {
     "version": "0.11.2",
     "date": "2026-12-17",
     "fr": {
@@ -9,7 +37,7 @@
           "text": "Version technique : rien ne change dans vos écrans ni dans votre façon de travailler."
         },
         {
-          "text": "Administration : mise à jour de sécurité de l’outil qui construit l’interface (vite 8.4.4) ; aucune action à faire.",
+          "text": "Administration : mise à jour de sécurité de l’outil qui construit l’interface (vite 8.3.8) ; aucune action à faire.",
           "admin": true
         }
       ]
@@ -21,7 +49,7 @@
           "text": "Technische versie: er verandert niets in uw schermen of in uw manier van werken."
         },
         {
-          "text": "Beheer: beveiligingsupdate van het hulpmiddel dat de interface bouwt (vite 8.4.4); er is niets te doen.",
+          "text": "Beheer: beveiligingsupdate van het hulpmiddel dat de interface bouwt (vite 8.3.8); er is niets te doen.",
           "admin": true
         }
       ]
