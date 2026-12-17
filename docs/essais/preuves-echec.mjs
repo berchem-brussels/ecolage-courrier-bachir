@@ -210,6 +210,9 @@ const SERVEUR = [
   ['0.10.2 · Lecteur de classeur : nom de feuille décodé en chaîne (double décodage)', 'backend/tests/xlsx-lecteur.js', "String(v).replace(/&(amp|lt|gt|quot|apos);/g, (m, e) => XML_ENTITIES[e])", "String(v).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"')", ['xlsx-writer.test.js']],
   // Version 0.11.0 : organisation du menu gardée sur le compte (kit de Renaud).
   ['0.11.0 · Organisation du menu : valeur quelconque acceptée', `${B}schemas.js`, "ui_menu_view: T.en('themes', 'journey'), ", "ui_menu_view: { type: 'string', maxLength: 40 }, ", ['api.test.js']],
+  // Version 0.11.2 : alerte Dependabot n° 41 sur vite (E126).
+  ['0.11.2 · Verrou : vite 8.3.5, touché par l’avis, accepté', 'frontend/package-lock.json', '"node_modules/vite": {\n      "version": "8.3.8"', '"node_modules/vite": {\n      "version": "8.3.5"', ['depot.test.js']],
+  ['0.11.2 · Plage : vite « ^8.3.5 » accepté dans package.json', 'frontend/package.json', '"vite": "^8.3.8"', '"vite": "^8.3.5"', ['depot.test.js']],
 ];
 
 const INTERFACE = [

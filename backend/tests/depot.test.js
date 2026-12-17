@@ -88,3 +88,31 @@ test('GitHub Actions : ci.yml joue toutes les suites de la section 7 sous le nom
   assert.match(y, /working-directory: backend/);
   assert.match(y, /working-directory: frontend/);
 });
+
+// Avis de sécurité connus sur les paquets, outils de développement compris (E126, 0.11.2) : aucune version touchée dans les verrous,
+// ni comme plancher des plages de package.json (une installation neuve ne doit jamais retomber sur une version touchée).
+// [paquet, première version touchée, version corrigée, avis]
+const AVIS = [
+  ['vite', '8.3.0', '8.3.7', 'GHSA-p4f5-76q4-ffq7, serveur de développement exposé au réseau'],
+];
+const nums = (v) => String(v).replace(/^[\^~>=\s]+/, '').split(/[-+]/)[0].split('.').map(Number);
+const inferieur = (a, b) => { const x = nums(a), y = nums(b); for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]; return false; };
+const touchee = (v, de, corrige) => !inferieur(v, de) && inferieur(v, corrige);
+
+test('verrous et plages : aucune version touchée par un avis de sécurité connu (E126)', () => {
+  const trouvés = [];
+  for (const dir of ['backend', 'frontend']) {
+    const lock = JSON.parse(fs.readFileSync(path.join(ROOT, dir, 'package-lock.json'), 'utf8'));
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, dir, 'package.json'), 'utf8'));
+    const plages = { ...pkg.dependencies, ...pkg.devDependencies };
+    for (const [nom, de, corrige, avis] of AVIS) {
+      for (const [clé, p] of Object.entries(lock.packages || {})) {
+        if ((clé === `node_modules/${nom}` || clé.endsWith(`/node_modules/${nom}`)) && p.version && touchee(p.version, de, corrige)) {
+          trouvés.push(`${dir}/package-lock.json : ${nom} ${p.version} (${avis} ; corrigé en ${corrige})`);
+        }
+      }
+      if (plages[nom] && touchee(plages[nom], de, corrige)) trouvés.push(`${dir}/package.json : ${nom} « ${plages[nom]} » (${avis} ; corrigé en ${corrige})`);
+    }
+  }
+  assert.deepEqual(trouvés, []);
+});
