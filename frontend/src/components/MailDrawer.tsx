@@ -131,7 +131,9 @@ export default function MailDrawer({ mail: row, onClose, onChanged, onReturned }
   return (
     <Drawer open={!!mail} width={Math.min(wide ? 1200 : 560, window.innerWidth)} title={t('mail.detail')} onClose={onClose} destroyOnClose>
       {mail && (
-        <Row gutter={24}>
+        // 0.11.3 (E128) : « complete » une fois la fiche relue par le serveur (droits, cadres, objet) ; les scripts de recette l'attendent
+        // au lieu d'une pause fixe, trop courte quand la base répond lentement.
+        <Row gutter={24} data-fiche={full && mail.id === full.id ? 'complete' : 'partielle'}>
         {wide && <Col lg={13}>{files}</Col>}
         <Col xs={24} lg={wide ? 11 : 24}>
           <Typography.Title level={2} style={{ fontSize: 24, marginTop: 0 }}>{mail.number} {mail.status !== 'annule' && <FavoriteStar key={`${mail.id}-${mail.favorite ? 1 : 0}`} id={mail.id} value={!!mail.favorite} size="middle" />}</Typography.Title>

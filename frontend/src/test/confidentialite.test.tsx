@@ -310,4 +310,14 @@ describe('fiche d’un pli confidentiel (E82, E83, E84)', () => {
     expect(screen.queryByText(/et ses fichiers/)).toBeNull();
     expect(screen.queryByText('Ajouter un fichier à ce courrier')).toBeNull();
   });
+
+  it('0.11.3 (E128) : la fiche se dit « partielle » tant que le serveur ne l’a pas relue, « complete » ensuite (repère des scripts de recette)', async () => {
+    const reader = { ...row, confidentiality: 'normal', subject: 'Objet normal', rights: {} };
+    answer = reader;
+    render(wrap(<MailDrawer mail={reader as never} onClose={() => {}} onChanged={() => {}} />));
+    expect(document.querySelector('[data-fiche="partielle"]')).toBeTruthy();
+    expect(document.querySelector('[data-fiche="complete"]')).toBeNull();
+    await waitFor(() => expect(document.querySelector('[data-fiche="complete"]')).toBeTruthy());
+    expect(screen.getByText('Vous pouvez lire ce courrier et ses fichiers. Seul le secrétariat le modifie, l’attribue ou l’annule.')).toBeTruthy();
+  });
 });

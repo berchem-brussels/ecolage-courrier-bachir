@@ -75,6 +75,7 @@ function isSet(key) {
 function setSetting(key, value) {
   if (!(key in DEFAULTS)) throw new Error(`Paramètre inconnu : ${key}`);
   const stored = SECRETS.has(key) ? encrypt(value) : String(value);
+  require('./instance').settingsWritten();
   getDb().prepare(`INSERT INTO app_settings (key, value, updated_at) VALUES (?, ?, datetime('now'))
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`).run(key, stored);
 }

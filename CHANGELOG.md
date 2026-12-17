@@ -1,8 +1,26 @@
 # Historique des versions
 
-Application courrier · version 0.11.2 · historique au 17/12/2026
+Application courrier · version 0.11.3 · historique au 17/12/2026
 
-## 0.11.2 du 17/12/2026, livrée, à installer et recetter (version de sécurité)
+## 0.11.3 du 17/12/2026, livrée, à installer et recetter (rapidité sur PostgreSQL)
+
+Lancée sans « go » (règle 24) après la bascule de NIXUS vers PostgreSQL. Aucune migration ; aucun écran ne change, hormis la note de version.
+
+- **Session une fois par requête (E128)** : `auth.js` garde sur la requête un contrôle de session réussi ; la session, les rôles et les suppléances ne sont plus relus à chaque routeur traversé (jusqu'à douze fois). Un refus arrête la requête comme avant ; le jeton anti-CSRF est contrôlé au premier passage.
+- **Réglages une fois par requête** : `instance.js` garde les réglages le temps d'une requête (`AsyncLocalStorage` de Node) ; une requête qui écrit un réglage les relit à chaque appel.
+- **Nombre de requêtes SQL** : `requetes.test.js`, sur sql.js et sur PostgreSQL : fiche d'un courrier 24 et 26 requêtes au lieu de 69 ; plafond par route ; quatre preuves d'échec détectées.
+- **Garde de la CI** : `depot.test.js` vérifie que `npm test` joue chaque fichier de tests du serveur ; une preuve d'échec détectée.
+- **Fiche** : repère invisible `data-fiche` (« partielle », puis « complete ») ; une preuve d'échec détectée.
+- **Scripts de recette** : fiche attendue au lieu d'une pause fixe (`recette-agent.mjs`, `recette.mjs`, `recette-e55.mjs`, `recette-parcours.mjs`, `recette-v063.mjs`) ; `bareFetch` rejoue une requête sans session refusée par la limite (E127, `recette-v080.mjs`, `recette-v090.mjs`) ; `mesure-perf.mjs` versé ; `recette.mjs` et `recette-v0110.mjs` attendent la 0.11.3.
+- **Note de version** : 0.11.3 (une ligne pour tous, une d'administration) ; ligne d'administration de la 0.11.2 corrigée (`vite` 8.3.8).
+- **Documentation** : `docs/SECURITE.md` (section 0.11.3), README, référence régénérée (numéro de version).
+- **Tests** : serveur 485 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 (cinq nouveaux : quatre dans `requetes.test.js`, un dans `depot.test.js`) ; écrans 455 réussis et 1 ignoré (un nouveau dans `confidentialite.test.tsx`) ; `help:check` 25 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit` complet et de production à 0 dans les deux dossiers ; `help:audit` réussi ; `help:contrast` : 178 mesures, 0 défaut ; preuves d'échec : 6 sur 6 (5 du serveur, 1 de l'interface), jeu complet de 264 motifs présents une fois ; captures refaites (`v0.11.3` au bas du menu). Recette sur l'instance de démonstration avec les limites de NIXUS : dix-huit scripts, 616 contrôles conformes ; en échec, les six contrôles nginx de `recette-v093.mjs`, sans objet sur la démonstration.
+
+## 0.11.2 du 17/12/2026, installée sur NIXUS, recettée par scripts et publiée le 17/12/2026 (version de sécurité)
+
+Installée sur NIXUS le 17/12/2026 par `courrier-deploy`, par Claude depuis le PC du conducteur, dans le cadre de son accord du jour (contrôle de l'archive : 5 793 494 octets, SHA-256 `b8ad2ddf894676b9246be4a7f447fbcf76c23065db6edee0f54918de900a9718`, 556 entrées ; sauvegarde, 61 conservées à 14:10:25 ; construction en 2 min 33 s, code 0, aucune erreur, `npm ci` de l'interface rejoué ; aucune migration ; `API 0.11.2` ; version 0.11.2). Recette `recette-tout.mjs`, une session, de 14:13:16 à 14:18:50 : 622 contrôles conformes ; dix-sept scripts conformes, dont `recette-v093.mjs` (39) et `recette-v0110.mjs` (79) ; `recette-v090.mjs` : 46 conformes, une écriture rejouée après la limite, et 1 en échec : la requête sans session vers le connecteur a reçu `429` de la limite d'écritures au lieu de `401` (défaut du script, E127) ; rejoué seul à 14:19:11 : 47 sur 47 ; au total 623 contrôles conformes sur 623. Publiée sur GitHub le 17/12/2026 : demande de fusion n° 34 (commit `5d8f39b`, 1 `A`, 82 `M`, aucun `D`), `tests` vert, analyses CodeQL et CodeQL verts, aucune alerte CodeQL, fusion `093e05a`, branche supprimée, étiquette `v0.11.2`, publication `v0.11.2` avec l'archive, empreinte relue après téléchargement : identique ; 0 alerte CodeQL ouverte après l'analyse de `main` ; alerte Dependabot n° 41 fermée par GitHub ; demande de fusion de Dependabot n° 32 fermée comme remplacée. Journaux sur le PC, dossier `projet demo courrier\v0.11.2\journaux`.
+
+Après l'installation, le 17/12/2026 de 15:56 à 16:14 : NIXUS passé de sql.js à PostgreSQL 16.15 avec cette version, sans changer une ligne de l'application (`APRES-DEPLOIEMENT.md`, section 1.5) : copie vérifiée, recette 623 contrôles conformes dont `recette-agent.mjs` rejoué seul (E128), vidage `pg_dump` restauré dans une base jetable, comptes identiques ; fiche d'un courrier plus lente sur PostgreSQL, corrigée en 0.11.3 (E128).
 
 Alerte Dependabot n° 41 (critique, E126) sur `vite` 8.3.5, outil de construction de l'interface : son serveur de développement exposé au réseau permettait d'exécuter du code à distance ; sans effet sur NIXUS, où nginx sert les fichiers construits. Aucune ligne de l'application ne change ; aucune migration.
 

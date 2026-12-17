@@ -8,7 +8,7 @@
  */
 const { getDb } = require('../database');
 const { logAudit } = require('../audit');
-const { todayInInstance } = require('../instance');
+const { todayInInstance, settingsWritten } = require('../instance');
 const access = require('./access');
 const attribution = require('./attribution');
 const notifications = require('./notifications');
@@ -71,6 +71,7 @@ function runOncePerDay(today = todayInInstance(), channel = 'job') {
   const last = db.prepare("SELECT value FROM app_settings WHERE key = 'jobs.reminders.last_day'").get();
   if (last && last.value === today) return null;
   const result = run(today);
+  settingsWritten();
   db.prepare("INSERT INTO app_settings (key, value) VALUES ('jobs.reminders.last_day', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')").run(today);
   logAudit(null, 'job.reminders', 'job', null, result, channel);
   return result;

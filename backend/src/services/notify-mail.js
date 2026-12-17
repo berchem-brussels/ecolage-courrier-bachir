@@ -16,7 +16,7 @@ const { logAudit } = require('../audit');
 const { rolesOf } = require('../auth');
 const { canSeeMail } = require('./access');
 const { getSetting } = require('../settings');
-const { instanceSettings, todayInInstance } = require('../instance');
+const { instanceSettings, todayInInstance, settingsWritten } = require('../instance');
 const mailer = require('./mailer');
 
 const MAX_AGE_HOURS = { immediate: 24, quotidien: 48 };
@@ -165,6 +165,7 @@ async function runDigestOncePerDay(now = new Date(), today = todayInInstance()) 
   const last = db.prepare("SELECT value FROM app_settings WHERE key = 'jobs.digest.last_day'").get();
   if (last && last.value === today) return null;
   const result = await flush('quotidien', now);
+  if (result) settingsWritten();
   if (result) db.prepare("INSERT INTO app_settings (key, value) VALUES ('jobs.digest.last_day', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')").run(today);
   return result;
 }

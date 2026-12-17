@@ -89,6 +89,15 @@ test('GitHub Actions : ci.yml joue toutes les suites de la section 7 sous le nom
   assert.match(y, /working-directory: frontend/);
 });
 
+// 0.11.3 : `npm test` (donc la CI) nomme ses fichiers un par un ; un fichier de tests oublié dans la liste ne serait jamais joué
+// (constaté à la construction de la 0.11.3 pour requetes.test.js, avant la livraison).
+test('npm test joue chaque fichier de tests du serveur, et seulement eux', () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'backend', 'package.json'), 'utf8'));
+  const joues = (pkg.scripts.test.match(/tests\/[\w.-]+\.test\.js/g) || []).map((f) => f.slice('tests/'.length)).sort();
+  const presents = fs.readdirSync(path.join(ROOT, 'backend', 'tests')).filter((f) => f.endsWith('.test.js')).sort();
+  assert.deepEqual(joues, presents);
+});
+
 // Avis de sécurité connus sur les paquets, outils de développement compris (E126, 0.11.2) : aucune version touchée dans les verrous,
 // ni comme plancher des plages de package.json (une installation neuve ne doit jamais retomber sur une version touchée).
 // [paquet, première version touchée, version corrigée, avis]

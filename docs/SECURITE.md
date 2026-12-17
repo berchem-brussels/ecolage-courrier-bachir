@@ -1,3 +1,29 @@
+## Version 0.11.3
+
+Rapidité sur PostgreSQL (E128). Une vingtaine de routeurs sont montés sur le même préfixe (`/api/mails` surtout) et chacun pose le contrôle de session : une requête le traversait jusqu'à douze fois et relisait autant de fois la session, les rôles, les suppléances et les réglages. Sur PostgreSQL, chaque lecture fait un aller-retour par le pont : la fiche d'un courrier lançait 69 requêtes SQL et répondait en 0,6 s sur NIXUS.
+
+- **Contrôle de session** (`backend/src/auth.js`) : fait une fois par requête ; un contrôle réussi est gardé sur l'objet de la requête sous une clé `Symbol` que le client ne peut pas poser, ni par un en-tête ni par le corps. Un refus (`NO_TOKEN`, `BAD_TOKEN`, `CSRF`) arrête la requête comme avant ; le jeton anti-CSRF est contrôlé au premier passage, avant tout traitement. Une autre requête refait tout.
+- **Réglages de l'instance** (`backend/src/instance.js`) : lus une fois par requête, dans un espace propre à la requête (`AsyncLocalStorage` de Node, sans dépendance nouvelle), rendus en copie. Dès qu'une requête écrit un réglage, elle ne garde plus rien et relit la table à chaque appel : une valeur écrite, ou annulée avec sa transaction, n'est jamais servie depuis la mémoire. Hors requête (tâches planifiées), rien n'est gardé.
+- **Contrôle** : `backend/tests/requetes.test.js` compte les requêtes SQL réellement exécutées, sur sql.js et sur PostgreSQL : session, rôles et suppléances lus une fois, réglages au plus une fois, plafond par route (fiche 30 et 33, bannette 10, compteurs 15, registre 9, pièces 8) ; une écriture sans jeton anti-CSRF reste refusée ; un réglage écrit est relu à jour dans la même requête.
+- **Garde de la CI** : `npm test` nomme ses fichiers un par un ; `backend/tests/depot.test.js` vérifie que chaque fichier `backend/tests/*.test.js` y figure (un oubli, constaté pour `requetes.test.js` avant la livraison, aurait laissé ces tests hors de la CI).
+
+### Preuves d'échec de la version 0.11.3 (17/12/2026)
+
+`node docs/essais/preuves-echec.mjs serveur 0.11.3` et `node docs/essais/preuves-echec.mjs interface 0.11.3` :
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| 0.11.3 · Session relue à chaque routeur traversé | `src/auth.js` | Détecté (2 en échec) |
+| 0.11.3 · Contrôle de session non gardé sur la requête | `src/auth.js` | Détecté (2 en échec) |
+| 0.11.3 · Réglages relus à chaque appel dans une requête | `src/instance.js` | Détecté (1 en échec) |
+| 0.11.3 · Fichier de tests absent de npm test (jamais joué en CI) | `package.json` | Détecté (1 en échec) |
+| 0.11.3 · Réglage écrit, ancienne valeur servie dans la même requête | `src/services/settings.js` | Détecté (1 en échec) |
+| 0.11.3 · Fiche dite complète avant la réponse du serveur | `src/components/MailDrawer.tsx` | Détecté (1 en échec) |
+
+6 contournements détectés sur 6 (5 du serveur, 1 de l'interface).
+
+Jeu complet vérifié : 264 motifs, tous présents une seule fois dans le code de la 0.11.3.
+
 ## Version 0.11.2
 
 Version de sécurité. Alerte Dependabot n° 41, critique, ouverte sur la branche principale du dépôt le 17/12/2026 (avis GHSA-p4f5-76q4-ffq7, CVE-2026-140097) : le serveur de développement de `vite`, versions 8.3.0 à 8.3.6, exposé au réseau, permet d'exécuter du code à distance. `vite` 8.3.5 était en place depuis la 0.2.3 ; `npm audit` était à 0 à la livraison de la 0.11.1, l'avis est paru ensuite (E126).

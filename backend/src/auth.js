@@ -66,7 +66,16 @@ function sameSecret(a, b) {
   return x.length === y.length && x.length > 0 && crypto.timingSafeEqual(x, y);
 }
 
+/**
+ * 0.11.3 (E128) : une vingtaine de routeurs sont montés sur le même préfixe (`/api/mails` surtout) et chacun pose ce contrôle ; une requête
+ * le traversait jusqu'à douze fois, et relisait autant de fois la session, les rôles, les suppléances et les réglages. Dans une même requête,
+ * le résultat ne change pas (mêmes en-têtes, même cookie) : il est calculé une fois et gardé sur la requête, sous une clé que le client
+ * ne peut pas poser. Seul un contrôle réussi est gardé ; un refus arrête la requête.
+ */
+const CHECKED = Symbol('session-controlee');
+
 function authMiddleware(req, res, next) {
+  if (req[CHECKED] === true && req.user) return next();
   const hdr = req.headers.authorization || '';
   let token = hdr.startsWith('Bearer ') ? hdr.slice(7) : null;
   let byCookie = false;
@@ -84,6 +93,7 @@ function authMiddleware(req, res, next) {
     return fail(res, req, 403, 'CSRF');
   }
   req.user = { ...rolesOf(row.id), id: row.id, email: row.email, role: row.user_role, lang: row.preferred_lang, sid };
+  req[CHECKED] = true;
   next();
 }
 

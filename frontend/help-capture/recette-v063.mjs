@@ -84,7 +84,9 @@ try {
     ok('1. Le document se lit en PDF, en ligne', rd.status === 200 && rd.head === '%PDF-' && /^inline/.test(rd.disposition), `HTTP ${rd.status} ${rd.type}`);
     const sub = await api('POST', `/api/outgoing/${first}/submit`);
     ok('1. Validé et numéroté ; le document reste déposé', sub.status === 200 && sub.body.data.status === 'valide' && !!sub.body.data.document, sub.body && sub.body.data ? `${sub.body.data.status} ${sub.body.data.number}` : `HTTP ${sub.status}`);
-    await page.goto(`${BASE}/sortant?ouvrir=${first}`); await page.waitForSelector('.ant-drawer'); await pause(1500);
+    await page.goto(`${BASE}/sortant?ouvrir=${first}`); await page.waitForSelector('.ant-drawer');
+    // 0.11.3 (E128) : on attend le cadre lui-même au lieu d'une pause fixe (fiche relue par le serveur).
+    await page.getByText('Ouvrir le document').first().waitFor({ timeout: 20000 }).catch(() => {});
     const txt = await page.locator('.ant-drawer').innerText();
     ok('1. À l’écran, la fiche montre le cadre « Document final », le nom du fichier et le lien « Ouvrir le document »', txt.includes('Document final') && txt.includes('Lettre signée (recette).pdf') && txt.includes('Ouvrir le document'));
   });

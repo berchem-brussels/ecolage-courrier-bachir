@@ -11,7 +11,7 @@
  * Résultat : une ligne OK ou ÉCHEC par contrôle et un rapport rapport-agent.txt.
  */
 import { chromium } from 'playwright';
-import { menuEntries, reuseSession } from './session.mjs';
+import { ficheChargee, menuEntries, reuseSession } from './session.mjs';
 import crypto from 'crypto';
 import fs from 'fs';
 
@@ -127,7 +127,7 @@ try {
     const entries = Object.values(menu).flat();
     ok('3. Le menu de l’agent n’affiche ni registre ni file « À enregistrer », ni groupe « Réception du courrier » ou « Administration »', entries.length > 0 && !entries.some((e) => /Registre des entrées|À enregistrer/.test(e)) && !Object.keys(menu).some((g) => /Réception du courrier|Administration/.test(g)), Object.entries(menu).map(([g, e]) => `${g} : ${e.join(', ')}`).join(' ; '));
     await A.page.locator('.ant-table-row', { hasText: mailNumber }).click();
-    await A.page.waitForSelector('.ant-drawer:visible'); await pause(1500);
+    await A.page.waitForSelector('.ant-drawer:visible'); await ficheChargee(A.page);
     const d = await A.page.locator('.ant-drawer').innerText();
     // 0.6.0 : l'agent peut aussi créer une tâche sur un courrier de son service ; tout autre bouton d'envoi est un écart.
     const submits = (await A.page.locator('.ant-drawer button[type=submit]').allInnerTexts()).map((t) => t.trim()).filter((t) => !['Ajouter le commentaire', 'Créer la tâche'].includes(t));
@@ -159,7 +159,7 @@ try {
   await step('Renvoi au secrétariat', async () => {
     await A.page.goto(`${BASE}/bannettes`); await A.page.waitForSelector('h1'); await pause(1200);
     await A.page.locator('.ant-table-row', { hasText: mailNumber }).click();
-    await A.page.waitForSelector('.ant-drawer:visible'); await pause(1200);
+    await A.page.waitForSelector('.ant-drawer:visible'); await ficheChargee(A.page);
     const send = A.page.locator('.ant-drawer button:has-text("Renvoyer au secrétariat")');
     ok('5. Renvoi impossible sans motif (bouton désactivé)', await send.isDisabled());
     await A.page.fill('textarea[name=return_reason]', 'Ce courrier fictif concerne un autre service (recette automatique)');
@@ -206,10 +206,12 @@ try {
 
     await B.page.goto(`${BASE}/bannettes`); await B.page.waitForSelector('h1'); await pause(1500);
     await B.page.locator('.ant-table-row', { hasText: mailNumber }).click();
-    await B.page.waitForSelector('.ant-drawer:visible'); await pause(1500);
+    await B.page.waitForSelector('.ant-drawer:visible'); await ficheChargee(B.page);
     const d = await B.page.locator('.ant-drawer').innerText();
     ok('9. Fiche : cadre « Traitement », bouton « Prendre en charge », aucun bouton de clôture', /Traitement/.test(d) && (await B.page.locator('.ant-drawer button:has-text("Prendre en charge")').count()) === 1 && (await B.page.locator('.ant-drawer button:has-text("Clore le courrier")').count()) === 0);
-    await B.page.locator('.ant-drawer button:has-text("Prendre en charge")').click(); await pause(1800);
+    // 0.11.3 (E128) : on attend que le bouton disparaisse (réponse du serveur reçue) au lieu d'une pause fixe.
+    await B.page.locator('.ant-drawer button:has-text("Prendre en charge")').click();
+    await B.page.locator('.ant-drawer button:has-text("Prendre en charge")').waitFor({ state: 'detached', timeout: 20000 }).catch(() => {});
     const taken = await B.api('GET', `/api/mails/${mailId}`);
     ok('9. Après le clic : « en traitement », avec le nom de l’agent', taken.body.data.status === 'en_traitement' && taken.body.data.taken_by === accounts.agentB.id);
     ok('9. Le bouton de clôture apparaît, celui de prise en charge disparaît', (await B.page.locator('.ant-drawer button:has-text("Clore le courrier")').count()) === 1 && (await B.page.locator('.ant-drawer button:has-text("Prendre en charge")').count()) === 0);

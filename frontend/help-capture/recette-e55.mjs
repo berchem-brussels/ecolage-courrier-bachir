@@ -10,7 +10,7 @@
  * Résultat : une ligne OK ou ÉCHEC par contrôle et un rapport rapport-e55.txt.
  */
 import { chromium } from 'playwright';
-import { reuseSession } from './session.mjs';
+import { ficheChargee, reuseSession } from './session.mjs';
 import crypto from 'crypto';
 import fs from 'fs';
 
@@ -108,9 +108,11 @@ try {
     // à l'écran, comme un agent
     await A.page.goto(`${BASE}/`); await A.page.waitForSelector('h1'); await pause(1200);
     await A.page.locator('.ant-table-row', { hasText: m.number }).click();
-    await A.page.waitForSelector('.ant-drawer:visible'); await pause(1500);
+    await A.page.waitForSelector('.ant-drawer:visible'); await ficheChargee(A.page);
     ok('1. À l’écran, l’agent A voit le bouton « Prendre en charge »', (await A.page.locator('.ant-drawer button:has-text("Prendre en charge")').count()) === 1);
-    await A.page.locator('.ant-drawer button:has-text("Prendre en charge")').click(); await pause(1500);
+    // 0.11.3 (E128) : on attend que le bouton disparaisse (réponse du serveur reçue) au lieu d'une pause fixe.
+    await A.page.locator('.ant-drawer button:has-text("Prendre en charge")').click();
+    await A.page.locator('.ant-drawer button:has-text("Prendre en charge")').waitFor({ state: 'detached', timeout: 20000 }).catch(() => {});
     const after = await A.api('GET', `/api/mails/${m.id}`);
     ok('1. Après le clic : « en traitement », agent A nommé et preneur', after.body.data.status === 'en_traitement' && after.body.data.agent_id === accounts.agentA.id && after.body.data.taken_by === accounts.agentA.id);
     ok('1. Le bouton de prise en charge a disparu de la fiche', (await A.page.locator('.ant-drawer button:has-text("Prendre en charge")').count()) === 0);

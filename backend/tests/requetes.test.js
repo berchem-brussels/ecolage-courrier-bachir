@@ -1,0 +1,116 @@
+/**
+ * Nombre de requêtes SQL par route (0.11.3, E128). Sur PostgreSQL, chaque requête SQL fait un aller-retour par le pont : une route qui relit
+ * dix fois les mêmes lignes devient lente sans être fausse. Constaté sur NIXUS le 17/12/2026 : la fiche d'un courrier lançait 69 requêtes,
+ * dont 48 pour relire douze fois la session, les rôles, les suppléances et les réglages (un contrôle de session par routeur traversé).
+ * Depuis la 0.11.3, la session, les rôles et les suppléances sont lus une fois par requête (auth.js), les réglages aussi (instance.js).
+ * Ces tests comptent les requêtes réellement exécutées par l'application, sur sql.js comme sur PostgreSQL, et fixent un plafond par route.
+ * Données fictives fabriquées ici.
+ */
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { startServer, client } = require('./helpers');
+const { getDb } = require('../src/database');
+
+const AC = 1;
+let srv;
+let admin; let secAC; let agentA;
+let svcA; let typeX; let c1; let mail;
+
+/** Requêtes SQL exécutées pendant `fn` (texte de chaque requête), comptées sur l'objet de base que l'application emploie. */
+async function sqlDuring(fn) {
+  const db = getDb();
+  const prepare = db.prepare;
+  const seen = [];
+  db.prepare = function counted(sql) {
+    const st = prepare.call(this, sql);
+    const wrap = (name) => (...args) => { seen.push(String(sql).replace(/\s+/g, ' ').trim()); return st[name](...args); };
+    return { ...st, run: wrap('run'), get: wrap('get'), all: wrap('all') };
+  };
+  try { await fn(); } finally { db.prepare = prepare; }
+  return seen;
+}
+const count = (seen, re) => seen.filter((s) => re.test(s)).length;
+const SESSION = /FROM sessions s JOIN users u ON u\.id = s\.user_id/;
+const ROLES = /^SELECT entity_id, role FROM user_roles WHERE user_id = \?$/;
+const SUBSTITUTIONS = /JOIN entities e ON e\.id = s\.entity_id WHERE s\.substitute_id = \? AND s\.cancelled_at IS NULL/;
+const SETTINGS = /^SELECT key, value FROM app_settings$/;
+
+async function create(entityRoles, name) {
+  const email = `${name}@exemple.test`;
+  const r = await admin.post('/api/users', { email, first_name: name, last_name: 'Fictif', entity_roles: entityRoles });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  const c = client(srv.base);
+  assert.equal((await c.post('/api/auth/login', { email, password: r.body.data.generated_password })).status, 200);
+  return c;
+}
+
+before(async () => {
+  srv = await startServer();
+  admin = client(srv.base);
+  await admin.post('/api/install', { email: 'admin@exemple.test', first_name: 'A', last_name: 'A', password: 'mot-de-passe-solide-1' });
+  svcA = (await admin.post('/api/services', { name_fr: 'Service A fictif', entity_ids: [AC] })).body.data.id;
+  secAC = await create([{ entity_id: AC, role: 'secretariat' }], 'secac');
+  agentA = await create([{ entity_id: AC, role: 'agent', service_ids: [svcA] }], 'agenta');
+  typeX = (await admin.post('/api/mail-types', { entity_id: AC, label_fr: 'Facture fictive' })).body.data.id;
+  c1 = (await secAC.post('/api/contacts', { kind: 'organisation', name: 'Expéditeur fictif SA' })).body.data.id;
+  const r = await secAC.post('/api/mails', { entity_id: AC, channel: 'courrier', sender_contact_id: c1, type_id: typeX, subject: 'Courrier fictif' });
+  assert.equal(r.status, 201, JSON.stringify(r.body));
+  mail = r.body.data;
+  assert.equal((await secAC.put(`/api/mails/${mail.id}/attribution`, { service_id: svcA })).status, 200);
+});
+after(() => srv.stop());
+
+test('une requête ne relit qu’une fois la session, les rôles, les suppléances et les réglages de la personne (E128)', async () => {
+  for (const [who, c, url] of [['secrétariat', secAC, `/api/mails/${mail.id}`], ['agent', agentA, `/api/mails/${mail.id}`],
+    ['agent', agentA, '/api/mails?box=mon_service'], ['secrétariat', secAC, '/api/mails/counts'], ['secrétariat', secAC, '/api/pieces?status=a_enregistrer']]) {
+    let status = 0;
+    const seen = await sqlDuring(async () => { status = (await c.get(url)).status; });
+    assert.equal(status, 200, `${who} ${url}`);
+    assert.equal(count(seen, SESSION), 1, `${who} ${url} : session relue ${count(seen, SESSION)} fois`);
+    assert.equal(count(seen, ROLES), 1, `${who} ${url} : rôles relus ${count(seen, ROLES)} fois`);
+    assert.equal(count(seen, SUBSTITUTIONS), 1, `${who} ${url} : suppléances relues ${count(seen, SUBSTITUTIONS)} fois`);
+    assert.ok(count(seen, SETTINGS) <= 1, `${who} ${url} : réglages relus ${count(seen, SETTINGS)} fois`);
+  }
+});
+
+test('un réglage écrit dans une requête est relu à jour dans la même requête, puis dans la suivante (E128)', async () => {
+  // Les réglages lus avant l'écriture sont gardés pour la requête ; dès l'écriture, la requête relit la table (instance.js).
+  const before = (await admin.get('/api/settings')).body.data.pieces_max_mb;
+  const wanted = before === 12 ? 13 : 12;
+  const put = await admin.put('/api/settings', { pieces_max_mb: wanted });
+  assert.equal(put.status, 200, JSON.stringify(put.body));
+  assert.equal(put.body.data.pieces_max_mb, wanted, 'la réponse de l’écriture montre la valeur écrite');
+  assert.equal((await admin.get('/api/settings')).body.data.pieces_max_mb, wanted);
+  assert.equal((await admin.put('/api/settings', { pieces_max_mb: before })).body.data.pieces_max_mb, before);
+});
+
+test('une écriture refusée sans jeton anti-CSRF reste refusée, même après un premier contrôle réussi dans un autre routeur (E128)', async () => {
+  // Le contrôle gardé sur la requête ne vaut que pour la requête qui l'a passé : une autre requête refait tout.
+  const r = await secAC.put(`/api/mails/${mail.id}`, { subject: 'Sans jeton' }, { csrf: false });
+  assert.equal(r.status, 403);
+  assert.equal(r.body.code, 'CSRF');
+  const ok = await secAC.put(`/api/mails/${mail.id}`, { subject: 'Courrier fictif' });
+  assert.equal(ok.status, 200, JSON.stringify(ok.body));
+});
+
+test('plafond de requêtes SQL des routes principales (E128)', async () => {
+  // Plafonds : mesure du 17/12/2026 après la correction (fiche 24 et 26, bannette 8, compteurs 12, registre 7, pièces 6), plus une marge
+  // d'un quart environ ; avant la correction, la même fiche en demandait 69 sur NIXUS.
+  const PLAFONDS = [
+    ['fiche d’un courrier (secrétariat)', secAC, `/api/mails/${mail.id}`, 30],
+    ['fiche d’un courrier (agent)', agentA, `/api/mails/${mail.id}`, 33],
+    ['bannette « Mon service » (agent)', agentA, '/api/mails?box=mon_service', 10],
+    ['compteurs des bannettes (secrétariat)', secAC, '/api/mails/counts', 15],
+    ['registre, 50 lignes (secrétariat)', secAC, '/api/mails?limit=50', 9],
+    ['pièces à enregistrer (secrétariat)', secAC, '/api/pieces?status=a_enregistrer', 8],
+  ];
+  const lines = [];
+  for (const [name, c, url, max] of PLAFONDS) {
+    let status = 0;
+    const seen = await sqlDuring(async () => { status = (await c.get(url)).status; });
+    assert.equal(status, 200, name);
+    lines.push(`${name} : ${seen.length} requêtes (plafond ${max}) ; réglages lus ${count(seen, SETTINGS)} fois`);
+    assert.ok(seen.length <= max, `${name} : ${seen.length} requêtes SQL, plafond ${max}\n${seen.join('\n')}`);
+  }
+  if (process.env.REQUETES_DETAIL === '1') console.log(lines.join('\n'));
+});
