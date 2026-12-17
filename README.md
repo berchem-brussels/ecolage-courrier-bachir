@@ -1,6 +1,6 @@
 # Courrier
 
-Version 0.11.1 du 16/12/2026. Application web de gestion du courrier entrant et sortant de deux entités, l'administration communale et le CPAS. Elle est construite pour remplacer l'outil du marché utilisé jusqu'ici, et pour être reprise par un autre pouvoir local. Licence EUPL-1.2.
+Version 0.11.2 du 17/12/2026. Application web de gestion du courrier entrant et sortant de deux entités, l'administration communale et le CPAS. Elle est construite pour remplacer l'outil du marché utilisé jusqu'ici, et pour être reprise par un autre pouvoir local. Licence EUPL-1.2.
 
 Ce dépôt est un exercice de formation. L'application tourne sur une instance d'acceptance, avec des données fictives : elle n'est pas en production. Ce qui reste à faire avant de l'y mettre est dans `ETAT.md`.
 

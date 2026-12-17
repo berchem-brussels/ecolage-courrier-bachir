@@ -1,8 +1,22 @@
 # Historique des versions
 
-Application courrier · version 0.11.1 · historique au 16/12/2026
+Application courrier · version 0.11.2 · historique au 17/12/2026
 
-## 0.11.1 du 16/12/2026, livrée, à installer et recetter (correctif de la 0.11.0)
+## 0.11.2 du 17/12/2026, livrée, à installer et recetter (version de sécurité)
+
+Alerte Dependabot n° 41 (critique, E126) sur `vite` 8.3.5, outil de construction de l'interface : son serveur de développement exposé au réseau permettait d'exécuter du code à distance ; sans effet sur NIXUS, où nginx sert les fichiers construits. Aucune ligne de l'application ne change ; aucune migration.
+
+- **Dépendance** : `vite` ^8.3.8 (8.3.8 dans le verrou), dans la même série que la 8.3.5 ; verrou de l'interface : `rolldown` 1.2.19, `postcss` 8.5.35, `source-map-js` 1.3.0, `@oxc-project/types` 0.156.0, paquets facultatifs propres à WebAssembly (jamais installés). La 8.4.4 proposée par Dependabot (demande n° 32) n'est pas retenue : nouvel assembleur, découpage de l'interface changé (`DECISIONS.md`).
+- **Test de garde** : `depot.test.js` refuse une version touchée par un avis connu dans les verrous et dans les plages des `package.json` ; deux preuves d'échec (verrou en 8.3.5, plage « ^8.3.5 ») détectées.
+- **Note de version** : version technique pour tous, une ligne d'administration.
+- **Recette** : `recette.mjs` et `recette-v0110.mjs` attendent la 0.11.2.
+- **Documentation** : `docs/SECURITE.md` (section 0.11.2), README, référence régénérée (numéro de version).
+- **Comparaison des pages (règle 8)** : 52 pages (26 en français, 26 en néerlandais) entre la 0.11.1 et la 0.11.2 : textes et images identiques, hormis le numéro de version et les adresses propres à chaque instance de démonstration.
+- **Tests** : serveur 480 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 (un nouveau dans `depot.test.js`) ; écrans 454 réussis et 1 ignoré ; `help:check` 25 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit` complet et de production à 0 dans les deux dossiers ; `help:audit` réussi ; `help:contrast` : 178 mesures, 0 défaut ; preuves d'échec : 2 sur 2, jeu complet de 258 motifs présents une fois ; captures refaites (`v0.11.2` au bas du menu). Recette sur l'instance de démonstration avec les limites de NIXUS : dix-huit scripts, 616 contrôles conformes ; en échec, les six contrôles nginx de `recette-v093.mjs`, sans objet sur la démonstration.
+
+## 0.11.1 du 16/12/2026, installée sur NIXUS, recettée par scripts et publiée le 17/12/2026 (correctif de la 0.11.0)
+
+Installée sur NIXUS le 17/12/2026 par `courrier-deploy`, par Claude depuis le PC du conducteur, avec son accord du jour (contrôle de l'archive : 5 783 628 octets, SHA-256 `70a4ee8751ef1067e0c8908d33672d603fb263ea7edfb0d49e6ca14fc6d7d118`, 555 entrées ; sauvegarde, 60 conservées à 12:42:15 ; construction en 2 min 24 s, code 0, aucune erreur ; aucune migration ; `API 0.11.1` ; version 0.11.1). Recette `recette-tout.mjs`, une session, de 12:45:02 à 12:50:42 : 623 contrôles conformes sur 623, dix-huit scripts conformes (44, 5, 36, 69, 37, 49, 21, 15, 9, 16, 26, 27, 47, 47, 11, 39, 46 et 79), aucune écriture rejouée après la limite ; `recette-v0110.mjs` : 79 sur 79, menus lus sans nom d'icône (E125 pour les menus). Publiée sur GitHub le 17/12/2026, avec tout le contenu de la 0.11.0 : demande de fusion n° 33 (commit `96caa8b`, 15 `A`, 122 `M`, aucun `D`), `tests` vert (4 min 32 s), analyses CodeQL et CodeQL verts, aucune alerte CodeQL sur la demande de fusion, fusion `5d8a9c0`, branche supprimée, étiquette `v0.11.1`, publication `v0.11.1` avec l'archive, empreinte relue après téléchargement : identique ; 0 alerte CodeQL ouverte après l'analyse de `main`. Alerte Dependabot n° 41 (critique, `vite` 8.3.5, outil de développement) ouverte sur `main` le 17/12/2026 à 03 h 23, avant la demande de fusion : la 0.11.1 ne change pas `vite`, sans effet sur NIXUS (E126) ; corrigée par une version dédiée (action 82). Journaux sur le PC, dossier `projet demo courrier\v0.11.1\journaux`.
 
 Correctif de la 0.11.0, constaté à sa recette sur NIXUS ; l'archive 0.11.1 reprend tout le contenu de la 0.11.0, qui n'est pas publiée. Aucune migration nouvelle (la 025 est appliquée sur NIXUS depuis la 0.11.0), aucune dépendance changée.
 

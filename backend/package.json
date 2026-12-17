@@ -1,6 +1,6 @@
 {
   "name": "courrier-backend",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "description": "Application courrier entrant et sortant : serveur (standard v3.2)",
   "license": "EUPL-1.2",
   "main": "src/index.js",

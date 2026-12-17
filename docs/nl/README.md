@@ -1,6 +1,6 @@
 # Courrier
 
-Versie 0.11.1 van 16/12/2026. Het Frans is de referentie; deze vertaling moet nog worden nagelezen. Webtoepassing voor het beheer van de inkomende en uitgaande post van twee entiteiten, het gemeentebestuur en het OCMW. Ze is gebouwd om het tot nu toe gebruikte markthulpmiddel te vervangen, en om door een ander lokaal bestuur te worden overgenomen. Licentie EUPL-1.2.
+Versie 0.11.2 van 17/12/2026. Het Frans is de referentie; deze vertaling moet nog worden nagelezen. Webtoepassing voor het beheer van de inkomende en uitgaande post van twee entiteiten, het gemeentebestuur en het OCMW. Ze is gebouwd om het tot nu toe gebruikte markthulpmiddel te vervangen, en om door een ander lokaal bestuur te worden overgenomen. Licentie EUPL-1.2.
 
 Deze repository is een opleidingsoefening. De toepassing draait op een acceptatie-instantie, met fictieve gegevens: ze is niet in productie. Wat nog moet gebeuren voor ze daar komt, staat in `ETAT.md`.
 
