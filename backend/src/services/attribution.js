@@ -180,6 +180,9 @@ function boxEntities(user, box) {
 
 const marks = (list) => list.map(() => '?').join(', ');
 
+/** Condition d'une bannette qui ne concerne la personne dans aucune entité : toujours fausse ; la liste la reconnaît et ne lit rien (0.11.5). */
+const NEVER = '0 = 1';
+
 /**
  * Condition SQL d'une bannette pour la personne : { sql, params }, à joindre aux autres conditions de la liste.
  * Les courriers annulés n'y figurent pas. Aucune entité applicable : condition toujours fausse.
@@ -189,7 +192,7 @@ function boxConditionRaw(user, box, entityId) {
   const allowed = boxEntities(user, box);
   if (entityId && !allowed.includes(Number(entityId))) throw new AppError(403, 'FORBIDDEN');
   const ents = entityId ? [Number(entityId)] : allowed;
-  if (ents.length === 0) return { sql: '0 = 1', params: [] };
+  if (ents.length === 0) return { sql: NEVER, params: [] };
   if (box === 'a_attribuer') {
     return { sql: `(m.entity_id IN (${marks(ents)}) AND m.service_id IS NULL AND m.status = 'enregistre')`, params: [...ents] };
   }
@@ -268,7 +271,7 @@ function boxConditionRaw(user, box, entityId) {
     else groups.push(`(m.entity_id = ? AND m.id IN (SELECT mail_id FROM mail_copies WHERE service_id IN (${marks(services)})))`);
     params.push(e, ...services);
   }
-  if (groups.length === 0) return { sql: '0 = 1', params: [] };
+  if (groups.length === 0) return { sql: NEVER, params: [] };
   return { sql: `((${groups.join(' OR ')}) AND m.status = 'enregistre' AND m.processing <> 'clos')`, params };
 }
 
@@ -278,7 +281,7 @@ function boxConditionRaw(user, box, entityId) {
  */
 function boxCondition(user, box, entityId) {
   const raw = boxConditionRaw(user, box, entityId);
-  if (raw.sql === '0 = 1') return raw;
+  if (raw.sql === NEVER) return raw;
   const ents = entityId ? [Number(entityId)] : boxEntities(user, box);
   const vis = visibilitySql(user, ents);
   return { sql: `(${raw.sql} AND ${vis.sql})`, params: [...raw.params, ...vis.params] };
@@ -325,4 +328,4 @@ function members(user, serviceId, { entity_id: entityId } = {}) {
   return rows;
 }
 
-module.exports = { BOXES, attribute, setAgent, returnToSecretariat, boxCondition, counts, members, copiesOf, history, memberIds, registerMemberIds };
+module.exports = { BOXES, NEVER, attribute, setAgent, returnToSecretariat, boxCondition, counts, members, copiesOf, history, memberIds, registerMemberIds };

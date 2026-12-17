@@ -89,7 +89,7 @@ export default function OutgoingBatchPage() {
         </Space>}>
         <Typography.Paragraph type="secondary" style={{ marginTop: 0 }}>{t('batch.to_print.help')} {t('batch.recommande')}</Typography.Paragraph>
         <Table<BatchRow> rowKey="id" size="middle" loading={loading} dataSource={toPrint} pagination={false} scroll={{ x: 'max-content' }} locale={{ emptyText: t('batch.empty.to_print') }}
-          rowSelection={{ selectedRowKeys: selected, onChange: (k) => setSelected(k as number[]), getCheckboxProps: (r) => ({ 'aria-label': `${r.number} ${t('batch.selected')}` }) as never }}
+          rowSelection={{ selectedRowKeys: selected, onChange: (k) => setSelected(k as number[]), getTitleCheckboxProps: () => ({ 'aria-label': t('batch.select_all') }), getCheckboxProps: (r) => ({ 'aria-label': `${r.number} ${t('batch.selected')}` }) as never }}
           columns={[
             { title: t('out.col.number'), key: 'number', render: (_: unknown, r: BatchRow) => numberCell(r) },
             { title: t('out.recipient'), key: 'recipient', render: (_: unknown, r: BatchRow) => who(r) },

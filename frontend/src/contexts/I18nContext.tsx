@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { translations, type Lang } from '../i18n';
 import { hintText } from '../hints';
+import { watchIconNames } from '../kit/icon-names';
 
 interface I18nContextType {
   lang: Lang;
@@ -23,6 +24,8 @@ export function I18nProvider({ children, defaultLang = 'fr' }: { children: React
     return String(obj[`${field}_${lang}`] ?? obj[`${field}_fr`] ?? obj[field] ?? '');
   }, [lang]);
   const hint = useCallback((key: string) => hintText(key, lang), [lang]);
+  // 0.11.5 (E125, action 81) : icônes décoratives cachées au lecteur d'écran, commandes à icône seule nommées dans la langue de la personne.
+  useEffect(() => watchIconNames(document, t), [t]);
   return <I18nContext.Provider value={{ lang, setLang, t, tField, hint }}>{children}</I18nContext.Provider>;
 }
 

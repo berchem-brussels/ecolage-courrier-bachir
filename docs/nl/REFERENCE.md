@@ -1,4 +1,4 @@
-# Gegenereerde referentie, versie 0.11.4
+# Gegenereerde referentie, versie 0.11.5
 
 Dit bestand wordt door `npm run docs:reference` (in `backend/`) uit de code geschreven. Het wordt niet met de hand gewijzigd: een test vergelijkt de inhoud met wat de code voortbrengt.
 
@@ -12,12 +12,12 @@ Dit bestand wordt door `npm run docs:reference` (in `backend/`) uit de code gesc
 | Tools van de MCP-connector | 193 |
 | Aangeboden tools (een tool in twee stappen biedt er twee aan) | 218 |
 | Vakprompts | 5 |
-| Migraties | 25 |
+| Migraties | 26 |
 | Tabellen | 66 |
 
 ## Migraties
 
-`001_noyau`, `002_entites_registres`, `003_referentiels`, `004_courrier_entrant`, `005_pieces_consultations`, `006_connexion_microsoft`, `007_tickets`, `008_faq_locale`, `009_attribution`, `010_traitement`, `011_confidentialite`, `012_delais`, `013_contact_accuse`, `014_dates_suppleances`, `015_sortant`, `016_demande_enregistrement`, `017_sortant_document`, `018_notif_courriel`, `019_contacts_liens`, `020_favoris_rgpd`, `021_releve_circuits_conservation`, `022_import_webhooks_oauth`, `023_note_conservation_configuration`, `024_transfert_alertes`, `025_menu_parcours`
+`001_noyau`, `002_entites_registres`, `003_referentiels`, `004_courrier_entrant`, `005_pieces_consultations`, `006_connexion_microsoft`, `007_tickets`, `008_faq_locale`, `009_attribution`, `010_traitement`, `011_confidentialite`, `012_delais`, `013_contact_accuse`, `014_dates_suppleances`, `015_sortant`, `016_demande_enregistrement`, `017_sortant_document`, `018_notif_courriel`, `019_contacts_liens`, `020_favoris_rgpd`, `021_releve_circuits_conservation`, `022_import_webhooks_oauth`, `023_note_conservation_configuration`, `024_transfert_alertes`, `025_menu_parcours`, `026_ordre_registre`
 
 ## Tabellen
 

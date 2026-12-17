@@ -13,6 +13,7 @@
 - Thème clair et thème sombre ; affichage utilisable de 360 px au grand écran ; mode « Simple » qui réduit l'écran à l'essentiel.
 - Raccourcis clavier sur l'enregistrement, la file et la fiche ; la touche `?` en donne la liste.
 - Menu latéral (0.11.0) : groupes repliables au clavier, champ « Trouver un écran » (Entrée ouvre le premier écran proposé, Échap vide le champ), barre repliable en icônes ; en-tête qui s'adapte à la largeur, sans défilement horizontal de 360 px au grand écran ; ce qui quitte l'en-tête garde son nom pour le lecteur d'écran ou passe dans le menu de la personne.
+- Noms lus (0.11.5, E125) : une icône est décorative et cachée au lecteur d'écran ; la commande se lit par son libellé seul (« Nouveau courrier », plus « plus Nouveau courrier »). Une icône qui porte un sens seule (trombone et nombre de fichiers) a un nom français. Les commandes d'Ant Design qui n'ont qu'une icône (pagination, bouton de recherche, flèches d'un nombre, effacement d'un champ, onglets en trop) et les noms anglais écrits en dur par Ant Design (« Select all », « segmented control », « Increase Value ») reçoivent un nom dans la langue de la personne (`frontend/src/kit/icon-names.ts`, posé par le fournisseur de langue sur toute la page).
 
 ## Contrôles joués à chaque version
 
@@ -24,6 +25,8 @@
 | Remarques du navigateur | `frontend/help-capture/recette.mjs` | Sur l'instance installée : aucune remarque de Chrome sur les étiquettes et les champs des écrans parcourus |
 | Contraste et largeur | `npm run help:contrast` dans `frontend/` | Dans Chrome, sur l'instance de démonstration : règle `color-contrast` d'`axe-core` sur chaque écran du menu, le centre d'aide, le panneau d'aide et le menu ouvert, en clair et en sombre, à 360, 768 et 1280 px, et aucun défilement horizontal ; 0 défaut exigé |
 | Menu, en-tête et aide sur l'instance | `frontend/help-capture/recette-v0110.mjs` | Sur l'instance installée : contraste du menu, de l'en-tête et du centre d'aide en clair et en sombre ; pas de défilement horizontal à 360, 768 et 1280 px |
+| Noms lus sur chaque écran | `npm test` dans `frontend/` (`icones.test.tsx`, `pages.test.tsx`) | Sur chaque écran rendu par les tests, en français et en néerlandais : aucune icône lue par son nom anglais, aucun nom anglais d'Ant Design, chaque bouton nommé ; dans le code, chaque sélecteur segmenté et chaque case « tout sélectionner » nommés |
+| Noms lus sur l'instance | `frontend/help-capture/recette-v0115.mjs` | Sur l'instance installée, dans Chrome : arbre d'accessibilité de chaque écran du menu, de la fiche d'un courrier et de l'en-tête ; aucun nom d'icône ni nom anglais d'Ant Design lu, chaque bouton nommé |
 
 ## Limites des contrôles
 
@@ -39,7 +42,7 @@
 - Les statistiques sont un tableau avec des barres dessinées en CSS ; les valeurs sont dans le tableau, lisibles sans les barres.
 - La visite guidée et les raccourcis clavier n'existent que sur une partie des écrans.
 - Les textes néerlandais de l'interface et de l'aide sont à faire relire par une personne dont c'est la langue.
-- Les icônes d'Ant Design portent un nom anglais (« plus », « search ») que le lecteur d'écran lit avec le libellé d'un bouton, ou seul pour un bouton qui n'a qu'une icône. Depuis la 0.11.1, les menus et le mode d'emploi en sont débarrassés ; les autres boutons restent à reprendre (E125).
+- Les noms lus sont contrôlés automatiquement sur les écrans, la fiche d'un courrier et l'en-tête (0.11.5, E125 fermé) ; les fenêtres de création et de modification ne sont relues que par les tests d'écran, pas sur l'instance.
 
 ## Ce qui reste à faire avant la production
 

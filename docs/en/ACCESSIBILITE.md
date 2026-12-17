@@ -15,6 +15,7 @@ Status and limits. The application aims at level AA of the WCAG 2.1 rules. This 
 - Light and dark themes; display usable from 360 px to a large screen; "Simple" mode that reduces the screen to the essentials.
 - Keyboard shortcuts on registration, the queue and the record; the `?` key lists them.
 - Side menu (0.11.0): groups that open and close with the keyboard, "Find a screen" field (Enter opens the first proposed screen, Escape clears the field), bar that collapses to icons; header that adapts to the width, with no horizontal scrolling from 360 px to a large screen; what leaves the header keeps its name for the screen reader or moves to the person's menu.
+- Names read (0.11.5, E125): an icon is decorative and hidden from the screen reader; the command is read by its label alone ("New letter", no longer "plus New letter"). An icon that carries meaning on its own (paper clip and number of files) has a French or Dutch name. Ant Design commands that only have an icon (pagination, search button, number arrows, clearing a field, overflowing tabs) and the English names hard-coded by Ant Design ("Select all", "segmented control", "Increase Value") receive a name in the person's language (`frontend/src/kit/icon-names.ts`, applied by the language provider to the whole page).
 
 ## Checks played at every version
 
@@ -26,6 +27,8 @@ Status and limits. The application aims at level AA of the WCAG 2.1 rules. This 
 | Browser remarks | `frontend/help-capture/recette.mjs` | On the installed instance: no remark from Chrome on the labels and fields of the screens visited |
 | Contrast and width | `npm run help:contrast` in `frontend/` | In Chrome, on the demonstration instance: `color-contrast` rule of `axe-core` on each screen of the menu, the help centre, the help panel and the open menu, light and dark, at 360, 768 and 1280 px, and no horizontal scrolling; 0 defect required |
 | Menu, header and help on the instance | `frontend/help-capture/recette-v0110.mjs` | On the installed instance: contrast of the menu, the header and the help centre, light and dark; no horizontal scrolling at 360, 768 and 1280 px |
+| Names read on each screen | `npm test` in `frontend/` (`icones.test.tsx`, `pages.test.tsx`) | On each screen rendered by the tests, in French and Dutch: no icon read by its English name, no English Ant Design name, every button named; in the code, every segmented control and every "select all" box named |
+| Names read on the instance | `frontend/help-capture/recette-v0115.mjs` | On the installed instance, in Chrome: accessibility tree of each menu screen, of a letter's record and of the header; no icon name or English Ant Design name read, every button named |
 
 ## Limits of the checks
 
@@ -41,7 +44,7 @@ Status and limits. The application aims at level AA of the WCAG 2.1 rules. This 
 - Statistics are a table with bars drawn in CSS; the values are in the table, readable without the bars.
 - The guided tour and the keyboard shortcuts exist on part of the screens only.
 - The Dutch texts of the interface and of the help are to be proofread by a native speaker.
-- Ant Design icons carry an English name ("plus", "search") that the screen reader reads with the label of a button, or alone for a button that only has an icon. Since 0.11.1, the menus and the user guide are free of it; the other buttons remain to be reworked (E125).
+- Names read are checked automatically on the screens, a letter's record and the header (0.11.5, E125 closed); creation and editing windows are only checked by the screen tests, not on the instance.
 
 ## What remains to be done before production
 

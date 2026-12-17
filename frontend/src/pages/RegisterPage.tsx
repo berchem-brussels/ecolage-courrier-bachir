@@ -134,7 +134,7 @@ export default function RegisterPage() {
         <BatchBar entityId={entity?.id} ids={selected} actions={['attribute']} exportQuery={{ entity_id: entity?.id }} onDone={() => { setSelected([]); load(); }} onClear={() => setSelected([])} />
         <Table<Mail> rowKey="id" size="middle" loading={loading} dataSource={rows} columns={columns} locale={{ emptyText: t('common.nodata') }}
           scroll={{ x: 'max-content' }} onRow={(r) => ({ onClick: (e) => { if (!(e.target as HTMLElement).closest('.ant-table-selection-column')) setCurrent(r); }, style: { cursor: 'pointer' } })}
-          rowSelection={{ selectedRowKeys: selected, onChange: (k) => setSelected(k as number[]), getCheckboxProps: (r) => ({ disabled: r.status === 'annule', 'aria-label': `${t('batch.select')} ${r.number}` }) as never }}
+          rowSelection={{ selectedRowKeys: selected, onChange: (k) => setSelected(k as number[]), getTitleCheckboxProps: () => ({ 'aria-label': t('batch.select_all') }), getCheckboxProps: (r) => ({ disabled: r.status === 'annule', 'aria-label': `${t('batch.select')} ${r.number}` }) as never }}
           onChange={(_p, _f, sorter, extra) => { if (extra.action === 'sort') setParams(applySort(params, sorter as never)); }}
           pagination={{ current: page, pageSize: PAGE_SIZE, total, showSizeChanger: false,
             onChange: (p) => { const n = new URLSearchParams(params); n.set('page', String(p)); setParams(n); } }} />

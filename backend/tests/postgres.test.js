@@ -90,6 +90,13 @@ pg('lastInsertRowid et changes : une clé par insertion, le nombre de lignes tou
   assert.equal(w.prepare('DELETE FROM a').run().changes, 2, 'deux lignes supprimées');
 });
 
+pg('la connexion limite à 4 le regroupement des jointures : une liste de courrier se planifie vite (action 91)', () => {
+  // La liste et la fiche du courrier joignent 13 tables : avec la limite par défaut (8), PostgreSQL passait 28 ms à chercher l'ordre des
+  // jointures pour 1 ms d'exécution (atelier, 17/12/2026) ; avec 4, 2 ms, et la même exécution sur 51 520 courriers fictifs.
+  const { w } = wrap();
+  assert.equal(w.prepare('SHOW join_collapse_limit').get().join_collapse_limit, '4');
+});
+
 pg('les nombres reviennent en nombres : COUNT, SUM et MAX ne deviennent jamais des chaînes', () => {
   const { w } = wrap();
   w.exec('CREATE TABLE a (id INTEGER PRIMARY KEY AUTOINCREMENT, v INTEGER NOT NULL)');

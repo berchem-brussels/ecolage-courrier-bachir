@@ -106,6 +106,30 @@ describe('écrans', () => {
     }
   }
 
+  // 0.11.5 (E125, action 81) : aucune icône lue par son nom anglais (« plus », « download »…), seule ou devant le libellé d'une commande ;
+  // aucun nom anglais écrit en dur par Ant Design (« Select all ») ; chaque bouton a un nom. La règle vient du fournisseur de langue.
+  const ENGLISH = ['Select all', 'Custom selection', 'segmented control', 'Increase Value', 'Decrease Value', 'Close'];
+  const iconNames = (root: HTMLElement) => [...root.ownerDocument.querySelectorAll('.anticon[role="img"]')]
+    .filter((i) => i.classList.contains(`anticon-${i.getAttribute('aria-label')}`) && !i.closest('[aria-hidden="true"]'))
+    .map((i) => i.getAttribute('aria-label'));
+  const englishNames = (root: HTMLElement) => [...root.ownerDocument.querySelectorAll('[aria-label]')]
+    .filter((e) => ENGLISH.includes(e.getAttribute('aria-label') || '')).map((e) => e.getAttribute('aria-label'));
+  const unnamedButtons = (root: HTMLElement) => [...root.ownerDocument.querySelectorAll('button, [role="button"]')]
+    .filter((b) => !b.closest('[aria-hidden="true"]') && !(b.getAttribute('aria-label') || b.getAttribute('aria-labelledby') || (b as HTMLButtonElement).labels?.length || (b.textContent || '').trim()))
+    .map((b) => b.outerHTML.slice(0, 120));
+  for (const lang of ['fr', 'nl'] as const) {
+    for (const [name, C] of [...PAGES, ['MailDrawer', () => <MailDrawer mail={mails[0] as unknown as Mail} onClose={() => {}} onChanged={() => {}} />] as [string, React.ComponentType]]) {
+      it(`${name} (${lang}) : aucune icône ni commande lue en anglais, chaque bouton a un nom (E125)`, async () => {
+        const { container } = render(wrap(C, lang));
+        await waitFor(() => expect(container.ownerDocument.querySelector('h1, h2')).toBeTruthy());
+        await new Promise((r) => setTimeout(r, 50));
+        await waitFor(() => expect(iconNames(container)).toEqual([]));
+        expect(englishNames(container)).toEqual([]);
+        expect(unnamedButtons(container)).toEqual([]);
+      });
+    }
+  }
+
   // Une étiquette <label for> doit viser un champ de saisie : Chrome le signale sinon (« Incorrect use of <label for=FORM_ELEMENT> »),
   // ce qu'axe-core ne contrôle pas. Défaut relevé à la recette de la 0.2.0 sur NIXUS (groupes de boutons, présent depuis la 0.1.0).
   const LABELABLE = ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'METER', 'OUTPUT', 'PROGRESS'];

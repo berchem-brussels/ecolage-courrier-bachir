@@ -1,5 +1,39 @@
 [
   {
+    "version": "0.11.5",
+    "date": "2026-12-17",
+    "fr": {
+      "title": "Ce qui change dans la version 0.11.5",
+      "items": [
+        {
+          "text": "Les bannettes qui ne vous concernent pas s’ouvrent tout de suite, et les listes et les fiches de courrier s’affichent plus vite."
+        },
+        {
+          "text": "Lecteur d’écran : chaque bouton se lit par son seul libellé, sans le nom anglais de son icône (« Nouveau contact » au lieu de « plus Nouveau contact ») ; les boutons qui n’ont qu’une icône ont un nom en français ou en néerlandais."
+        },
+        {
+          "text": "Administration : un index de la base suit l’ordre du registre ; il est créé à l’installation, sans action à faire.",
+          "admin": true
+        }
+      ]
+    },
+    "nl": {
+      "title": "Wat verandert in versie 0.11.5",
+      "items": [
+        {
+          "text": "De bakken die u niet aanbelangen, openen meteen, en de lijsten en fiches van brieven verschijnen sneller."
+        },
+        {
+          "text": "Schermlezer: elke knop wordt gelezen met alleen zijn label, zonder de Engelse naam van zijn pictogram (\"Nieuw contact\" in plaats van \"plus Nieuw contact\"); knoppen met enkel een pictogram hebben een Franse of Nederlandse naam."
+        },
+        {
+          "text": "Beheer: een index van de databank volgt de volgorde van het register; hij wordt bij de installatie aangemaakt, er is niets te doen.",
+          "admin": true
+        }
+      ]
+    }
+  },
+  {
     "version": "0.11.4",
     "date": "2026-12-17",
     "fr": {

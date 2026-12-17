@@ -223,6 +223,10 @@ const SERVEUR = [
   ['0.11.4 · Mesure lancée depuis une page de l’application', 'frontend/help-capture/mesure-perf.mjs', 'const http = ctx.request;', 'const vue = await ctx.newPage();\nconst http = { fetch: (u, o) => vue.evaluate(([u, o]) => fetch(u, o), [u, o]) };', ['depot.test.js']],
   ['0.11.4 · Mesure qui écrit autre chose que le thème', 'frontend/help-capture/mesure-perf.mjs', "  row('compteurs des bannettes', await time('GET', '/api/mails/counts'));", "  row('compteurs des bannettes', await time('GET', '/api/mails/counts'));\n  row('courrier supprimé', await time('DELETE', '/api/mails/1'));", ['depot.test.js']],
   ['0.11.4 · Scripts .mjs et .cjs hors du contrôle des valeurs interdites', 'backend/tests/depot.test.js', '(md|js|mjs|cjs|ts|tsx|', '(md|js|ts|tsx|', ['depot.test.js']],
+  // Version 0.11.5 : bannettes vides sur PostgreSQL (action 91) : liste sans objet non lue, index dans l'ordre du registre, jointures.
+  ['0.11.5 · Bannette sans objet lue quand même', `${B}services/mails.js`, '    if (cond.sql === attribution.NEVER) return null;\n', '', ['requetes.test.js']],
+  ['0.11.5 · Registre sans index dans son ordre', `${B}database.js`, '    CREATE INDEX idx_mails_number_order ON mails(year, seq, id)', '    CREATE INDEX idx_mails_number_order ON mails(year)', ['requetes.test.js']],
+  ['0.11.5 · Jointures réordonnées sans limite (PostgreSQL)', `${B}pg-worker.js`, '  await client.query(`SET join_collapse_limit = ${JOIN_COLLAPSE_LIMIT}`);\n', '', ['postgres.test.js']],
 ];
 
 const INTERFACE = [
@@ -306,6 +310,13 @@ const INTERFACE = [
   ['0.11.1 · Menu de la personne : choix actif non dit', `${F}components/AppLayout.tsx`, "{on && <span className=\"sr-only\">({t('layout.current')})</span>}", '', ['entete.test.tsx']],
   ['0.11.1 · Mode d’emploi : nom de l’icône lu avec les boutons', `${F}pages/HelpPage.tsx`, '<Button block icon={<PrinterOutlined aria-hidden />}', '<Button block icon={<PrinterOutlined />}', ['aide.test.tsx']],
   ['0.11.0 · Aide : « Où le trouver » absent de la fiche', `${F}help/TopicView.tsx`, '{where && <Paragraph className="help-where">', '{false && <Paragraph className="help-where">', ['aide.test.tsx']],
+  // Version 0.11.5 (E125, action 81) : noms lus des icônes et des commandes à icône seule, sur chaque écran.
+  ['0.11.5 · Icônes lues par leur nom anglais (règle non posée)', `${F}contexts/I18nContext.tsx`, '  useEffect(() => watchIconNames(document, t), [t]);\n', '', ['icones.test.tsx']],
+  ['0.11.5 · Icône nommée en français cachée comme une icône décorative', `${F}kit/icon-names.ts`, 'if (hasDefaultName(icon) && icon.getAttribute', 'if (icon.getAttribute', ['icones.test.tsx']],
+  ['0.11.5 · Bouton de pagination sans nom', `${F}kit/icon-names.ts`, "const title = (el.getAttribute('title') || el.parentElement?.getAttribute('title') || '').trim();", "const title = '';", ['icones.test.tsx']],
+  ['0.11.5 · Flèches d’un nombre nommées en anglais', `${F}kit/icon-names.ts`, "  ['.ant-input-number-handler-up', 'a11y.control.increase', true],", "  ['.ant-input-number-handler-up', 'a11y.control.increase'],", ['icones.test.tsx']],
+  ['0.11.5 · Registre : case « Select all » en anglais', `${F}pages/RegisterPage.tsx`, "getTitleCheckboxProps: () => ({ 'aria-label': t('batch.select_all') }), ", '', ['pages.test.tsx', 'icones.test.tsx']],
+  ['0.11.5 · Fiche : sélecteur de fichier « segmented control »', `${F}components/MailDrawer.tsx`, "<Segmented aria-label={t('piece.shown')} style={{ marginBottom: 8,", '<Segmented style={{ marginBottom: 8,', ['icones.test.tsx']],
   // Version 0.11.3 : repère de fin de chargement de la fiche, attendu par les scripts de recette (E128).
   ['0.11.3 · Fiche dite complète avant la réponse du serveur', `${F}components/MailDrawer.tsx`, "data-fiche={full && mail.id === full.id ? 'complete' : 'partielle'}", 'data-fiche="complete"', ['confidentialite.test.tsx']],
 ];
