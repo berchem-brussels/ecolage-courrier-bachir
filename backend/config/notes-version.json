@@ -1,5 +1,33 @@
 [
   {
+    "version": "0.11.4",
+    "date": "2026-12-17",
+    "fr": {
+      "title": "Ce qui change dans la version 0.11.4",
+      "items": [
+        {
+          "text": "Version technique : rien ne change dans vos écrans ni dans votre façon de travailler."
+        },
+        {
+          "text": "Administration : mesure de rapidité plus fiable (lecture et écriture chiffrées séparément) et mesure de la vitesse d’écriture du disque de la base, pour décider du réglage de PostgreSQL ; aucune action à faire.",
+          "admin": true
+        }
+      ]
+    },
+    "nl": {
+      "title": "Wat verandert in versie 0.11.4",
+      "items": [
+        {
+          "text": "Technische versie: er verandert niets in uw schermen of in uw manier van werken."
+        },
+        {
+          "text": "Beheer: betrouwbaardere snelheidsmeting (lezen en schrijven apart gemeten) en meting van de schrijfsnelheid van de schijf van de databank, om over de instelling van PostgreSQL te beslissen; er is niets te doen.",
+          "admin": true
+        }
+      ]
+    }
+  },
+  {
     "version": "0.11.3",
     "date": "2026-12-17",
     "fr": {

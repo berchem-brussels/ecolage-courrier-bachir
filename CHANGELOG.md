@@ -1,8 +1,24 @@
 # Historique des versions
 
-Application courrier · version 0.11.3 · historique au 17/12/2026
+Application courrier · version 0.11.4 · historique au 17/12/2026
 
-## 0.11.3 du 17/12/2026, livrée, à installer et recetter (rapidité sur PostgreSQL)
+## 0.11.4 du 17/12/2026, livrée, à installer et recetter (mesure de rapidité)
+
+Lancée sans « go » (règle 24). Aucune ligne de l'application ne change, hormis la note de version ; aucune migration.
+
+- **Script de mesure (E129)** : `mesure-perf.mjs` mesure par le client HTTP de Playwright, connexion comprise, sans page ; reprise après `429` sans compter dans la mesure ; une page seulement pour l'écran « Bannettes ».
+- **Écriture minimale (E128)** : version de l'application, lecture simple et écriture d'une ligne (thème réenregistré à l'identique) chiffrées côte à côte ; fiche de cinq courriers ; minimum, médiane, maximum.
+- **Dépôt public** : le contrôle des valeurs interdites lit aussi les `.mjs` et `.cjs` ; `depot.test.js` contrôle le script de mesure ; trois preuves d'échec détectées.
+- **Hors dépôt** : `courrier-deploy` version 3, action `pg-fsync` (`pg_test_fsync` sur le volume de la base, fichier d'essai effacé, réglages d'écriture lus) ; script de retrait sans `visudo`.
+- **Note de version** : 0.11.4 (une ligne pour tous, une d'administration) ; `recette.mjs` et `recette-v0110.mjs` attendent la 0.11.4.
+- **Documentation** : `docs/SECURITE.md` (section 0.11.4), README, référence régénérée (numéro de version).
+- **Tests** : serveur 487 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 (deux nouveaux dans `depot.test.js`) ; écrans 455 réussis et 1 ignoré ; `help:check` 25 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit` complet et de production à 0 dans les deux dossiers ; `help:audit` réussi ; `help:contrast` : 178 mesures, 0 défaut ; preuves d'échec : 3 sur 3 (du serveur), jeu complet de 267 motifs présents une fois ; captures refaites (`v0.11.4` au bas du menu). Recette sur l'instance de démonstration avec les limites de NIXUS : dix-huit scripts, 616 contrôles conformes ; en échec, les six contrôles nginx de `recette-v093.mjs`, sans objet sur la démonstration ; `mesure-perf.mjs` joué deux fois sur la démonstration, dont une après une rafale de 118 écritures (une reprise après `429`, mesure complète).
+
+## 0.11.3 du 17/12/2026, installée sur NIXUS, recettée par scripts et publiée le 17/12/2026 (rapidité sur PostgreSQL)
+
+Installée sur NIXUS le 17/12/2026 par `courrier-deploy`, par Claude depuis le PC du conducteur, dans le cadre de son accord du jour (archive copiée par `scp -O` ; contrôle : 5 810 080 octets, SHA-256 `a46c13279e8b686914d4a22a99eeaa670dab99dc735431121103e2bfa06acc96`, 559 entrées ; sauvegarde avec vidage `pg_dump`, 64 conservées ; construction en 5 min 58 s, code 0, aucune erreur, `npm ci` rejoué (numéro de version des `package.json`) ; aucune migration ; « [DB] Moteur : PostgreSQL », `API 0.11.3` ; version 0.11.3 ; trois conteneurs sains). Recette `recette-tout.mjs`, une session, de 17:31:34 à 17:42:02 : 623 contrôles conformes sur 623 au premier passage, dix-huit scripts conformes, aucune reprise nécessaire. Publiée sur GitHub le 17/12/2026 : demande de fusion n° 35 (commit `1a85c59`, 3 `A`, 97 `M`, aucun `D`), `tests` vert (5 min 8 s), analyses CodeQL et CodeQL verts, aucune alerte, fusion `36a5a9f`, branche supprimée, étiquette `v0.11.3`, publication `v0.11.3` avec l'archive, empreinte relue après téléchargement : identique ; 0 alerte CodeQL et 0 alerte Dependabot ouvertes. Journaux sur le PC, dossier `projet demo courrier\v0.11.3\journaux` (mesures dans `mesures`, rapports des scripts dans `rapports`).
+
+Mesuré sur NIXUS avant et après : compteurs des bannettes de 56 à 19 ms, bannette « À attribuer » de 106 à 59 ms, bannettes vides de 141-150 à 102-106 ms, registre de 200 lignes de 158 à 126 ms. La fiche d'un courrier reste lente : elle écrit au journal des consultations, et toute écriture prend de 0,2 à 2 s sur NIXUS (E128, resserré ; actions 88 à 90). `mesure-perf.mjs` s'est arrêté une fois sur un changement d'adresse de la page (E129).
 
 Lancée sans « go » (règle 24) après la bascule de NIXUS vers PostgreSQL. Aucune migration ; aucun écran ne change, hormis la note de version.
 
