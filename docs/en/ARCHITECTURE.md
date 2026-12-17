@@ -131,5 +131,5 @@ No value specific to one administration is written in the code: name, colours, r
 | Server | `npm test` in `backend/` | Rights, separation of entities, validation, migrations, security; replayable on PostgreSQL with `DB_ENGINE=postgres` |
 | Screens | `npm test` in `frontend/` | Rendering, language parity, accessibility with `axe-core` |
 | Help | `npm run help:check` and `npm run help:audit` in `frontend/` | Each sheet describes the screen as it is |
-| Contrast | `npm run help:contrast` in `frontend/` | AA contrast of each screen of the menu and of the help, light and dark, at 360, 768 and 1280 px, measured in Chrome |
+| Contrast | `npm run help:contrast` in `frontend/` | AA contrast of each screen of the menu and of the help, and (0.11.7) of the dialogs and drawers opened from a screen, light and dark, at 360, 768 and 1280 px, measured in Chrome |
 | Acceptance | `frontend/help-capture/recette-tout.mjs` | Journeys played on an installed instance, from a workstation that can reach it |

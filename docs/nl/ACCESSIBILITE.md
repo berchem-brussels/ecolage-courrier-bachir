@@ -25,14 +25,15 @@ Stand en beperkingen. De toepassing streeft naar niveau AA van de WCAG 2.1-regel
 | Audit van de weergegeven schermen | `npm test` in `frontend/` | `axe-core` op de schermen en vensters die de tests weergeven; geen enkele overtreding toegelaten |
 | Labels | `npm test` in `frontend/` | Elk label wijst naar een veld; geen veld zonder naam |
 | Opmerkingen van de browser | `frontend/help-capture/recette.mjs` | Op de geïnstalleerde instantie: geen opmerking van Chrome over de labels en velden van de bezochte schermen |
-| Contrast en breedte | `npm run help:contrast` in `frontend/` | In Chrome, op de demonstratie-instantie: regel `color-contrast` van `axe-core` op elk scherm van het menu, het hulpcentrum, het hulppaneel en het geopende menu, licht en donker, op 360, 768 en 1280 px, en geen horizontaal schuiven; 0 gebreken vereist |
+| Contrast en breedte | `npm run help:contrast` in `frontend/` | In Chrome, op de demonstratie-instantie: regel `color-contrast` van `axe-core` op elk scherm van het menu, het hulpcentrum, het hulppaneel en het geopende menu, licht en donker, op 360, 768 en 1280 px, en geen horizontaal schuiven; sinds 0.11.7 een tweede test op de vensters en laden die vanuit een scherm opengaan (`help-capture/fenetres.mjs`: fiche van een brief en haar vensters, fiches van een contact, een uitgaande brief en een ticket, aanmaakformulieren, vensters van het persoonlijke menu, bevestigingen), elk apart gemeten, elke tekst inbegrepen (ook buiten het zichtbare deel van een lade), volledig binnen de schermbreedte en zonder Engelse naam; 0 gebreken vereist |
 | Menu, kop en hulp op de instantie | `frontend/help-capture/recette-v0110.mjs` | Op de geïnstalleerde instantie: contrast van het menu, de kop en het hulpcentrum, licht en donker; geen horizontaal schuiven op 360, 768 en 1280 px |
 | Voorgelezen namen op elk scherm | `npm test` in `frontend/` (`icones.test.tsx`, `pages.test.tsx`) | Op elk scherm dat de tests weergeven, in het Frans en het Nederlands: geen pictogram met zijn Engelse naam gelezen, geen Engelse naam van Ant Design, elke knop heeft een naam; in de code heeft elke gesegmenteerde keuze en elk vakje "alles selecteren" een naam |
 | Voorgelezen namen op de instantie | `frontend/help-capture/recette-v0115.mjs` | Op de geïnstalleerde instantie, in Chrome: toegankelijkheidsboom van elk scherm van het menu, de fiche van een brief en de kop; geen pictogramnaam of Engelse naam van Ant Design gelezen, elke knop heeft een naam |
+| Vensters en laden op de instantie | `frontend/help-capture/recette-v0117.mjs` | Op de geïnstalleerde instantie, in Chrome, licht en donker: AA-contrast van elke tekst van de vensters en laden uit de catalogus (behalve de bevestiging « De bewaring toepassen », alleen op de demonstratie gemeten) en voorgelezen namen; telling vooraf en achteraf die bewijst dat niets wordt opgeslagen |
 
 ## Beperkingen van de controles
 
-- De schermtests geven de schermen weer in `jsdom`, dat geen kleuren berekent. Sinds 0.11.0 wordt het contrast apart gemeten, in Chrome, met `npm run help:contrast`; de vensters en laden die vanuit een scherm opengaan (fiche van een brief, formulieren), worden er nog niet doorlopen, behalve het hulppaneel.
+- De schermtests geven de schermen weer in `jsdom`, dat geen kleuren berekent. Sinds 0.11.0 wordt het contrast apart gemeten, in Chrome, met `npm run help:contrast`; sinds 0.11.7 ook de vensters en laden die vanuit een scherm opengaan (E124 gesloten). Een venster dat niet in de catalogus `help-capture/fenetres.mjs` staat, wordt niet gemeten: elk nieuw venster wordt eraan toegevoegd.
 - De regel `region` van `axe-core` is uitgeschakeld in de tests die een venster alleen weergeven, buiten de volledige pagina.
 - Een automatische audit vindt maar een deel van de gebreken. Er is geen test met een schermlezer gedaan, en ook geen test met de betrokken personen.
 - Het volledige traject met het toetsenbord wordt niet bij elke versie door een script opnieuw gespeeld.
@@ -44,7 +45,7 @@ Stand en beperkingen. De toepassing streeft naar niveau AA van de WCAG 2.1-regel
 - De statistieken zijn een tabel met balken getekend in CSS; de waarden staan in de tabel, leesbaar zonder de balken.
 - De rondleiding en de sneltoetsen bestaan maar op een deel van de schermen.
 - De Nederlandse teksten van de interface en van de hulp moeten worden nagelezen door iemand met Nederlands als moedertaal.
-- De voorgelezen namen worden automatisch gecontroleerd op de schermen, de fiche van een brief en de kop (0.11.5, E125 gesloten); de vensters om aan te maken en te wijzigen worden alleen door de schermtests nagelezen, niet op de instantie.
+- De voorgelezen namen worden automatisch gecontroleerd op de schermen, de fiche van een brief en de kop (0.11.5, E125 gesloten); sinds 0.11.7 ook de vensters en laden uit de catalogus `help-capture/fenetres.mjs`, op de demonstratie en op de instantie (actie 92); de vensters om te wijzigen (geopend op bestaande gegevens) worden alleen door de schermtests nagelezen.
 
 ## Wat nog moet gebeuren voor de productie
 

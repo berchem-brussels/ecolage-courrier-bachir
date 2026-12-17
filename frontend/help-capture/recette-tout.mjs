@@ -1,5 +1,5 @@
 /**
- * Lance les dix-huit scripts de recette à la suite avec UNE seule connexion du compte de recette (versions 0.6.2 à 0.11.0).
+ * Lance les vingt scripts de recette à la suite avec UNE seule connexion du compte de recette (versions 0.6.2 à 0.11.7).
  * Le bilan compte aussi, script par script, les écritures rejouées après la limite d'écritures de l'instance (E122) : une reprise
  * n'est pas un échec, mais leur nombre montre si la limite reste un frein.
  * Variables : RECETTE_URL, RECETTE_USER, RECETTE_PASSWORD (comme les autres scripts, jamais dans un fichier) ; RECETTE_HEADLESS.
@@ -17,7 +17,7 @@ const USER = process.env.RECETTE_USER;
 const PASSWORD = process.env.RECETTE_PASSWORD;
 if (!BASE || !USER || !PASSWORD) { console.error('Définissez RECETTE_URL, RECETTE_USER et RECETTE_PASSWORD dans cette fenêtre PowerShell.'); process.exit(2); }
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const SCRIPTS = (process.env.RECETTE_SCRIPTS || 'recette.mjs,recette-faq.mjs,recette-e55.mjs,recette-agent.mjs,recette-confidentialite.mjs,recette-v060.mjs,recette-v063.mjs,recette-v064.mjs,recette-v065.mjs,recette-v066.mjs,recette-v067.mjs,recette-v070.mjs,recette-v080.mjs,recette-v090.mjs,recette-v091.mjs,recette-v093.mjs,recette-v0100.mjs,recette-v0110.mjs,recette-v0115.mjs').split(',').map((s) => s.trim()).filter(Boolean);
+const SCRIPTS = (process.env.RECETTE_SCRIPTS || 'recette.mjs,recette-faq.mjs,recette-e55.mjs,recette-agent.mjs,recette-confidentialite.mjs,recette-v060.mjs,recette-v063.mjs,recette-v064.mjs,recette-v065.mjs,recette-v066.mjs,recette-v067.mjs,recette-v070.mjs,recette-v080.mjs,recette-v090.mjs,recette-v091.mjs,recette-v093.mjs,recette-v0100.mjs,recette-v0110.mjs,recette-v0115.mjs,recette-v0117.mjs').split(',').map((s) => s.trim()).filter(Boolean);
 
 let browser;
 try { browser = await chromium.launch({ channel: 'chrome', headless: true }); } catch { browser = await chromium.launch({ headless: true }); }

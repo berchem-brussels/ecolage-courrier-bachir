@@ -70,7 +70,8 @@ export function buildTheme(s: InstanceSettings, dark: boolean) {
       token: { ...base.token, colorLink: s.theme.primary_text_dark, colorBgLayout: '#141414', colorBgContainer: '#1f1f1f', colorTextDescription: 'rgba(255, 255, 255, 0.65)' },
       // Boutons de choix (Radio en boutons) : en sombre, la couleur principale employée comme texte est primary_text_dark,
       // la couleur de l'institution n'atteignant pas le contraste AA sur fond noir (défaut relevé en 0.2.0, présent depuis 0.1.0).
-      components: { ...base.components, Table: { headerBg: '#262626', rowHoverBg: 'rgba(95,184,173,0.12)' }, Tabs: { itemSelectedColor: s.theme.primary_text_dark, inkBarColor: s.theme.primary_text_dark },
+      // 0.11.7 (E124, fenêtres et tiroirs mesurés) : libellés des fiches (Descriptions) au gris des descriptions (4,4:1 mesuré à 45 %).
+      components: { ...base.components, Table: { headerBg: '#262626', rowHoverBg: 'rgba(95,184,173,0.12)' }, Descriptions: { labelColor: 'rgba(255, 255, 255, 0.65)' }, Tabs: { itemSelectedColor: s.theme.primary_text_dark, inkBarColor: s.theme.primary_text_dark },
         Radio: { colorPrimary: s.theme.primary_text_dark, colorPrimaryHover: s.theme.primary_text_dark, colorPrimaryActive: s.theme.primary_text_dark } },
     };
   }
@@ -78,7 +79,8 @@ export function buildTheme(s: InstanceSettings, dark: boolean) {
     // 0.11.0 (contraste AA mesuré sur tous les écrans) : texte de description au gris de --app-text-secondary (5,7:1 au lieu de 3,4:1) ;
     // rouge « danger » #cf1322 (5,6:1 au lieu de 3,3:1 pour #ff4d4f), boutons, messages d'erreur et alertes compris.
     token: { ...base.token, colorLink: s.theme.primary, colorText: '#444', colorTextSecondary: '#666', colorTextDescription: '#666', colorError: '#cf1322', colorBgLayout: '#f6f6f6', colorBgContainer: '#ffffff' },
-    components: { ...base.components, Table: { headerBg: '#fafafa', rowHoverBg: 'rgba(173,212,204,0.25)' } },
+    // 0.11.7 (E124) : libellés des fiches (Descriptions) au gris des descriptions, 5,7:1 au lieu de 3,4:1 (fiche d'un courrier, d'un ticket).
+    components: { ...base.components, Table: { headerBg: '#fafafa', rowHoverBg: 'rgba(173,212,204,0.25)' }, Descriptions: { labelColor: '#666' } },
   };
 }
 

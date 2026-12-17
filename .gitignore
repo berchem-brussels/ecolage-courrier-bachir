@@ -39,6 +39,8 @@ Thumbs.db
 frontend/public/help/report-*.txt
 frontend/test-results/
 frontend/audit-fiches.txt
+# Rapports du contrôle de contraste (npm run help:contrast, écrans puis fenêtres et tiroirs depuis la 0.11.7)
+frontend/help-capture/contraste*.txt
 frontend/playwright-report/
 
 # Résultats locaux des scripts de recette (captures et rapports) : jamais dans le dépôt ni dans l'archive

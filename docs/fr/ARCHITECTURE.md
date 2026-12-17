@@ -129,5 +129,5 @@ Aucune valeur propre à une administration n'est écrite dans le code : nom, cou
 | Serveur | `npm test` dans `backend/` | Droits, cloisonnement, validation, migrations, sécurité ; rejouable sur PostgreSQL avec `DB_ENGINE=postgres` |
 | Écrans | `npm test` dans `frontend/` | Rendu, parité des langues, accessibilité par `axe-core` |
 | Aide | `npm run help:check` et `npm run help:audit` dans `frontend/` | Chaque fiche décrit l'écran tel qu'il est |
-| Contraste | `npm run help:contrast` dans `frontend/` | Contraste AA de chaque écran du menu et de l'aide, en clair et en sombre, à 360, 768 et 1280 px, mesuré dans Chrome |
+| Contraste | `npm run help:contrast` dans `frontend/` | Contraste AA de chaque écran du menu et de l'aide, puis (0.11.7) des fenêtres et des tiroirs ouverts depuis un écran, en clair et en sombre, à 360, 768 et 1280 px, mesuré dans Chrome |
 | Recette | `frontend/help-capture/recette-tout.mjs` | Parcours joués sur une instance installée, depuis un poste qui l'atteint |

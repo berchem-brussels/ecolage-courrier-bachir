@@ -26,6 +26,8 @@ export default function ConfigTransferCard() {
   const [result, setResult] = useState<Result | null>(null);
   const [history, setHistory] = useState<Transfer[]>([]);
   const [busy, setBusy] = useState(false);
+  // 0.11.7 (E124) : confirmation rendue dans l'application (thème clair ou sombre, rouge « danger » du thème), voir GdprPage.
+  const [modal, modalHolder] = Modal.useModal();
   const fail = (e: unknown) => message.error(e instanceof ApiError ? `${e.message}${e.details?.length ? ` (${e.details.join(' ; ')})` : ''}` : t('common.error'));
 
   const load = useCallback(() => { api.get<Transfer[]>('/config-transfer').then((h) => setHistory(Array.isArray(h) ? h : [])).catch(() => setHistory([])); }, []);
@@ -62,7 +64,7 @@ export default function ConfigTransferCard() {
     try { setResult(await api.post<Result>('/config-transfer/simulate', { config: file.config })); } catch (e) { setResult(null); fail(e); } finally { setBusy(false); }
   };
 
-  const runImport = () => Modal.confirm({
+  const runImport = () => modal.confirm({
     title: t('config.import.confirm.title'), content: t('config.import.confirm'), okText: t('config.import'), cancelText: t('common.cancel'),
     onOk: async () => {
       if (!file || !result?.simulation_token) return;
@@ -85,6 +87,7 @@ export default function ConfigTransferCard() {
 
   return (
     <Card title={t('config.title')} style={{ maxWidth: 960, marginTop: 24 }} data-testid="config-transfer">
+      {modalHolder}
       <Alert type="info" showIcon style={{ marginBottom: 16 }} message={t('config.help')} description={t('config.help.never')} />
       <Space wrap style={{ marginBottom: 16 }}>
         <Button icon={<DownloadOutlined />} onClick={exportFile} loading={busy}>{t('config.export')}</Button>

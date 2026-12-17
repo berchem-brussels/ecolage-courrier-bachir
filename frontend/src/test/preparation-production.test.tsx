@@ -134,8 +134,9 @@ describe('0.9.0 : export et import de la configuration', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Importer' }));
     await waitFor(() => expect(calls.find((c) => c.url === '/api/config-transfer/import')?.body).toEqual({ config: file, simulation_token: 'jeton-de-simulation-fictif' }));
     expect(await screen.findByText(/Import terminé\. Créés : 1/)).toBeTruthy();
-    // Après l'import, le jeton a servi : il faut simuler de nouveau pour importer encore.
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Importer' }) as HTMLButtonElement).disabled).toBe(true));
+    // Après l'import, le jeton a servi : il faut simuler de nouveau pour importer encore. Depuis la 0.11.7, la confirmation est rendue dans
+    // l'application (Modal.useModal) : fermée, elle reste dans jsdom, qui ne joue pas l'animation de sortie ; le bouton se cherche dans la carte.
+    await waitFor(() => expect((within(screen.getByTestId('config-transfer')).getByRole('button', { name: 'Importer' }) as HTMLButtonElement).disabled).toBe(true));
   });
 
   it('import : un fichier illisible ou qui n’est pas un objet est refusé avant tout appel', async () => {

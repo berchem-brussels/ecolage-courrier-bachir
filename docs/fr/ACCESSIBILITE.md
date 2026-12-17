@@ -23,14 +23,15 @@
 | Audit des écrans rendus | `npm test` dans `frontend/` | `axe-core` sur les écrans et les fenêtres rendus par les tests ; aucune violation tolérée |
 | Étiquettes | `npm test` dans `frontend/` | Toute étiquette vise un champ ; aucun champ sans nom |
 | Remarques du navigateur | `frontend/help-capture/recette.mjs` | Sur l'instance installée : aucune remarque de Chrome sur les étiquettes et les champs des écrans parcourus |
-| Contraste et largeur | `npm run help:contrast` dans `frontend/` | Dans Chrome, sur l'instance de démonstration : règle `color-contrast` d'`axe-core` sur chaque écran du menu, le centre d'aide, le panneau d'aide et le menu ouvert, en clair et en sombre, à 360, 768 et 1280 px, et aucun défilement horizontal ; 0 défaut exigé |
+| Contraste et largeur | `npm run help:contrast` dans `frontend/` | Dans Chrome, sur l'instance de démonstration : règle `color-contrast` d'`axe-core` sur chaque écran du menu, le centre d'aide, le panneau d'aide et le menu ouvert, en clair et en sombre, à 360, 768 et 1280 px, et aucun défilement horizontal ; depuis la 0.11.7, second test sur les fenêtres et les tiroirs ouverts depuis un écran (`help-capture/fenetres.mjs` : fiche d'un courrier et ses fenêtres, fiches d'un contact, d'un courrier sortant et d'un ticket, formulaires de création, fenêtres du menu de la personne, confirmations), chacun mesuré seul, chaque texte compris (même hors de la partie visible d'un tiroir), entier dans la largeur de l'écran et sans nom anglais lu ; 0 défaut exigé |
 | Menu, en-tête et aide sur l'instance | `frontend/help-capture/recette-v0110.mjs` | Sur l'instance installée : contraste du menu, de l'en-tête et du centre d'aide en clair et en sombre ; pas de défilement horizontal à 360, 768 et 1280 px |
 | Noms lus sur chaque écran | `npm test` dans `frontend/` (`icones.test.tsx`, `pages.test.tsx`) | Sur chaque écran rendu par les tests, en français et en néerlandais : aucune icône lue par son nom anglais, aucun nom anglais d'Ant Design, chaque bouton nommé ; dans le code, chaque sélecteur segmenté et chaque case « tout sélectionner » nommés |
 | Noms lus sur l'instance | `frontend/help-capture/recette-v0115.mjs` | Sur l'instance installée, dans Chrome : arbre d'accessibilité de chaque écran du menu, de la fiche d'un courrier et de l'en-tête ; aucun nom d'icône ni nom anglais d'Ant Design lu, chaque bouton nommé |
+| Fenêtres et tiroirs sur l'instance | `frontend/help-capture/recette-v0117.mjs` | Sur l'instance installée, dans Chrome, en clair et en sombre : contraste AA de chaque texte des fenêtres et des tiroirs du catalogue (sauf la confirmation « Appliquer la conservation », mesurée sur la démonstration seulement) et noms lus ; relevé avant et après qui prouve que rien n'est enregistré |
 
 ## Limites des contrôles
 
-- Les tests d'écran rendent les écrans dans `jsdom`, qui ne calcule pas les couleurs. Depuis la 0.11.0, le contraste est mesuré à part, dans Chrome, par `npm run help:contrast` ; les fenêtres et les tiroirs ouverts depuis un écran (fiche d'un courrier, formulaires) n'y sont pas encore parcourus, sauf le panneau d'aide.
+- Les tests d'écran rendent les écrans dans `jsdom`, qui ne calcule pas les couleurs. Depuis la 0.11.0, le contraste est mesuré à part, dans Chrome, par `npm run help:contrast` ; depuis la 0.11.7, les fenêtres et les tiroirs ouverts depuis un écran le sont aussi (E124 fermé). Une fenêtre absente du catalogue `help-capture/fenetres.mjs` n'est pas mesurée : chaque nouvelle fenêtre s'y ajoute.
 - La règle `region` d'`axe-core` est désactivée dans les tests qui rendent une fenêtre seule, hors de la page complète.
 - Un audit automatique ne trouve qu'une partie des défauts. Aucun essai avec un lecteur d'écran n'a été fait, ni aucun essai avec des personnes concernées.
 - Le parcours complet au clavier n'est pas rejoué par un script à chaque version.
@@ -42,7 +43,7 @@
 - Les statistiques sont un tableau avec des barres dessinées en CSS ; les valeurs sont dans le tableau, lisibles sans les barres.
 - La visite guidée et les raccourcis clavier n'existent que sur une partie des écrans.
 - Les textes néerlandais de l'interface et de l'aide sont à faire relire par une personne dont c'est la langue.
-- Les noms lus sont contrôlés automatiquement sur les écrans, la fiche d'un courrier et l'en-tête (0.11.5, E125 fermé) ; les fenêtres de création et de modification ne sont relues que par les tests d'écran, pas sur l'instance.
+- Les noms lus sont contrôlés automatiquement sur les écrans, la fiche d'un courrier et l'en-tête (0.11.5, E125 fermé) ; depuis la 0.11.7, les fenêtres et les tiroirs du catalogue `help-capture/fenetres.mjs` le sont aussi, sur la démonstration et sur l'instance (action 92) ; les fenêtres de modification (ouvertes sur une donnée existante) restent relues par les tests d'écran seulement.
 
 ## Ce qui reste à faire avant la production
 

@@ -131,5 +131,5 @@ Geen enkele waarde die eigen is aan één bestuur, staat in de code: naam, kleur
 | Server | `npm test` in `backend/` | Rechten, afscherming van de entiteiten, validatie, migraties, beveiliging; opnieuw af te spelen op PostgreSQL met `DB_ENGINE=postgres` |
 | Schermen | `npm test` in `frontend/` | Weergave, taalpariteit, toegankelijkheid met `axe-core` |
 | Hulp | `npm run help:check` en `npm run help:audit` in `frontend/` | Elke fiche beschrijft het scherm zoals het is |
-| Contrast | `npm run help:contrast` in `frontend/` | AA-contrast van elk scherm van het menu en van de hulp, licht en donker, op 360, 768 en 1280 px, gemeten in Chrome |
+| Contrast | `npm run help:contrast` in `frontend/` | AA-contrast van elk scherm van het menu en van de hulp, en (0.11.7) van de vensters en laden die vanuit een scherm opengaan, licht en donker, op 360, 768 en 1280 px, gemeten in Chrome |
 | Acceptatie | `frontend/help-capture/recette-tout.mjs` | Trajecten gespeeld op een geïnstalleerde instantie, vanaf een werkpost die ze bereikt |

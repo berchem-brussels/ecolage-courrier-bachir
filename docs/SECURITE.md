@@ -1,3 +1,37 @@
+## Version 0.11.7
+
+Contraste et noms lus des fenêtres et des tiroirs (E124, action 92). Aucune dépendance nouvelle, aucune migration, aucun droit changé.
+
+- **Confirmations** (`frontend/src/pages/GdprPage.tsx`, `frontend/src/components/ConfigTransferCard.tsx`) : « Appliquer la
+  conservation » et l'import d'une configuration passent par `Modal.useModal()` au lieu de `Modal.confirm()`, pour être rendues dans
+  le thème de l'application. Même texte, même bouton, même appel au serveur après « Appliquer » ou « Importer » ; le serveur recontrôle
+  les droits comme avant (`gdpr`, `config-transfer`). Un test refuse toute confirmation « statique » d'Ant Design dans le code.
+- **Couleurs** (`frontend/src/App.tsx`, `frontend/src/index.css`) : libellés des fiches et texte des listes vides au gris secondaire du
+  thème. Aucun effet sur les données ni sur les droits.
+- **Mesure** (`frontend/help-capture/fenetres.mjs`, `contraste.spec.ts`, `recette-v0117.mjs`) : chaque fenêtre est ouverte depuis son
+  écran puis abandonnée en quittant l'écran ; aucun de ses boutons n'est cliqué. Sur l'instance, un relevé avant et après (utilisateurs,
+  contacts, services, types, circuits, jetons, webhooks, courriers sortants, tickets, courriers) prouve que rien n'est créé, modifié ni
+  supprimé ; seul le thème du compte de recette change le temps de la mesure, puis il est remis. La confirmation « Appliquer la
+  conservation » n'est ouverte que sur la démonstration, jamais sur une instance. La démonstration (`demo-server.cjs`) gagne un second
+  compte fictif (`agent.exemple@exemple.test`, mot de passe généré, jamais affiché), pour que la confirmation « Désactiver » existe.
+
+- **Preuve 0.7.0** « Conservation appliquée sans confirmation » : son motif suit le nouveau code (`modal.confirm`) ; toujours détectée
+  (`releve-circuits-stats.test.tsx`). Jeu complet : 284 motifs présents une fois.
+
+### Preuves d'échec de la version 0.11.7 (18/12/2026)
+
+`node docs/essais/preuves-echec.mjs interface 0.11.7` :
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| 0.11.7 · Fiches : libellés au gris d’Ant Design en clair (3,4:1) | `src/App.tsx` | Détecté (1 en échec) |
+| 0.11.7 · Fiches : libellés à 45 % en sombre (4,4:1) | `src/App.tsx` | Détecté (1 en échec) |
+| 0.11.7 · Fiche d’un courrier : listes vides à 1,8:1 | `src/index.css` | Détecté (1 en échec) |
+| 0.11.7 · RGPD : confirmation « Appliquer la conservation » hors du thème | `src/pages/GdprPage.tsx` | Détecté (2 en échec) |
+| 0.11.7 · Transfert de configuration : confirmation hors du thème | `src/components/ConfigTransferCard.tsx` | Détecté (1 en échec) |
+
+5 contournements détectés sur 5.
+
 ## Version 0.11.6
 
 Volume de 100 000 courriers fictifs (E64, CN-005). Aucune dépendance nouvelle, aucune migration, aucun droit changé.
