@@ -11,6 +11,9 @@
  * (PUT /api/auth/preferences) : la ligne « écriture minimale » chiffre le coût d'une validation en base, à comparer avec la lecture
  * simple de la ligne au-dessus (E128). Les fiches inscrivent aussi chacune une consultation au journal, comme dans l'application.
  *
+ * Depuis la 0.11.6 (E64) : recherche d'un numéro exact dans le registre, et ouverture d'une pièce rattachée à un courrier du registre
+ * (seuil de 2 s, CN-005) ; l'ouverture inscrit, elle aussi, une consultation au journal.
+ *
  * Compte et mot de passe : variables d'environnement de la fenêtre PowerShell, jamais écrits dans le script.
  *   RECETTE_URL, RECETTE_USER, RECETTE_PASSWORD, RECETTE_HEADLESS (comme recette.mjs)
  *   RECETTE_PERF_LABEL  nom de la mesure (avant-0114, apres-0114…) : rapport-perf-<nom>.txt
@@ -90,8 +93,14 @@ try {
   row('pièces à enregistrer', await time('GET', '/api/pieces?status=a_enregistrer'));
   const mails = (await json('/api/mails?limit=5')).data || [];
   for (const [i, m] of mails.entries()) row(i === 0 ? 'fiche d’un courrier' : `fiche d’un courrier (${i + 1}e)`, await time('GET', `/api/mails/${m.id}`));
-  const p = ((await json('/api/pieces?limit=20')).data || []).find((x) => x.id);
-  if (p) { row('fiche d’une pièce', await time('GET', `/api/pieces/${p.id}`)); row('contenu d’une pièce', await time('GET', `/api/pieces/${p.id}/contenu`)); }
+  if (mails[0]) row('registre, recherche d’un numéro exact', await time('GET', `/api/mails?q=${encodeURIComponent(mails[0].number)}`));
+  // Pièce rattachée à un courrier (CN-005 : ouverture sous 2 s, E64) : la file « À enregistrer » est souvent vide, la pièce se cherche
+  // donc parmi les courriers du registre qui en ont une (0.11.6 ; avant, la mesure prenait la file et ne mesurait aucune pièce).
+  let avecPiece = null;
+  for (const q of ['limit=200', 'limit=200&order=asc']) avecPiece = avecPiece || ((await json(`/api/mails?${q}`)).data || []).find((m) => m.files_count > 0);
+  const p = avecPiece ? ((await json(`/api/mails/${avecPiece.id}`)).data.pieces || []).find((x) => x.id) : null;
+  if (p) { row('fiche d’une pièce', await time('GET', `/api/pieces/${p.id}`)); row(`contenu d’une pièce (${p.mime}, ${p.size_bytes} octets)`, await time('GET', `/api/pieces/${p.id}/contenu`)); }
+  else say('contenu d’une pièce | - | - | - | - | - (aucun courrier du registre n’a de pièce)');
   const page = await ctx.newPage();
   const a = Date.now();
   await page.goto(`${BASE}/bannettes`); await page.waitForSelector('h1'); await page.waitForLoadState('networkidle');

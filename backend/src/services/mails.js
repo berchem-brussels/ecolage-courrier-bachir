@@ -91,12 +91,19 @@ function commentMatch(user, like) {
   return { sql, params };
 }
 
-/** Condition de recherche de texte : numéro, objet, référence de l'expéditeur, expéditeur, commentaires lisibles. */
+/**
+ * Condition de recherche de texte : numéro, objet, référence de l'expéditeur, expéditeur, commentaires lisibles.
+ * L'expéditeur se cherche dans les contacts par une sous-requête (E64, 0.11.6) : écrite sur les colonnes du contact joint, la condition
+ * mêlait la jointure et la recherche, et PostgreSQL relisait les 5 000 contacts pour chaque courrier quand peu de courriers répondaient
+ * (11,6 s pour un numéro exact sur 100 000 courriers fictifs). La sous-requête lit les contacts une fois par recherche.
+ */
 function textMatch(user, q) {
   const like = likeOf(q);
   const c = commentMatch(user, like);
   return {
-    sql: `(m.number LIKE ? ESCAPE '\\' OR m.subject LIKE ? ESCAPE '\\' OR m.sender_reference LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\' OR c.organisation LIKE ? ESCAPE '\\' OR c.first_name LIKE ? ESCAPE '\\' OR ${c.sql})`,
+    sql: `(m.number LIKE ? ESCAPE '\\' OR m.subject LIKE ? ESCAPE '\\' OR m.sender_reference LIKE ? ESCAPE '\\'
+      OR m.sender_contact_id IN (SELECT ct.id FROM contacts ct WHERE ct.name LIKE ? ESCAPE '\\' OR ct.organisation LIKE ? ESCAPE '\\' OR ct.first_name LIKE ? ESCAPE '\\')
+      OR ${c.sql})`,
     params: [...Array(6).fill(like), ...c.params],
   };
 }
@@ -153,10 +160,22 @@ function list(user, { limit = 50, offset = 0, sort, order, ...filters } = {}) {
   const orderBy = orderBySql(sort, order);
   const db = getDb();
   const total = db.prepare(`SELECT COUNT(*) AS n FROM mails m JOIN contacts c ON c.id = m.sender_contact_id ${clause}`).get(...cond.params).n;
-  const rows = db.prepare(`SELECT ${COLUMNS} ${FROM} ${clause} ORDER BY ${orderBy} LIMIT ? OFFSET ?`).all(...cond.params, limit, offset);
+  // Deux temps (E64, 0.11.6) : la page se choisit sur les seuls identifiants, puis ses lignes se lisent en entier. En une seule requête,
+  // PostgreSQL calculait les colonnes de chaque ligne sautée par OFFSET (nombre de pièces, transferts) : 1,5 s pour la page qui commence
+  // à la 50 000e ligne d'un registre de 80 000 courriers fictifs. L'ordre de la page est celui du premier temps.
+  const ids = db.prepare(`SELECT m.id ${FROM} ${clause} ORDER BY ${orderBy} LIMIT ? OFFSET ?`).all(...cond.params, limit, offset).map((r) => r.id);
+  const rows = rowsInOrder(db, ids);
   const today = todayInInstance();
   const stars = favoriteIds(user, rows.map((r) => r.id));
   return { rows: rows.map((r) => ({ ...deadlines.withLate(r, today), favorite: stars.has(r.id) })), pagination: { total, limit, offset } };
+}
+
+/** Lignes complètes des courriers « ids », dans l'ordre de « ids » (liste en deux temps, E64, 0.11.6). */
+function rowsInOrder(db, ids) {
+  if (ids.length === 0) return [];
+  const clause = ids.map(() => '?').join(', ');
+  const byId = new Map(db.prepare(`SELECT ${COLUMNS} ${FROM} WHERE m.id IN (${clause})`).all(...ids).map((r) => [r.id, r]));
+  return ids.map((id) => byId.get(id)).filter(Boolean);
 }
 
 /** Courriers parmi « ids » que la personne a marqués d'une étoile (CE-155). */

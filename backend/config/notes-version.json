@@ -1,5 +1,39 @@
 [
   {
+    "version": "0.11.6",
+    "date": "2026-12-17",
+    "fr": {
+      "title": "Ce qui change dans la version 0.11.6",
+      "items": [
+        {
+          "text": "La recherche dans le registre et la recherche de l’en-tête répondent plus vite, surtout quand vous cherchez un numéro précis."
+        },
+        {
+          "text": "Les dernières pages d’un long registre s’affichent aussi vite que les premières."
+        },
+        {
+          "text": "Administration : l’application a été mesurée sur 100 000 courriers fictifs dans une base à part ; un script livré permet de refaire cette mesure, jamais sur la base de l’instance.",
+          "admin": true
+        }
+      ]
+    },
+    "nl": {
+      "title": "Wat verandert in versie 0.11.6",
+      "items": [
+        {
+          "text": "Zoeken in het register en zoeken in de kopbalk gaan sneller, vooral wanneer u een precies nummer zoekt."
+        },
+        {
+          "text": "De laatste pagina’s van een lang register verschijnen even snel als de eerste."
+        },
+        {
+          "text": "Beheer: de toepassing werd gemeten op 100 000 fictieve brieven in een aparte databank; met een meegeleverd script kan die meting opnieuw worden gedaan, nooit op de databank van de instantie.",
+          "admin": true
+        }
+      ]
+    }
+  },
+  {
     "version": "0.11.5",
     "date": "2026-12-17",
     "fr": {
