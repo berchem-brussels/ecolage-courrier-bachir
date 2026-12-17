@@ -2,7 +2,7 @@
  * Recette de la version 0.11.0 et suivantes (kit de Renaud : menu, style et aide), à lancer depuis un poste qui atteint l'instance.
  * Variables d'environnement de la fenêtre PowerShell, jamais écrites dans le script :
  *   RECETTE_URL, RECETTE_USER, RECETTE_PASSWORD  comme recette.mjs ; compte administrateur qui tient le registre de l'entité AC
- *   RECETTE_VERSION   version attendue au bas du menu (0.11.3 par défaut)
+ *   RECETTE_VERSION   version attendue au bas du menu (0.11.4 par défaut)
  *   RECETTE_HEADLESS  1 pour ne pas afficher le navigateur
  * Ce que le script écrit sur l'instance d'acceptance, et défait à la fin même en cas d'échec :
  *   - trois comptes de test de l'AC (agent, secrétariat, auditeur), mot de passe aléatoire jamais affiché, désactivés à la fin ;
@@ -23,7 +23,7 @@ const PASSWORD = process.env.RECETTE_PASSWORD;
 if (!BASE || !USER || !PASSWORD) { console.error('Définissez RECETTE_URL, RECETTE_USER et RECETTE_PASSWORD dans cette fenêtre PowerShell.'); process.exit(2); }
 
 // Version attendue au bas du menu (RECETTE_VERSION, comme recette.mjs).
-const VERSION = process.env.RECETTE_VERSION || '0.11.3';
+const VERSION = process.env.RECETTE_VERSION || '0.11.4';
 const TAG = Date.now().toString(36);
 const OUT = path.resolve('captures-v0110');
 fs.mkdirSync(OUT, { recursive: true });

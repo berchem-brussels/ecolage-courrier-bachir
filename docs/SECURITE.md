@@ -1,3 +1,26 @@
+## Version 0.11.4
+
+Mesure de la rapidité et contrôle du dépôt public. Aucun changement du code de l'application, aucune dépendance nouvelle.
+
+- **Script de mesure** (`frontend/help-capture/mesure-perf.mjs`, E129) : chaque requête passe par le client HTTP de Playwright, avec les cookies de la connexion, et non plus par un `fetch` lancé depuis une page de l'application (une page qui change d'adresse arrêtait la mesure). Le script n'écrit que la connexion et la préférence de thème du compte, relue puis réenregistrée à l'identique, pour chiffrer le coût d'une écriture en base à côté d'une lecture simple (E128). Le compte et le mot de passe restent des variables d'environnement de la fenêtre, jamais écrites. Une réponse 429 attend la fenêtre annoncée par l'instance, puis la requête est rejouée sans compter dans la mesure.
+- **Contrôle** : `backend/tests/depot.test.js` vérifie que le script mesure sans page (`ctx.request`, aucun `evaluate`) et que ses seules écritures sont `POST /api/auth/login` et `PUT /api/auth/preferences` avec le thème relu.
+- **Dépôt public** (GITHUB.md, section 6) : le contrôle des valeurs interdites lit désormais aussi les fichiers `.mjs` et `.cjs` (scripts de recette, de démonstration et de preuves), qui citent des adresses d'instance et des comptes. Il ne les lisait pas jusqu'ici ; aucun ne contenait de valeur interdite.
+- **Hors du dépôt** : l'outil de déploiement de NIXUS (`courrier-deploy`, version 3, dossier de la version sur le PC du conducteur) gagne l'action `pg-fsync`. Elle mesure la vitesse des écritures synchrones du disque de la base dans le conteneur `courrier-db` (`pg_test_fsync`), avec un fichier d'essai effacé à la fin, même en cas d'arrêt, puis lit les réglages d'écriture en vigueur. Elle n'écrit rien dans la base et ne change aucun réglage.
+
+### Preuves d'échec de la version 0.11.4 (17/12/2026)
+
+`node docs/essais/preuves-echec.mjs serveur 0.11.4` :
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| 0.11.4 · Mesure lancée depuis une page de l’application | `help-capture/mesure-perf.mjs` | Détecté (1 en échec) |
+| 0.11.4 · Mesure qui écrit autre chose que le thème | `help-capture/mesure-perf.mjs` | Détecté (1 en échec) |
+| 0.11.4 · Scripts .mjs et .cjs hors du contrôle des valeurs interdites | `tests/depot.test.js` | Détecté (1 en échec) |
+
+3 contournements détectés sur 3 (du serveur ; aucun contrôle nouveau dans l'interface).
+
+Jeu complet vérifié : 267 motifs, tous présents une seule fois dans le code de la 0.11.4.
+
 ## Version 0.11.3
 
 Rapidité sur PostgreSQL (E128). Une vingtaine de routeurs sont montés sur le même préfixe (`/api/mails` surtout) et chacun pose le contrôle de session : une requête le traversait jusqu'à douze fois et relisait autant de fois la session, les rôles, les suppléances et les réglages. Sur PostgreSQL, chaque lecture fait un aller-retour par le pont : la fiche d'un courrier lançait 69 requêtes SQL et répondait en 0,6 s sur NIXUS.

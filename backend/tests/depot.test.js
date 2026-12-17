@@ -10,7 +10,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..', '..');
 const EXCLUS = new Set(['node_modules', 'dist', 'data', '.git']);
-const TEXTE = /(\.(md|js|ts|tsx|json|yml|yaml|sh|conf|html|css|svg|txt|example)|Dockerfile|LICENCE|\.gitignore|\.gitattributes|\.dockerignore)$/;
+const TEXTE = /(\.(md|js|mjs|cjs|ts|tsx|json|yml|yaml|sh|conf|html|css|svg|txt|example)|Dockerfile|LICENCE|\.gitignore|\.gitattributes|\.dockerignore)$/;
 const VERROUS = new Set(['package-lock.json']);
 
 function fichiers(dir) {
@@ -96,6 +96,26 @@ test('npm test joue chaque fichier de tests du serveur, et seulement eux', () =>
   const joues = (pkg.scripts.test.match(/tests\/[\w.-]+\.test\.js/g) || []).map((f) => f.slice('tests/'.length)).sort();
   const presents = fs.readdirSync(path.join(ROOT, 'backend', 'tests')).filter((f) => f.endsWith('.test.js')).sort();
   assert.deepEqual(joues, presents);
+});
+
+// Depuis la 0.11.4 : les scripts de recette, de démonstration et de preuves (.mjs, .cjs) sont lus par le contrôle ci-dessus. Ils citent
+// des adresses d'instance et des comptes : une valeur propre au serveur d'acceptance n'y passerait pas inaperçue.
+test('le contrôle des valeurs interdites lit aussi les scripts .mjs et .cjs', () => {
+  const lus = new Set(lisibles().map(rel));
+  for (const f of ['frontend/help-capture/session.mjs', 'frontend/help-capture/recette-tout.mjs', 'frontend/help-capture/mesure-perf.mjs', 'frontend/help-capture/demo-server.cjs', 'docs/essais/preuves-echec.mjs']) {
+    assert.ok(lus.has(f), `${f} n'est pas lu par le contrôle`);
+  }
+});
+
+// Script de mesure (E129, 0.11.4) : les mesures passent par le client HTTP de Playwright, jamais par un fetch lancé depuis une page
+// (une page qui change d'adresse arrête la mesure), et le script n'écrit que la connexion et la préférence de thème réenregistrée.
+test('le script de mesure mesure sans page et n\'écrit que la connexion et le thème (E129)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'frontend', 'help-capture', 'mesure-perf.mjs'), 'utf8');
+  assert.match(src, /^const http = ctx\.request;$/m);
+  assert.doesNotMatch(src, /\.evaluate\(/);
+  const ecritures = [...src.matchAll(/\b(?:send|time)\('(POST|PUT|PATCH|DELETE)', '([^']+)'/g)].map((m) => `${m[1]} ${m[2]}`);
+  assert.deepEqual([...new Set(ecritures)].sort(), ['POST /api/auth/login', 'PUT /api/auth/preferences']);
+  assert.match(src, /\{ theme \}/);
 });
 
 // Avis de sécurité connus sur les paquets, outils de développement compris (E126, 0.11.2) : aucune version touchée dans les verrous,

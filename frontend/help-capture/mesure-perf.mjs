@@ -1,14 +1,26 @@
 /**
- * Mesure des temps de réponse (E64), en lecture seule. Écrit pour la bascule PostgreSQL de NIXUS (0.11.2, 17/12/2026), versé au dépôt
- * en 0.11.3 pour comparer chaque version à la précédente (E128 : fiche d'un courrier 609 ms en médiane avant la correction).
+ * Mesure des temps de réponse (E64, E128). Écrit pour la bascule PostgreSQL de NIXUS (0.11.2, 17/12/2026), versé au dépôt en 0.11.3
+ * pour comparer chaque version à la précédente.
+ *
+ * Depuis la 0.11.4 (E129) : chaque requête passe par le client HTTP de Playwright (`ctx.request`), avec les cookies de la connexion,
+ * et non plus par un `fetch` lancé depuis une page de l'application. Une page peut changer d'adresse pendant une mesure (la mesure de
+ * la 0.11.3 s'est arrêtée sur « Execution context was destroyed ») ; le client HTTP n'a ni page, ni navigation, ni règle CSP.
+ * La page ne sert plus qu'à la dernière ligne, le temps d'affichage complet de l'écran Bannettes.
+ *
+ * Écritures : une seule, minimale et sans effet visible. La préférence de thème du compte est relue puis réenregistrée à l'identique
+ * (PUT /api/auth/preferences) : la ligne « écriture minimale » chiffre le coût d'une validation en base, à comparer avec la lecture
+ * simple de la ligne au-dessus (E128). Les fiches inscrivent aussi chacune une consultation au journal, comme dans l'application.
+ *
  * Compte et mot de passe : variables d'environnement de la fenêtre PowerShell, jamais écrits dans le script.
  *   RECETTE_URL, RECETTE_USER, RECETTE_PASSWORD, RECETTE_HEADLESS (comme recette.mjs)
- *   RECETTE_PERF_LABEL  nom de la mesure (sqlite, postgresql) : rapport-perf-<nom>.txt
- * Chaque requête est jouée 7 fois ; le rapport donne la médiane et le maximum en millisecondes.
+ *   RECETTE_PERF_LABEL  nom de la mesure (avant-0114, apres-0114…) : rapport-perf-<nom>.txt
+ * Chaque requête est jouée 7 fois ; le rapport donne le minimum, la médiane et le maximum en millisecondes. Une réponse 429 (limite
+ * de l'instance) attend la fin de la fenêtre annoncée puis est rejouée, sans compter dans la mesure ; le rapport dit combien.
  * Seuils du cahier des charges (CN-005) : bannette sous 1 s, pièce sous 2 s.
  */
 import { chromium } from 'playwright';
 import fs from 'fs';
+import { waitSeconds } from './session.mjs';
 
 const BASE = (process.env.RECETTE_URL || '').replace(/\/$/, '');
 const USER = process.env.RECETTE_USER;
@@ -18,51 +30,77 @@ if (!BASE || !USER || !PASSWORD) { console.error('Définissez RECETTE_URL, RECET
 
 const lines = [];
 const say = (s) => { console.log(s); lines.push(s); };
+const save = () => fs.writeFileSync(`rapport-perf-${LABEL}.txt`, lines.join('\n') + '\n');
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const headless = process.env.RECETTE_HEADLESS === '1';
 let browser;
 try { browser = await chromium.launch({ channel: 'chrome', headless }); } catch { browser = await chromium.launch({ headless }); }
 const ctx = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1440, height: 900 }, locale: 'fr-BE' });
-const page = await ctx.newPage();
-await page.goto(`${BASE}/login`);
-await page.fill('#email', USER);
-await page.fill('#password', PASSWORD);
-await page.click('button[type=submit]');
-try { await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 }); }
-catch { say('ÉCHEC connexion'); await browser.close(); process.exit(1); }
-await page.waitForLoadState('networkidle');
+const http = ctx.request;
+let replays = 0;
 
-const time = (url, n = 7) => page.evaluate(async ({ url, n }) => {
-  const t = [];
-  let status = 0; let size = 0; let total = null;
-  for (let i = 0; i < n; i += 1) {
+/** Une requête par le client HTTP ; une réponse 429 attend la fenêtre annoncée puis est rejouée (une fois par réponse 429). */
+async function send(method, url, body) {
+  for (;;) {
     const a = performance.now();
-    const r = await fetch(url, { cache: 'no-store' });
-    const buf = await r.arrayBuffer();
-    t.push(performance.now() - a);
-    status = r.status; size = buf.byteLength;
-    if (i === 0 && (r.headers.get('content-type') || '').includes('json')) {
-      try { const j = JSON.parse(new TextDecoder().decode(buf)); total = j.pagination ? j.pagination.total : (Array.isArray(j.data) ? j.data.length : null); } catch { /* contenu non JSON */ }
+    const r = await http.fetch(`${BASE}${url}`, { method, headers: body && csrf ? { 'X-CSRF-Token': csrf } : {}, data: body || undefined, failOnStatusCode: false });
+    const buf = await r.body();
+    const ms = performance.now() - a;
+    if (r.status() !== 429) return { r, buf, ms };
+    replays += 1;
+    const wait = waitSeconds(r.headers());
+    console.log(`  limite de l'instance (429) sur ${method} ${url} : reprise dans ${wait + 1} s`);
+    await pause((wait + 1) * 1000);
+  }
+}
+
+// Connexion par le même client, avec la même reprise : la connexion compte parmi les écritures de l'instance.
+let csrf = null;
+const login = await send('POST', '/api/auth/login', { email: USER, password: PASSWORD });
+if (login.r.status() !== 200) { say(`ÉCHEC connexion (${login.r.status()})`); save(); await browser.close(); process.exit(1); }
+csrf = JSON.parse(login.buf.toString('utf8')).data.csrf_token;
+
+const time = async (method, url, body, n = 7) => {
+  const t = []; let status = 0; let size = 0; let total = null;
+  for (let i = 0; i < n; i += 1) {
+    const { r, buf, ms } = await send(method, url, body);
+    t.push(ms); status = r.status(); size = buf.length;
+    if (i === 0 && (r.headers()['content-type'] || '').includes('json')) {
+      try { const j = JSON.parse(buf.toString('utf8')); total = j.pagination ? j.pagination.total : (Array.isArray(j.data) ? j.data.length : null); } catch { /* contenu non JSON */ }
     }
   }
   t.sort((x, y) => x - y);
-  return { status, size, total, med: Math.round(t[Math.floor(n / 2)]), max: Math.round(t[n - 1]) };
-}, { url, n });
-const json = (url) => page.evaluate(async (u) => (await fetch(u)).json(), url);
+  return { status, size, total, min: Math.round(t[0]), med: Math.round(t[Math.floor(n / 2)]), max: Math.round(t[n - 1]) };
+};
+const json = async (url) => JSON.parse((await send('GET', url)).buf.toString('utf8'));
+const row = (name, r) => say(`${name} | ${r.status} | ${r.total ?? '-'} | ${r.min} | ${r.med} | ${r.max}`);
 
-say(`Mesure ${LABEL} sur ${BASE}, ${new Date().toISOString()}`);
-say('requête | statut | éléments | médiane ms | max ms');
-const row = (name, r) => say(`${name} | ${r.status} | ${r.total ?? '-'} | ${r.med} | ${r.max}`);
-row('compteurs des bannettes', await time('/api/mails/counts'));
-for (const box of ['a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos']) row(`bannette ${box}`, await time(`/api/mails?box=${box}`));
-row('registre, 200 lignes', await time('/api/mails?limit=200'));
-row('pièces à enregistrer', await time('/api/pieces?status=a_enregistrer'));
-const mails = await json('/api/mails?limit=1');
-if (mails.data && mails.data[0]) row('fiche d’un courrier', await time(`/api/mails/${mails.data[0].id}`));
-const pieces = await json('/api/pieces?limit=20');
-const p = (pieces.data || []).find((x) => x.id);
-if (p) { row('fiche d’une pièce', await time(`/api/pieces/${p.id}`)); row('contenu d’une pièce', await time(`/api/pieces/${p.id}/contenu`)); }
-const a = Date.now();
-await page.goto(`${BASE}/bannettes`); await page.waitForSelector('h1'); await page.waitForLoadState('networkidle');
-say(`écran Bannettes complet (navigation) | - | - | ${Date.now() - a} | -`);
-await browser.close();
-fs.writeFileSync(`rapport-perf-${LABEL}.txt`, lines.join('\n') + '\n');
+try {
+  say(`Mesure ${LABEL} sur ${BASE}, ${new Date().toISOString()} (client HTTP de Playwright, 7 passages par requête)`);
+  say('requête | statut | éléments | min ms | médiane ms | max ms');
+  row('version de l’application (sans base)', await time('GET', '/api/version'));
+  row('lecture simple (session, /api/auth/me)', await time('GET', '/api/auth/me'));
+  const me = await json('/api/auth/me');
+  const theme = me.data && me.data.theme;
+  if (theme === 'clair' || theme === 'sombre') row(`écriture minimale (thème « ${theme} » réenregistré)`, await time('PUT', '/api/auth/preferences', { theme }));
+  else say('écriture minimale | - | - | - | - | - (thème du compte illisible : écriture non mesurée)');
+  row('compteurs des bannettes', await time('GET', '/api/mails/counts'));
+  for (const box of ['a_attribuer', 'mon_service', 'moi', 'en_copie', 'clos']) row(`bannette ${box}`, await time('GET', `/api/mails?box=${box}`));
+  row('registre, 200 lignes', await time('GET', '/api/mails?limit=200'));
+  row('pièces à enregistrer', await time('GET', '/api/pieces?status=a_enregistrer'));
+  const mails = (await json('/api/mails?limit=5')).data || [];
+  for (const [i, m] of mails.entries()) row(i === 0 ? 'fiche d’un courrier' : `fiche d’un courrier (${i + 1}e)`, await time('GET', `/api/mails/${m.id}`));
+  const p = ((await json('/api/pieces?limit=20')).data || []).find((x) => x.id);
+  if (p) { row('fiche d’une pièce', await time('GET', `/api/pieces/${p.id}`)); row('contenu d’une pièce', await time('GET', `/api/pieces/${p.id}/contenu`)); }
+  const page = await ctx.newPage();
+  const a = Date.now();
+  await page.goto(`${BASE}/bannettes`); await page.waitForSelector('h1'); await page.waitForLoadState('networkidle');
+  say(`écran Bannettes complet (navigation) | - | - | - | ${Date.now() - a} | -`);
+  say(`reprises après la limite de l’instance (429) : ${replays}`);
+} catch (e) {
+  say(`ARRÊT de la mesure : ${e.message.split('\n')[0]}`);
+  process.exitCode = 1;
+} finally {
+  save();
+  await browser.close();
+}

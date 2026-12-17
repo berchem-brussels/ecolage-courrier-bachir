@@ -219,6 +219,10 @@ const SERVEUR = [
   ['0.11.3 · Réglages relus à chaque appel dans une requête', `${B}instance.js`, '  if (!store.settings) store.settings = readSettings();\n  return structuredClone(store.settings);', '  return readSettings();', ['requetes.test.js']],
   ['0.11.3 · Fichier de tests absent de npm test (jamais joué en CI)', 'backend/package.json', 'tests/idor.test.js tests/requetes.test.js', 'tests/idor.test.js', ['depot.test.js']],
   ['0.11.3 · Réglage écrit, ancienne valeur servie dans la même requête', `${B}services/settings.js`, '  settingsWritten();\n  db.transaction(() => {', '  db.transaction(() => {', ['requetes.test.js']],
+  // Version 0.11.4 : script de mesure sans page (E129) et contrôle du dépôt public étendu aux scripts .mjs et .cjs.
+  ['0.11.4 · Mesure lancée depuis une page de l’application', 'frontend/help-capture/mesure-perf.mjs', 'const http = ctx.request;', 'const vue = await ctx.newPage();\nconst http = { fetch: (u, o) => vue.evaluate(([u, o]) => fetch(u, o), [u, o]) };', ['depot.test.js']],
+  ['0.11.4 · Mesure qui écrit autre chose que le thème', 'frontend/help-capture/mesure-perf.mjs', "  row('compteurs des bannettes', await time('GET', '/api/mails/counts'));", "  row('compteurs des bannettes', await time('GET', '/api/mails/counts'));\n  row('courrier supprimé', await time('DELETE', '/api/mails/1'));", ['depot.test.js']],
+  ['0.11.4 · Scripts .mjs et .cjs hors du contrôle des valeurs interdites', 'backend/tests/depot.test.js', '(md|js|mjs|cjs|ts|tsx|', '(md|js|ts|tsx|', ['depot.test.js']],
 ];
 
 const INTERFACE = [

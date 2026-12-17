@@ -1,6 +1,6 @@
 {
   "name": "courrier-frontend",
-  "version": "0.11.3",
+  "version": "0.11.4",
   "private": true,
   "license": "EUPL-1.2",
   "type": "module",
