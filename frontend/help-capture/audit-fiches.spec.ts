@@ -41,6 +41,8 @@ const KNOWN_ABSENT: Record<string, string> = {
   'outgoing:out.status.envoye': 'étiquette visible seulement pour un courrier sortant dans ce statut (ou dans la liste déroulante ouverte)',
   'outgoing:out.status.abandonne': 'étiquette visible seulement pour un courrier sortant dans ce statut (ou dans la liste déroulante ouverte)',
   'outgoing:out.no_number': 'texte visible seulement quand un brouillon existe dans la liste',
+  'help:help.where': 'texte d\'une fiche ouverte dans le centre d\'aide ; à l\'ouverture, le centre montre le premier parcours pas à pas',
+  'help:help.open_screen': 'bouton d\'une fiche ouverte dans le centre d\'aide ; à l\'ouverture, le centre montre le premier parcours pas à pas',
 };
 
 test('fiches contre écrans réels', async ({ page }) => {

@@ -4,7 +4,7 @@
  *   RECETTE_URL       adresse de l'application, par exemple https://192.0.2.10:8450
  *   RECETTE_USER      adresse e-mail du compte administrateur d'acceptance
  *   RECETTE_PASSWORD  son mot de passe
- *   RECETTE_VERSION   version attendue au bas du menu (0.10.2 par défaut)
+ *   RECETTE_VERSION   version attendue au bas du menu (0.11.1 par défaut)
  *   RECETTE_HEADLESS  1 pour ne pas afficher le navigateur (poste sans écran)
  * Les contrôles des bannettes (0.3.0 et suivantes) sont en lecture seule : aucun courrier n'est attribué, renvoyé ni modifié.
  * Ce que le script modifie sur l'instance d'acceptance : il crée une question de FAQ d'essai, la corrige puis la retire
@@ -21,7 +21,7 @@ const USER = process.env.RECETTE_USER;
 const PASSWORD = process.env.RECETTE_PASSWORD;
 if (!BASE || !USER || !PASSWORD) { console.error('Définissez RECETTE_URL, RECETTE_USER et RECETTE_PASSWORD dans cette fenêtre PowerShell.'); process.exit(2); }
 
-const VERSION = process.env.RECETTE_VERSION || '0.10.2';
+const VERSION = process.env.RECETTE_VERSION || '0.11.1';
 const OUT = path.resolve('captures');
 fs.mkdirSync(OUT, { recursive: true });
 const lines = [];
@@ -77,9 +77,11 @@ await step('Bannettes', async () => {
   await page.goto(`${BASE}/bannettes`); await page.waitForSelector('h1'); await pause(900);
   const tabs = await page.locator('[role=tab]').allInnerTexts();
   ok('10. Bannettes : onglets avec compteurs pour le secrétariat (À enregistrer, À attribuer)', tabs.length >= 2 && tabs.some((t) => /^À enregistrer \(\d+\)$/.test(t.trim())) && tabs.some((t) => /^À attribuer \(\d+\)$/.test(t.trim())), tabs.join(' | '));
-  // 0.6.0 : « Tableau de bord » s'ajoute en tête du menu ; « Bannettes » vient juste après (la page d'arrivée reste « Bannettes », E91).
-  const items = await page.locator('nav .ant-menu-item').allInnerTexts();
-  ok('10. Le menu propose « Tableau de bord » puis « Bannettes »', /Tableau de bord/.test(items[0] || '') && /Bannettes/.test(items[1] || ''), items.slice(0, 3).join(' | '));
+  // 0.6.0 : « Tableau de bord » en tête du menu, « Bannettes » juste après (la page d'arrivée reste « Bannettes », E91).
+  // 0.11.0 : menu à groupes repliables ; sur « Bannettes », seul le groupe « Mon travail » est ouvert, et il commence par ces deux écrans.
+  const items = await page.locator('.app-nav .ant-menu-submenu-open .ant-menu-item').allInnerTexts();
+  const openGroups = await page.locator('.app-nav .ant-menu-submenu-open > .ant-menu-submenu-title').allInnerTexts();
+  ok('10. Le menu ouvre le seul groupe « Mon travail » : « Tableau de bord » puis « Bannettes »', openGroups.length === 1 && /Mon travail/.test(openGroups[0]) && /Tableau de bord/.test(items[0] || '') && /Bannettes/.test(items[1] || ''), `${openGroups.join(' | ')} : ${items.slice(0, 3).join(' | ')}`);
   ok('10. Cloche de notifications présente dans l’en-tête', (await page.locator('button[aria-label^="Notifications"]').count()) === 1);
   await page.locator('button[aria-label^="Notifications"]').click(); await pause(600);
   ok('10. Cloche : la liste s’ouvre (notifications ou « Aucune notification. »)', (await page.locator('.ant-popover').innerText()).length > 0);
@@ -176,24 +178,32 @@ await step('FAQ', async () => {
   await page.keyboard.press('Escape'); await pause(300);
 });
 
+// 0.11.0 : le mode d'emploi imprimable (/help?print=1) remplace le choix « Tout le mode d'emploi ». Il appelle l'impression du navigateur
+// après un instant : la page d'essai la remplace par un compteur, pour ne pas ouvrir la fenêtre d'impression de Chrome.
 await step('Clés brutes', async () => {
-  await page.goto(`${BASE}/help`); await page.waitForSelector('.help-topic'); await pause(500);
-  await page.locator('.ant-select:has(#help-path)').click();
-  await page.locator('.ant-select-item-option:has-text("Tout le mode")').click();
-  await pause(800);
-  const text = await page.locator('.help-topics').innerText();
-  ok('5. Plus aucune clé brute entre accolades dans les fiches', !text.includes('{{'));
-  ok('5. Vingt-sept fiches en « Tout le mode d’emploi » (0.8.0 : Collège, import, connecteurs)', (await page.locator('.help-topic').count()) === 27);
+  const p = await ctx.newPage();
+  try {
+    await p.addInitScript(() => { window.print = () => { window.__printed = (window.__printed || 0) + 1; }; });
+    await p.goto(`${BASE}/help?print=1`); await p.waitForSelector('.help-topics .help-topic'); await p.waitForTimeout(2000);
+    const text = await p.locator('.app-help-print').innerText();
+    ok('5. Plus aucune clé brute entre accolades ni crochets dans le mode d’emploi imprimable', !text.includes('{{') && !text.includes('[['));
+    ok('5. Administrateur : les vingt-sept fiches dans le mode d’emploi imprimable', (await p.locator('.help-topics .help-topic').count()) === 27, `${await p.locator('.help-topics .help-topic').count()} fiches`);
+    ok('5. Le mode d’emploi imprimable lance l’impression du navigateur', (await p.evaluate(() => window.__printed || 0)) === 1);
+  } finally { await p.close(); }
 });
 
 await step('Parcours', async () => {
-  await page.goto(`${BASE}/help#help-register`); await page.waitForSelector('.help-topic'); await pause(1000);
-  const first = await page.locator('.help-topic').count();
-  await page.locator('.ant-select:has(#help-path)').click();
-  await page.locator('.ant-select-item-option:has-text("Administrateur")').click();
-  await pause(800);
-  const second = await page.locator('.help-topic').count();
-  ok('6. Parcours avec # : le choix « Administrateur » est respecté', first === 27 && second === 14, `${first} fiches d’abord, puis ${second}`);
+  await page.goto(`${BASE}/help#help-register`); await page.waitForSelector('.app-help-main .help-topic'); await pause(1000);
+  ok('6. Adresse avec # : la fiche « Registre des entrées » s’ouvre seule dans le centre d’aide', (await page.locator('.app-help-main .help-topic').count()) === 1 && (await page.locator('.app-help-main .help-topic h2').innerText()) === 'Registre des entrées');
+  await page.goto(`${BASE}/help?topic=register`); await page.waitForSelector('.app-help-main .help-topic'); await pause(600);
+  ok('6. Adresse avec ?topic= : même fiche', (await page.locator('.app-help-main .help-topic h2').innerText()) === 'Registre des entrées');
+  await page.getByRole('menuitem', { name: 'Enregistrer et répartir le courrier du jour' }).click();
+  await page.waitForSelector('.app-help-main .help-journey'); await pause(500);
+  await page.locator('.app-help-main .help-journey button').first().click();
+  await page.waitForSelector('.app-help-main .help-topic'); await pause(800);
+  const proc = page.locator('.app-help-main .ant-collapse-content-active .help-procedure');
+  ok('6. Un pas de parcours ouvre la fiche, sa procédure dépliée', (await proc.count()) === 1 && /^proc-inbox-/.test(await proc.getAttribute('id') || ''), `${await proc.count()} procédure(s) dépliée(s)`);
+  await shot('aide-parcours-procedure');
 });
 
 await step('Création de compte', async () => {

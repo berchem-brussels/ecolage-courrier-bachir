@@ -6,6 +6,11 @@ export function Mark({ n }: { n: string }) {
   return <span className="help-mark" aria-label={`(${n})`}>{n}</span>;
 }
 
+/** Titre de procédure ou de parcours : {{clé}} devient le libellé, sans guillemets ; repères et gras retirés (kit de Renaud, 0.11.0). */
+export function plainTitle(text: string, t: (k: string) => string): string {
+  return text.replace(/\{\{([a-z0-9_.]+)\}\}/g, (_, k) => t(k)).replace(/\[\[\d+\]\]|\*\*/g, '');
+}
+
 export default function RichText({ text }: { text: string }) {
   const { t } = useI18n();
   const parts = text.split(/(\{\{[a-z0-9_.]+\}\}|\[\[\d+\]\]|\*\*[^*]+\*\*)/g).filter(Boolean);
@@ -13,7 +18,7 @@ export default function RichText({ text }: { text: string }) {
     <>
       {parts.map((p, i) => {
         const key = /^\{\{([a-z0-9_.]+)\}\}$/.exec(p);
-        if (key) return <strong key={i}>« {t(key[1])} »</strong>;
+        if (key) return <strong key={i} className="help-ui">« {t(key[1])} »</strong>;
         const mark = /^\[\[(\d+)\]\]$/.exec(p);
         if (mark) return <Mark key={i} n={mark[1]} />;
         const bold = /^\*\*([^*]+)\*\*$/.exec(p);

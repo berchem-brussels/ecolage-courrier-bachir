@@ -1,5 +1,7 @@
-/** Liste des fiches d'aide, dans l'ordre du menu, et recherche de la fiche d'un écran. */
-import type { HelpTopic } from './types';
+/** Liste des fiches d'aide, dans l'ordre du menu, et recherche de la fiche d'un écran ; parcours pas à pas et questions générales (0.11.0). */
+import type { HelpTopic, Journey } from './types';
+import { JOURNEYS } from './journeys';
+import { GENERAL_FAQ } from './faq';
 import home from './topics/home';
 import bannettes from './topics/bannettes';
 import register from './topics/register';
@@ -34,3 +36,22 @@ export function topicForPath(path: string): HelpTopic | undefined {
   const clean = path.replace(/\/+$/, '') || '/';
   return TOPICS.find((t) => t.path === clean);
 }
+
+export const topicById = (id: string) => TOPICS.find((t) => t.id === id);
+
+/**
+ * Fiches que la personne lit (0.11.0, kit de Renaud) : celles de ses rôles. L'administrateur de l'application les lit toutes : il crée
+ * les comptes de chaque rôle et répond à leurs questions. L'aide reste lisible de tous (Aide, Tickets, Accessibilité sont à tous les rôles).
+ */
+export function visibleTopics(isAdmin: boolean, roles: string[]): HelpTopic[] {
+  if (isAdmin) return TOPICS;
+  return TOPICS.filter((t) => t.roles.some((r) => roles.includes(r)));
+}
+
+/** Parcours pas à pas de la personne : ceux de ses rôles, tous pour l'administrateur. */
+export function visibleJourneys(isAdmin: boolean, roles: string[]): Journey[] {
+  if (isAdmin) return JOURNEYS;
+  return JOURNEYS.filter((j) => j.roles.some((r) => roles.includes(r)));
+}
+
+export { JOURNEYS, GENERAL_FAQ };

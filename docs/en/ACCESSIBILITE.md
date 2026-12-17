@@ -14,6 +14,7 @@ Status and limits. The application aims at level AA of the WCAG 2.1 rules. This 
 - The help screenshots have an alternative text; the help describes each gesture in text, without depending on the image.
 - Light and dark themes; display usable from 360 px to a large screen; "Simple" mode that reduces the screen to the essentials.
 - Keyboard shortcuts on registration, the queue and the record; the `?` key lists them.
+- Side menu (0.11.0): groups that open and close with the keyboard, "Find a screen" field (Enter opens the first proposed screen, Escape clears the field), bar that collapses to icons; header that adapts to the width, with no horizontal scrolling from 360 px to a large screen; what leaves the header keeps its name for the screen reader or moves to the person's menu.
 
 ## Checks played at every version
 
@@ -23,10 +24,12 @@ Status and limits. The application aims at level AA of the WCAG 2.1 rules. This 
 | Audit of rendered screens | `npm test` in `frontend/` | `axe-core` on the screens and dialogs rendered by the tests; no violation tolerated |
 | Labels | `npm test` in `frontend/` | Every label targets a field; no field without a name |
 | Browser remarks | `frontend/help-capture/recette.mjs` | On the installed instance: no remark from Chrome on the labels and fields of the screens visited |
+| Contrast and width | `npm run help:contrast` in `frontend/` | In Chrome, on the demonstration instance: `color-contrast` rule of `axe-core` on each screen of the menu, the help centre, the help panel and the open menu, light and dark, at 360, 768 and 1280 px, and no horizontal scrolling; 0 defect required |
+| Menu, header and help on the instance | `frontend/help-capture/recette-v0110.mjs` | On the installed instance: contrast of the menu, the header and the help centre, light and dark; no horizontal scrolling at 360, 768 and 1280 px |
 
 ## Limits of the checks
 
-- The tests render the screens in `jsdom`, which does not compute colours: contrast is not measured by the automatic audit. It relies on the palette of the standard and on a visual check.
+- The screen tests render the screens in `jsdom`, which does not compute colours. Since 0.11.0, contrast is measured separately, in Chrome, by `npm run help:contrast`; the dialogs and drawers opened from a screen (record of a letter, forms) are not yet covered, except the help panel.
 - The `region` rule of `axe-core` is disabled in the tests that render a dialog alone, outside the full page.
 - An automatic audit finds only part of the defects. No test with a screen reader has been done, nor any test with the people concerned.
 - The complete keyboard journey is not replayed by a script at every version.
@@ -38,9 +41,10 @@ Status and limits. The application aims at level AA of the WCAG 2.1 rules. This 
 - Statistics are a table with bars drawn in CSS; the values are in the table, readable without the bars.
 - The guided tour and the keyboard shortcuts exist on part of the screens only.
 - The Dutch texts of the interface and of the help are to be proofread by a native speaker.
+- Ant Design icons carry an English name ("plus", "search") that the screen reader reads with the label of a button, or alone for a button that only has an icon. Since 0.11.1, the menus and the user guide are free of it; the other buttons remain to be reworked (E125).
 
 ## What remains to be done before production
 
-1. Measure the contrast of both themes on the built interface, in a browser.
+1. Extend the contrast measurement of both themes to dialogs and drawers (record of a letter, creation forms); the screens of the menu are measured since 0.11.0.
 2. Play the main journeys with the keyboard alone and with a screen reader: register a mail, assign it, process it, answer it.
 3. Publish the accessibility statement of the administration, with the contact to report a defect. The application already forwards a report through the "Report" button.

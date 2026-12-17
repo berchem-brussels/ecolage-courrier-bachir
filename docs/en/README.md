@@ -1,6 +1,6 @@
 # Courrier
 
-Version 0.10.2 of 16/12/2026. The French version prevails; this translation is to be proofread. Web application for managing the incoming and outgoing mail of two entities, the municipal administration and the CPAS (public social welfare centre). It is built to replace the commercial tool used until now, and to be taken over by another local authority. EUPL-1.2 licence.
+Version 0.11.1 of 16/12/2026. The French version prevails; this translation is to be proofread. Web application for managing the incoming and outgoing mail of two entities, the municipal administration and the CPAS (public social welfare centre). It is built to replace the commercial tool used until now, and to be taken over by another local authority. EUPL-1.2 licence.
 
 This repository is a training exercise. The application runs on an acceptance instance, with fictitious data: it is not in production. What remains to be done before putting it there is in `ETAT.md`.
 
@@ -18,7 +18,7 @@ Nederlands: `docs/nl/README.md` · English: `docs/en/README.md`
 - Search, saved filters, favourites, exports, dashboard, statistics.
 - GDPR screen: retention periods applied, export of a person's data, consultation log.
 - Microsoft sign-in, documented API, MCP connector for an AI assistant, application tokens and webhooks for business applications.
-- Interface in French and Dutch, help per screen, defect report from every screen.
+- Interface in French and Dutch, menu specific to each role (by theme or by journey, with "Find a screen"), user guide with step-by-step journeys and help per screen, defect report from every screen.
 
 ## Repository structure
 
@@ -65,6 +65,7 @@ At first launch, the installation screen creates the first administrator. The ad
 | --- | --- |
 | `npm test` | `backend/` and `frontend/` |
 | `npm run build`, `npm run a11y`, `npm run help:check` | `frontend/` |
+| `npm run help:contrast` (demonstration instance) | `frontend/` |
 | `npm audit --omit=dev` | `backend/` and `frontend/` |
 
 The counts of each version are in `MANIFESTE.md`. The server suite is replayed on PostgreSQL 16 with `DB_ENGINE=postgres`.

@@ -1,10 +1,17 @@
 # Aide
 
-Version 0.2.8. Ce document décrit ce que voit et fait chaque personne ; le détail technique est dans `docs/fr/ARCHITECTURE.md`.
+Version 0.11.0 (première version : 0.2.8). Ce document décrit ce que voit et fait chaque personne ; le détail technique est dans `docs/fr/ARCHITECTURE.md`. La présentation suit le kit de Renaud (menu, style et aide repris de SAGA et de Stega).
 
 ## L'aide de l'écran
 
-Le bouton « Aide » se trouve dans l'en-tête de chaque écran. Il ouvre, à droite, la fiche de l'écran en cours sans le quitter : le rôle de l'écran, ses zones, les procédures (quand, étapes, résultat, ce qu'il faut faire si ça ne marche pas) et les questions fréquentes de l'écran. Un nom de bouton ou de menu cité dans l'aide est le nom réel affiché à l'écran, dans la langue de la personne. Le lien « Mode d'emploi complet » mène à la même fiche dans le centre d'aide.
+Le bouton « Aide » se trouve dans l'en-tête de chaque écran qui a une fiche. Il ouvre, à droite, la fiche de l'écran en cours sans le quitter :
+- à quoi sert l'écran ;
+- « Où le trouver » : le groupe du menu et le nom de l'écran, dans la vue « Par thèmes » et dans la vue « Par parcours », par exemple « Menu Réception du courrier, Registre des entrées (vue Par parcours : Répartir). » ; un écran hors du menu (les résultats de la recherche) dit d'où on l'ouvre ;
+- une capture de l'écran avec ses zones numérotées ;
+- les procédures. Chacune donne le moment où l'utiliser (« Quand »), les étapes numérotées, le résultat attendu, et un encadré « En cas de problème » avec, pour chaque difficulté, ce qu'il faut faire. Une procédure réservée à un rôle le dit ;
+- les questions fréquentes de l'écran, puis les renvois « Voir aussi » vers d'autres fiches, qui s'ouvrent dans le même panneau.
+
+Un nom de bouton ou de menu cité dans l'aide est le nom réel affiché à l'écran, dans la langue de la personne, entre guillemets et en gras. Le lien « Mode d'emploi complet » mène à la même fiche dans le centre d'aide.
 
 ## L'explication d'un champ
 
@@ -12,15 +19,21 @@ Chaque champ à encoder a une icône « ? » : en la survolant ou en la touchant
 
 ## Le centre d'aide
 
-Menu Aide › « Mode d'emploi et FAQ » :
-- Le choix **Parcours** propose, par rôle, les fiches utiles dans l'ordre où l'on s'en sert : agent, responsable de service, secrétariat, gestionnaire du registre, auditeur, administrateur. Le parcours du rôle le plus large de la personne est choisi d'office. « Tout le mode d'emploi » montre toutes les fiches.
-- La recherche garde les fiches qui contiennent le mot cherché.
-- « Imprimer le mode d'emploi » ouvre le mode d'emploi complet, procédures dépliées, prêt à imprimer ou à enregistrer en PDF.
-- Le contact en bas de page est celui du support, réglé dans les paramètres de l'application.
+Menu Aide › « Mode d'emploi et FAQ ». Chaque personne n'y voit que les fiches et les parcours de ses rôles ; l'administrateur les voit tous.
+
+- À gauche : le champ « Rechercher dans l'aide », le bouton « Imprimer le mode d'emploi », le bouton « Ajouter une question » (administrateur et gestionnaire du registre), puis la liste :
+  - « Parcours pas à pas » : un travail complet d'un bout à l'autre, par exemple « Enregistrer et répartir le courrier du jour » ou « Traiter un courrier reçu ». Chaque étape renvoie à la procédure de la bonne fiche, qui s'ouvre dépliée ;
+  - les fiches des écrans, rangées dans les groupes du menu (Mon travail, Réception du courrier, Envoi du courrier, Suivi et contrôle, Administration, Aide) ;
+  - « Questions générales » : le menu, l'aide de l'écran, la langue, « Simple » et « Complet », le thème sombre, à qui s'adresser, et les questions générales ajoutées par l'équipe ;
+  - « Informations » : les nouveautés des dernières versions et le contact du support.
+- À droite : le contenu choisi. À l'ouverture, le premier parcours de la personne. Une adresse `/help?topic=…` (ou `/help#help-…`, celle des versions précédentes) ouvre directement une fiche permise.
+- La recherche ne tient compte ni des accents ni des majuscules. Elle liste les fiches, les procédures et les questions qui contiennent le mot ; un clic ouvre la fiche, procédure trouvée dépliée.
+- « Imprimer le mode d'emploi » ouvre un nouvel onglet avec les parcours, puis chaque fiche sur sa page, procédures dépliées, puis les questions générales et le contact ; la fenêtre d'impression du navigateur s'ouvre d'elle-même (imprimante ou enregistrement en PDF).
+- Le contact est celui du support, réglé dans les paramètres de l'application.
 
 ## Les repères et les captures
 
-Chaque fiche montre une capture de l'écran avec des repères numérotés : le numéro dans le texte des zones est celui du cadre rouge sur la capture. Les captures sont produites par un script sur des données fictives, en français et en néerlandais ; elles se refont à chaque version qui change un écran (`npm run help:capture`, voir `docs/fr/ARCHITECTURE.md`).
+Chaque fiche montre une capture de l'écran avec des repères numérotés : le numéro dans le texte des zones est celui du cadre orange sur la capture. Les captures sont produites par un script sur des données fictives, en français et en néerlandais ; elles se refont à chaque version qui change un écran (`npm run help:capture`, voir `docs/fr/ARCHITECTURE.md`).
 
 ## La FAQ locale
 

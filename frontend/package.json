@@ -1,6 +1,6 @@
 {
   "name": "courrier-frontend",
-  "version": "0.10.2",
+  "version": "0.11.1",
   "private": true,
   "license": "EUPL-1.2",
   "type": "module",
@@ -12,6 +12,7 @@
     "help:capture": "playwright test -c help-capture/playwright.help.config.ts capture.spec.ts",
     "help:audit": "playwright test -c help-capture/playwright.help.config.ts audit-fiches.spec.ts",
     "help:check": "HELP_STRICT=1 vitest run src/test/help.test.ts",
+    "help:contrast": "playwright test -c help-capture/playwright.help.config.ts contraste.spec.ts",
     "a11y": "eslint -c eslint.a11y.config.js src"
   },
   "dependencies": {

@@ -35,7 +35,7 @@ const loginLimiter = rateLimit({
   handler: (req, res) => fail(res, req, 429, 'TOO_MANY'),
 });
 
-const PROFILE = 'id, email, first_name, last_name, user_role, preferred_lang, ui_mode, theme, notify_email, must_change_password';
+const PROFILE = 'id, email, first_name, last_name, user_role, preferred_lang, ui_mode, theme, ui_menu_view, notify_email, must_change_password';
 
 /** Profil rendu à l'interface : identité, préférences et rôles par entité (pour les menus ; le serveur recontrôle tout). */
 function profile(id) {
@@ -96,6 +96,7 @@ router.put('/password', authMiddleware, validate(S.changePassword), handle((req,
  * Préférences par utilisateur, en base (patron PILOT pref_utilisateur) : langue, niveau de détail, thème et, depuis la 0.6.5, la
  * notification par courriel (CE-141). Un changement de cette dernière note sa date : seules les notifications créées après partent,
  * pour que choisir « immédiate » n'envoie pas d'un coup les notifications anciennes. Il entre au journal d'audit (sans adresse).
+ * Depuis la 0.11.0 : l'organisation du menu (`ui_menu_view`, « themes » ou « journey »).
  */
 router.put('/preferences', authMiddleware, validate(S.preferences), handle((req, res) => {
   const db = getDb();

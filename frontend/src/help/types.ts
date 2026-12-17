@@ -24,6 +24,8 @@ export interface Shot {
 }
 
 export interface Procedure {
+  /** Identifiant stable (0.11.0) ; à défaut, tiré du titre français (procId). Sert aux parcours pas à pas et aux liens. */
+  id?: string;
   title: L;
   when: L;
   steps: L[];
@@ -40,6 +42,9 @@ export interface HelpTopic {
   titleKey: string;
   roles: Role[];
   purpose: L;
+  /** Où trouver l'écran (0.11.0). Pour un écran du menu, il est tiré du menu lui-même (kit/menu.tsx) ; à écrire seulement pour un écran
+   *  hors du menu. */
+  where?: L;
   layout: L[];
   overviewShot?: string;
   procedures: Procedure[];
@@ -48,12 +53,17 @@ export interface HelpTopic {
   shots: Shot[];
 }
 
-/** Parcours de lecture proposés par le centre d'aide : les fiches utiles à chaque rôle, dans l'ordre où l'on s'en sert. */
-export const PATHS: Record<Role, string[]> = {
-  agent: ['bannettes', 'home', 'tickets', 'help', 'accessibility'],
-  chef_service: ['bannettes', 'home', 'tickets', 'help', 'accessibility'],
-  secretariat: ['bannettes', 'registration', 'inbox', 'register', 'outgoing-batch', 'college', 'contacts', 'stats', 'tickets', 'help', 'accessibility'],
-  gestionnaire: ['bannettes', 'registration', 'inbox', 'register', 'outgoing-batch', 'college', 'contacts', 'types', 'circuits', 'stats', 'tickets', 'help', 'accessibility'],
-  auditeur: ['home', 'consultations', 'stats', 'gdpr', 'tickets', 'help', 'accessibility'],
-  admin: ['home', 'users', 'entities', 'services', 'import', 'types', 'circuits', 'settings', 'connectors', 'stats', 'gdpr', 'tickets', 'help', 'accessibility'],
-};
+/** Identifiant d'une procédure : le sien, sinon son titre français sans accents ni ponctuation (« retrouver-un-courrier »). */
+export const procId = (p: Procedure) => p.id || p.title.fr.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/**
+ * Parcours pas à pas (0.11.0, kit de Renaud) : un enchaînement de procédures de plusieurs fiches, pour un travail complet
+ * (enregistrer le courrier du jour, traiter un courrier, mettre l'application en place…). Remplace les parcours de lecture par rôle.
+ */
+export interface Journey {
+  id: string;
+  title: L;
+  roles: Role[];
+  intro: L;
+  steps: { topic: string; procedure?: string; text: L }[];
+}

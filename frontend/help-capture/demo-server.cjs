@@ -3,7 +3,9 @@
  * Données : le jeu fictif backend/instance/atelier.exemple.json (services, types, contacts fictifs), un compte de démonstration
  * administrateur avec un rôle de gestionnaire à l'administration communale et d'auditeur au CPAS, quelques courriers et tickets fictifs.
  * Usage : `npm run build`, puis `npm run help:demo` dans un terminal et `npm run help:capture` dans un autre.
- * Variables : HELP_DEMO_PORT (8461 par défaut).
+ * Variables : HELP_DEMO_PORT (8461 par défaut) ; HELP_DEMO_LIMITES=1 (0.11.0) pour garder les limites de l'instance d'acceptance
+ * (120 écritures et 3 000 lectures par minute, 1 000 connexions par quart d'heure, tâches planifiées actives) au lieu du mode test :
+ * c'est ainsi que les scripts de recette se rejouent dans les conditions de NIXUS avant une installation (E122).
  */
 const os = require('os');
 const path = require('path');
@@ -20,7 +22,12 @@ const PASSWORD = 'demo-mot-de-passe-1';
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'courrier-demo-'));
 process.env.DB_PATH = path.join(dir, 'demo.db');
 process.env.NODE_ENV = 'test';
-process.env.APP_TEST_MODE = '1';
+if (process.env.HELP_DEMO_LIMITES === '1') {
+  delete process.env.APP_TEST_MODE;
+  process.env.LOGIN_RATE_MAX = '1000';
+} else {
+  process.env.APP_TEST_MODE = '1';
+}
 process.env.APP_ENVIRONMENT = 'acceptance';
 if (!fs.existsSync(path.join(DIST, 'index.html'))) { console.error('Interface non construite : lancez npm run build.'); process.exit(1); }
 

@@ -7,7 +7,7 @@ import { I18nProvider } from '../contexts/I18nContext';
 import { SettingsProvider, FALLBACK_SETTINGS } from '../contexts/SettingsContext';
 import HelpButton from '../help/HelpButton';
 import HelpPage from '../pages/HelpPage';
-import { TOPICS } from '../help';
+import { JOURNEYS, TOPICS } from '../help';
 
 let held: string[] = [];
 let admin = false;
@@ -30,7 +30,9 @@ describe('panneau d\'aide d\'un écran', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Aide' }));
     await screen.findByText(/Cet écran liste les courriers enregistrés/);
     expect(screen.getByText('Retrouver un courrier')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: "Mode d'emploi complet" })).toHaveAttribute('href', '/help#help-register');
+    expect(screen.getByRole('link', { name: "Mode d'emploi complet" })).toHaveAttribute('href', '/help?topic=register');
+    expect(screen.getByText('Où le trouver :')).toBeInTheDocument();
+    expect(document.body.textContent).toContain('Menu Réception du courrier, Registre des entrées (vue Par parcours : Répartir).');
     expect(document.body.textContent).not.toMatch(/\{\{|\}\}/);
     expect(document.body.textContent).toContain('« Enregistrer un courrier »');
   });
@@ -49,62 +51,132 @@ describe('panneau d\'aide d\'un écran', () => {
     fireEvent.click(await screen.findByText('Enregistrer un courrier reçu'));
     await screen.findByText(/Vérifiez/);
     expect(screen.getAllByText('Résultat :').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Si ça ne marche pas :').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Si ça ne marche pas :/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('En cas de problème').length).toBeGreaterThan(0);
   });
 
-  it('aucun bouton Aide sur un écran sans fiche', () => {
-    wrap(<HelpButton />, '/login');
+  it('un renvoi « Voir aussi » ouvre l\'autre fiche dans le même panneau', async () => {
+    held = ['gestionnaire'];
+    wrap(<HelpButton />, '/registre');
+    fireEvent.click(screen.getByRole('button', { name: 'Aide' }));
+    await screen.findByText(/Cet écran liste les courriers enregistrés/);
+    const see = screen.getAllByRole('button').find((b) => b.textContent === 'Enregistrer un courrier');
+    expect(see).toBeTruthy();
+    fireEvent.click(see!);
+    await screen.findByText('Enregistrer un courrier reçu');
+  });
+
+  it('les renvois ne proposent que les fiches des rôles de la personne', async () => {
+    held = ['agent'];
+    wrap(<HelpButton />, '/bannettes');
+    fireEvent.click(screen.getByRole('button', { name: 'Aide' }));
+    await screen.findByText('Où le trouver :');
+    // Les trois renvois de la fiche des bannettes (registre, file « À enregistrer », comptes) ne sont pas de son rôle.
+    expect(screen.queryByText('Voir aussi')).toBeNull();
+    const see = screen.getAllByRole('button').map((b) => b.textContent);
+    for (const other of ['Utilisateurs', 'Registre des entrées', 'À enregistrer']) expect(see).not.toContain(other);
+  });
+
+  it('aucun bouton Aide sur un écran sans fiche, ni sur l\'écran Aide lui-même', () => {
+    const a = wrap(<HelpButton />, '/login');
+    expect(screen.queryByRole('button', { name: 'Aide' })).toBeNull();
+    a.unmount();
+    wrap(<HelpButton />, '/help');
     expect(screen.queryByRole('button', { name: 'Aide' })).toBeNull();
   });
 });
 
 describe('centre d\'aide', () => {
-  it('parcours par défaut selon le rôle : le gestionnaire lit la tenue du registre, pas l\'administration des comptes', async () => {
+  const menuText = () => (document.querySelector('.app-help-menu')?.textContent || '');
+
+  it('le gestionnaire voit ses parcours et les fiches de ses rôles, rangées comme le menu, pas l\'administration des comptes', async () => {
     held = ['gestionnaire'];
     wrap(<HelpPage />, '/help');
-    await screen.findByText('Types de courrier');
-    expect(screen.getAllByText('Enregistrer un courrier').length).toBeGreaterThan(0);
-    expect(screen.queryByText('Utilisateurs')).toBeNull();
-    expect(screen.queryByText('Journal des consultations')).toBeNull();
+    await screen.findByText('Parcours pas à pas');
+    expect(menuText()).toContain('Enregistrer et répartir le courrier du jour');
+    expect(menuText()).toContain('Réception du courrier');
+    expect(menuText()).toContain('Types de courrier');
+    expect(menuText()).not.toContain('Utilisateurs');
+    expect(menuText()).not.toContain('Mettre l\'application en place');
+    // Le premier parcours est ouvert : chaque étape renvoie à la procédure d'une fiche.
+    expect(document.querySelector('.help-journey')).toBeTruthy();
+    // 0.11.1 : boutons lus par leur libellé seul, sans le nom anglais de leur icône (« book », « printer »).
+    expect(screen.getByRole('button', { name: "Imprimer le mode d'emploi" })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'À enregistrer : Déposer des fichiers scannés' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /À enregistrer : Déposer des fichiers scannés/ }));
+    await screen.findByText(/Où le trouver/);
+    expect(document.querySelector('.help-topic h2')?.textContent).toBe('À enregistrer');
+    // La procédure du pas est dépliée, les autres non (défaut relevé le 16/12/2026 : la fiche s'ouvrait, procédure fermée).
+    await waitFor(() => expect(document.getElementById('proc-inbox-deposer-des-fichiers-scannes')).toBeTruthy());
+    expect(document.getElementById('proc-inbox-deposer-des-fichiers-scannes')?.textContent).toContain('Quand le copieur a produit les scans');
+    expect(document.getElementById('proc-inbox-enregistrer-un-fichier-de-la-file')).toBeNull();
+    // Refermée par la personne, la même procédure se redéplie si on la redemande depuis le parcours.
+    fireEvent.click(screen.getByText('Déposer des fichiers scannés', { selector: '.ant-collapse-header *' }));
+    await waitFor(() => expect(document.querySelector('#proc-inbox-deposer-des-fichiers-scannes')?.closest('.ant-collapse-content-active')).toBeFalsy());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Enregistrer et répartir le courrier du jour' }));
+    fireEvent.click(await screen.findByRole('button', { name: /À enregistrer : Déposer des fichiers scannés/ }));
+    await waitFor(() => expect(document.querySelector('#proc-inbox-deposer-des-fichiers-scannes')?.closest('.ant-collapse-content-active')).toBeTruthy());
   });
 
-  it('parcours de l\'administrateur : comptes, registres, services, paramètres', async () => {
+  it('l\'administrateur voit toutes les fiches et tous les parcours', async () => {
     admin = true;
     wrap(<HelpPage />, '/help');
-    await screen.findByText('Utilisateurs');
-    expect(screen.getByText('Entités et registres')).toBeInTheDocument();
-    expect(screen.getByText('Paramètres')).toBeInTheDocument();
-    expect(screen.queryByText('Journal des consultations')).toBeNull();
+    await screen.findByText('Parcours pas à pas');
+    for (const label of ['Utilisateurs', 'Entités et registres', 'Paramètres', 'Bannettes', 'Mettre l\'application en place', 'Traiter un courrier reçu']) expect(menuText(), label).toContain(label);
+    expect(document.querySelectorAll('.app-help-menu [role=menuitem]').length).toBe(TOPICS.length + JOURNEYS.length + 3);
   });
 
-  it('un lien vers une fiche hors du parcours élargit à tout le mode d\'emploi', async () => {
+  it('un agent ne lit que les fiches de son rôle ; ?topic= et #help- ouvrent une fiche permise', async () => {
     held = ['agent'];
+    const a = wrap(<HelpPage />, '/help?topic=bannettes');
+    await waitFor(() => expect(document.querySelector('.help-topic h2')?.textContent).toBe('Bannettes'));
+    expect(menuText()).not.toContain('Registre des entrées');
+    a.unmount();
     wrap(<HelpPage />, '/help#help-register');
-    await screen.findByText('Registre des entrées');
+    await screen.findByText('Parcours pas à pas');
+    expect(document.querySelector('.help-topic')).toBeNull();
+    expect(document.querySelector('.help-journey')).toBeTruthy();
   });
 
-  it('recherche plein texte : seules les fiches qui contiennent le mot restent', async () => {
+  it('recherche : les procédures qui contiennent le mot sont listées, sans accents ni majuscules ; un clic ouvre la fiche', async () => {
     held = ['gestionnaire'];
     wrap(<HelpPage />, '/help');
-    await screen.findByText('Types de courrier');
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Rechercher' }), { target: { value: 'recommandé' } });
-    await waitFor(() => expect(screen.queryByText('Types de courrier')).toBeNull());
-    expect(screen.getAllByText('Enregistrer un courrier').length).toBeGreaterThan(0);
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Rechercher' }), { target: { value: 'zzzzzz' } });
-    await screen.findByText('Aucune fiche ne correspond à la recherche.');
+    await screen.findByText('Parcours pas à pas');
+    fireEvent.change(screen.getByRole('searchbox', { name: "Rechercher dans l'aide" }), { target: { value: 'RECOMMANDE' } });
+    const hit = await screen.findByText('Enregistrer un courrier : Enregistrer un recommandé');
+    expect(screen.getByText(/résultat\(s\)/)).toBeInTheDocument();
+    fireEvent.click(hit);
+    await waitFor(() => expect(document.querySelector('.help-topic h2')?.textContent).toBe('Enregistrer un courrier'));
+    await waitFor(() => expect(document.querySelector('#proc-registration-enregistrer-un-recommande')?.closest('.ant-collapse-content-active')).toBeTruthy());
+    fireEvent.change(screen.getByRole('searchbox', { name: "Rechercher dans l'aide" }), { target: { value: 'zzzzzz' } });
+    await screen.findByText('Aucun résultat.');
   });
 
-  it('impression : toutes les fiches, procédures dépliées, sans filtre ni recherche', async () => {
+  it('impression : parcours, fiches de la personne une par page, procédures dépliées', async () => {
+    admin = true;
     wrap(<HelpPage />, '/help?print=1');
     await waitFor(() => expect(document.querySelectorAll('.help-topic').length).toBe(TOPICS.length));
+    expect(document.querySelectorAll('.help-journey').length).toBe(JOURNEYS.length);
     expect(screen.queryByRole('searchbox')).toBeNull();
     expect(screen.getAllByText('Résultat :').length).toBeGreaterThan(20);
     await waitFor(() => expect(window.print).toHaveBeenCalled(), { timeout: 3000 });
   });
 
-  it('contact du support en paramètre, jamais une personne dans le texte', async () => {
+  it('questions générales : un résultat de recherche déplie la question, même quand la liste est déjà affichée', async () => {
+    wrap(<HelpPage />, '/help');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Toutes les questions' }));
+    await screen.findByText('Comment passer au thème sombre ?');
+    expect(document.querySelector('.ant-collapse-content-active')).toBeNull();
+    fireEvent.change(screen.getByRole('searchbox', { name: "Rechercher dans l'aide" }), { target: { value: 'theme SOMBRE' } });
+    fireEvent.click(await screen.findByText('Comment passer au thème sombre ?'));
+    await waitFor(() => expect(document.querySelector('.ant-collapse-item-active')?.textContent).toContain('Comment passer au thème sombre ?'));
+  });
+
+  it('Informations : contact du support en paramètre, jamais une personne dans le texte', async () => {
     admin = true;
     wrap(<HelpPage />, '/help');
+    await screen.findByText('Parcours pas à pas');
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Contact' }));
     await screen.findByText('Le support de test');
   });
 });
@@ -144,8 +216,12 @@ describe('FAQ locale', () => {
   it('centre d\'aide : questions générales et questions d\'écran ; le lecteur ne voit ni bouton d\'ajout ni question retirée', async () => {
     stubFaq();
     held = ['secretariat'];
-    wrap(<HelpPage />, '/help');
+    const a = wrap(<HelpPage />, '/help');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Toutes les questions' }));
     await screen.findByText('À qui poser une question ?');
+    expect(screen.getByText('Un écran manque dans mon menu.')).toBeInTheDocument();
+    a.unmount();
+    wrap(<HelpPage />, '/help?topic=register');
     await screen.findByText('Que faire d\'un courrier abîmé ?');
     expect(screen.queryByText('Ancienne question retirée')).toBeNull();
     expect(screen.queryByRole('button', { name: /Ajouter une question/ })).toBeNull();
@@ -155,11 +231,11 @@ describe('FAQ locale', () => {
   it('le gestionnaire du registre ajoute, corrige et retire ; il voit aussi les questions retirées', async () => {
     stubFaq();
     held = ['gestionnaire'];
-    wrap(<HelpPage />, '/help');
+    wrap(<HelpPage />, '/help?topic=register');
     await screen.findByText('Ancienne question retirée');
     expect(screen.getByRole('button', { name: /Ajouter une question/ })).toBeInTheDocument();
     // Les questions sont repliées : on ouvre une question active, puis la question retirée.
-    fireEvent.click(screen.getByText('À qui poser une question ?'));
+    fireEvent.click(screen.getByText('Que faire d\'un courrier abîmé ?'));
     await screen.findByRole('button', { name: 'Retirer' });
     expect(screen.getAllByRole('button', { name: 'Modifier' }).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByText('Ancienne question retirée'));
@@ -178,24 +254,16 @@ describe('FAQ locale', () => {
     a.unmount();
     admin = false; held = ['agent'];
     wrap(<HelpPage />, '/help');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Toutes les questions' }));
     await screen.findByText('À qui poser une question ?');
     expect(screen.queryByRole('button', { name: /Ajouter une question/ })).toBeNull();
   });
 
-  it('défaut de la 0.2.7 : le choix du parcours n\'est élargi à tout le mode d\'emploi que par un changement de lien', async () => {
-    const { needsAll, defaultPath } = await import('../pages/HelpPage');
-    expect(needsAll('agent', 'register')).toBe(true);
-    expect(needsAll('gestionnaire', 'register')).toBe(false);
-    expect(needsAll('all', 'register')).toBe(false);
-    expect(needsAll('admin', '')).toBe(false);
-    expect(defaultPath(false, ['secretariat', 'auditeur'])).toBe('secretariat');
-    expect(defaultPath(true, [])).toBe('admin');
-  });
-
   it('défaut de la 0.2.7 : plus aucune clé brute dans l\'impression complète, titres et questions compris', async () => {
     stubFaq();
+    admin = true;
     wrap(<HelpPage />, '/help?print=1');
     await waitFor(() => expect(document.querySelectorAll('.help-topic').length).toBe(TOPICS.length));
-    expect(document.body.textContent).not.toMatch(/\{\{|\}\}/);
+    expect(document.body.textContent).not.toMatch(/\{\{|\}\}|\[\[/);
   });
 });

@@ -30,12 +30,16 @@ async function mark(page: Page, sel: string, n: number, label?: string) {
     const el = (label ? all.find((e) => (e.innerText || '').includes(label) || (e.getAttribute('aria-label') || '').includes(label)) : all[0]) || null;
     if (!el) throw new Error(`repère introuvable : ${sel}`);
     const r = el.getBoundingClientRect();
+    // 0.11.0 : un élément collé au bord de la page (menu latéral) garde son cadre et son numéro entiers dans l'image.
+    const left = Math.max(r.left - 3, 1); const top = Math.max(r.top - 3, 1);
+    const right = Math.min(r.right + 3, window.innerWidth - 1); const bottom = Math.min(r.bottom + 3, window.innerHeight - 1);
     const box = document.createElement('div');
     box.className = 'help-capture-mark';
-    Object.assign(box.style, { position: 'fixed', left: `${r.left - 3}px`, top: `${r.top - 3}px`, width: `${r.width + 6}px`, height: `${r.height + 6}px`, border: '3px solid #cf1322', borderRadius: '6px', zIndex: '99999', pointerEvents: 'none' });
+    Object.assign(box.style, { position: 'fixed', left: `${left}px`, top: `${top}px`, width: `${right - left}px`, height: `${bottom - top}px`, boxSizing: 'border-box', border: '3px solid #c2410c', borderRadius: '6px', zIndex: '99999', pointerEvents: 'none' });
     const badge = document.createElement('div');
     badge.textContent = String(n);
-    Object.assign(badge.style, { position: 'absolute', left: '-14px', top: '-14px', width: '24px', height: '24px', borderRadius: '12px', background: '#cf1322', color: '#fff', font: '600 13px Inter, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center' });
+    // Numéro à cheval sur le coin haut gauche du cadre, ou dans le cadre s'il sortirait de l'image.
+    Object.assign(badge.style, { position: 'absolute', left: left < 16 ? '2px' : '-14px', top: top < 16 ? '2px' : '-14px', width: '24px', height: '24px', borderRadius: '12px', background: '#c2410c', color: '#fff', font: '600 13px Inter, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center' });
     box.appendChild(badge);
     document.body.appendChild(box);
   }, { sel, n, label });

@@ -151,6 +151,17 @@ test('préférences enregistrées en base', async () => {
   assert.equal((await agentA.put('/api/auth/preferences', { user_role: 'admin' })).status, 400);
 });
 
+test('organisation du menu gardée sur le compte (0.11.0)', async () => {
+  assert.equal((await agentA.get('/api/auth/me')).body.data.ui_menu_view, null);
+  const r = await agentA.put('/api/auth/preferences', { ui_menu_view: 'journey' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.data.ui_menu_view, 'journey');
+  assert.equal((await agentA.get('/api/auth/me')).body.data.ui_menu_view, 'journey');
+  assert.equal((await agentA.put('/api/auth/preferences', { ui_menu_view: 'liste' })).status, 400);
+  assert.equal((await agentA.put('/api/auth/preferences', { ui_menu_view: ['journey'] })).status, 400);
+  assert.equal((await agentA.put('/api/auth/preferences', { ui_menu_view: 'themes' })).body.data.ui_menu_view, 'themes');
+});
+
 test('paramètres publics : identité de l’instance et état d’installation', async () => {
   const r = await client(srv.base).get('/api/settings/public');
   assert.equal(r.status, 200);

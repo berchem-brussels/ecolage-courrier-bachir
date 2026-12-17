@@ -1,6 +1,6 @@
 # Courrier
 
-Versie 0.10.2 van 16/12/2026. Het Frans is de referentie; deze vertaling moet nog worden nagelezen. Webtoepassing voor het beheer van de inkomende en uitgaande post van twee entiteiten, het gemeentebestuur en het OCMW. Ze is gebouwd om het tot nu toe gebruikte markthulpmiddel te vervangen, en om door een ander lokaal bestuur te worden overgenomen. Licentie EUPL-1.2.
+Versie 0.11.1 van 16/12/2026. Het Frans is de referentie; deze vertaling moet nog worden nagelezen. Webtoepassing voor het beheer van de inkomende en uitgaande post van twee entiteiten, het gemeentebestuur en het OCMW. Ze is gebouwd om het tot nu toe gebruikte markthulpmiddel te vervangen, en om door een ander lokaal bestuur te worden overgenomen. Licentie EUPL-1.2.
 
 Deze repository is een opleidingsoefening. De toepassing draait op een acceptatie-instantie, met fictieve gegevens: ze is niet in productie. Wat nog moet gebeuren voor ze daar komt, staat in `ETAT.md`.
 
@@ -18,7 +18,7 @@ Nederlands: `docs/nl/README.md` · English: `docs/en/README.md`
 - Zoeken, opgeslagen filters, favorieten, exports, dashboard, statistieken.
 - AVG-scherm: toegepaste bewaartermijnen, export van de gegevens van een persoon, raadplegingslogboek.
 - Microsoft-aanmelding, gedocumenteerde API, MCP-connector voor een AI-assistent, toepassingstokens en webhooks voor de vaktoepassingen.
-- Interface in het Frans en het Nederlands, hulp per scherm, melding van een gebrek vanuit elk scherm.
+- Interface in het Frans en het Nederlands, menu eigen aan elke rol (per thema of per traject, met "Een scherm zoeken"), handleiding met stap-voor-stapparcours en hulp per scherm, melding van een gebrek vanuit elk scherm.
 
 ## Structuur van de repository
 
@@ -65,6 +65,7 @@ Bij de eerste start maakt het installatiescherm de eerste beheerder aan. De behe
 | --- | --- |
 | `npm test` | `backend/` en `frontend/` |
 | `npm run build`, `npm run a11y`, `npm run help:check` | `frontend/` |
+| `npm run help:contrast` (demonstratie-instantie) | `frontend/` |
 | `npm audit --omit=dev` | `backend/` en `frontend/` |
 
 De tellingen van elke versie staan in `MANIFESTE.md`. De suite van de server wordt op PostgreSQL 16 opnieuw gespeeld met `DB_ENGINE=postgres`.

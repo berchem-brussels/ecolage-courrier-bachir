@@ -1187,6 +1187,11 @@ const MIGRATIONS = [
     );
     CREATE INDEX idx_security_alerts_kind ON security_alerts(kind, created_at)
    `],
+  // Version 0.11.0 : organisation du menu choisie par la personne (« Par thèmes » ou « Par parcours », kit de Renaud), gardée sur son compte
+  // pour la retrouver sur un autre poste. Vide : « Par thèmes ».
+  ['025_menu_parcours', `
+    ALTER TABLE users ADD COLUMN ui_menu_view TEXT CHECK (ui_menu_view IS NULL OR ui_menu_view IN ('themes', 'journey'))
+   `],
 ];
 
 /**

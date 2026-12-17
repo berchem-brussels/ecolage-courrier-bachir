@@ -1,4 +1,4 @@
-# Generated reference, version 0.10.2
+# Generated reference, version 0.11.1
 
 This file is written by `npm run docs:reference` (in `backend/`) from the code. It is not edited by hand: a test compares its content with what the code produces.
 
@@ -12,12 +12,12 @@ This file is written by `npm run docs:reference` (in `backend/`) from the code. 
 | MCP connector tools | 193 |
 | Exposed tools (a two-step tool exposes two) | 218 |
 | Business prompts | 5 |
-| Migrations | 24 |
+| Migrations | 25 |
 | Tables | 66 |
 
 ## Migrations
 
-`001_noyau`, `002_entites_registres`, `003_referentiels`, `004_courrier_entrant`, `005_pieces_consultations`, `006_connexion_microsoft`, `007_tickets`, `008_faq_locale`, `009_attribution`, `010_traitement`, `011_confidentialite`, `012_delais`, `013_contact_accuse`, `014_dates_suppleances`, `015_sortant`, `016_demande_enregistrement`, `017_sortant_document`, `018_notif_courriel`, `019_contacts_liens`, `020_favoris_rgpd`, `021_releve_circuits_conservation`, `022_import_webhooks_oauth`, `023_note_conservation_configuration`, `024_transfert_alertes`
+`001_noyau`, `002_entites_registres`, `003_referentiels`, `004_courrier_entrant`, `005_pieces_consultations`, `006_connexion_microsoft`, `007_tickets`, `008_faq_locale`, `009_attribution`, `010_traitement`, `011_confidentialite`, `012_delais`, `013_contact_accuse`, `014_dates_suppleances`, `015_sortant`, `016_demande_enregistrement`, `017_sortant_document`, `018_notif_courriel`, `019_contacts_liens`, `020_favoris_rgpd`, `021_releve_circuits_conservation`, `022_import_webhooks_oauth`, `023_note_conservation_configuration`, `024_transfert_alertes`, `025_menu_parcours`
 
 ## Tables
 
