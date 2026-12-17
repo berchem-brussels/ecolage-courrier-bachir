@@ -118,6 +118,8 @@ A failing job writes a `[JOB]` line to the container log and does not stop the A
 
 React 18, Ant Design 5, TypeScript, built by Vite. One screen per file in `frontend/src/pages/`. `frontend/src/api.ts` is the single access point to the API. All texts are in `frontend/src/i18n.ts`, in French and Dutch; a test refuses a key present in one language only. The help of each screen is a sheet in `frontend/src/help/topics/`; its screenshots are produced by a script on a demonstration instance with fictitious data.
 
+Since 0.11.0, the menu, style and help follow Renaud's kit. The menu is defined once, in `frontend/src/kit/menu.tsx`: for each screen, the roles that open it, its "By theme" group, its "By journey" group and the words of the "Find a screen" search. `frontend/src/kit/SideMenu.tsx` displays it with a single open group; the chosen view is kept on the account (`ui_menu_view`, migration `025_menu_parcours`). The shared style is in `frontend/src/kit/kit.css`, on the colour variables of `frontend/src/index.css`. The help centre follows the menu arrangement; its step-by-step journeys are in `frontend/src/help/journeys.ts` and its general questions in `frontend/src/help/faq.ts`. Each person only sees the sheets and journeys of their roles.
+
 ## Configuration
 
 No value specific to one administration is written in the code: name, colours, registers, departments and types are data or parameters. `backend/config/instance.defaut.json` and `backend/config/registres.defaut.json` give the defaults of a new database. A portability test refuses a real address, name or folder in the repository.
@@ -129,4 +131,5 @@ No value specific to one administration is written in the code: name, colours, r
 | Server | `npm test` in `backend/` | Rights, separation of entities, validation, migrations, security; replayable on PostgreSQL with `DB_ENGINE=postgres` |
 | Screens | `npm test` in `frontend/` | Rendering, language parity, accessibility with `axe-core` |
 | Help | `npm run help:check` and `npm run help:audit` in `frontend/` | Each sheet describes the screen as it is |
+| Contrast | `npm run help:contrast` in `frontend/` | AA contrast of each screen of the menu and of the help, light and dark, at 360, 768 and 1280 px, measured in Chrome |
 | Acceptance | `frontend/help-capture/recette-tout.mjs` | Journeys played on an installed instance, from a workstation that can reach it |

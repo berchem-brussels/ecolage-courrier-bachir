@@ -118,6 +118,8 @@ Een taak die mislukt, schrijft een regel `[JOB]` in het logboek van de container
 
 React 18, Ant Design 5, TypeScript, gebouwd door Vite. Eén scherm per bestand in `frontend/src/pages/`. `frontend/src/api.ts` is het enige toegangspunt tot de API. Alle teksten staan in `frontend/src/i18n.ts`, in het Frans en het Nederlands; een test weigert een sleutel die maar in één taal bestaat. De hulp van elk scherm is een fiche in `frontend/src/help/topics/`; de schermafdrukken worden door een script gemaakt op een demonstratie-instantie met fictieve gegevens.
 
+Menu, stijl en hulp volgen sinds 0.11.0 de kit van Renaud. Het menu wordt één keer gedefinieerd, in `frontend/src/kit/menu.tsx`: voor elk scherm de rollen die het openen, zijn groep "Per thema", zijn groep "Per traject" en de woorden van de zoekfunctie "Een scherm zoeken". `frontend/src/kit/SideMenu.tsx` toont het met één open groep; de gekozen weergave wordt op de account bewaard (`ui_menu_view`, migratie `025_menu_parcours`). De gemeenschappelijke stijl staat in `frontend/src/kit/kit.css`, op de kleurvariabelen van `frontend/src/index.css`. Het hulpcentrum volgt de indeling van het menu; de stap-voor-stapparcours staan in `frontend/src/help/journeys.ts` en de algemene vragen in `frontend/src/help/faq.ts`. Iedereen ziet er alleen de fiches en parcours van zijn rollen.
+
 ## Parametrisering
 
 Geen enkele waarde die eigen is aan één bestuur, staat in de code: naam, kleuren, registers, diensten en types zijn gegevens of parameters. `backend/config/instance.defaut.json` en `backend/config/registres.defaut.json` geven de standaardwaarden van een nieuwe databank. Een overdraagbaarheidstest weigert een echt adres, een echte naam of een echte map in de repository.
@@ -129,4 +131,5 @@ Geen enkele waarde die eigen is aan één bestuur, staat in de code: naam, kleur
 | Server | `npm test` in `backend/` | Rechten, afscherming van de entiteiten, validatie, migraties, beveiliging; opnieuw af te spelen op PostgreSQL met `DB_ENGINE=postgres` |
 | Schermen | `npm test` in `frontend/` | Weergave, taalpariteit, toegankelijkheid met `axe-core` |
 | Hulp | `npm run help:check` en `npm run help:audit` in `frontend/` | Elke fiche beschrijft het scherm zoals het is |
+| Contrast | `npm run help:contrast` in `frontend/` | AA-contrast van elk scherm van het menu en van de hulp, licht en donker, op 360, 768 en 1280 px, gemeten in Chrome |
 | Acceptatie | `frontend/help-capture/recette-tout.mjs` | Trajecten gespeeld op een geïnstalleerde instantie, vanaf een werkpost die ze bereikt |

@@ -12,7 +12,7 @@
  * Résultat : une ligne OK ou ÉCHEC par contrôle et un rapport rapport-v093.txt.
  */
 import { chromium } from 'playwright';
-import { reuseSession } from './session.mjs';
+import { reuseSession, waitSeconds } from './session.mjs';
 import fs from 'fs';
 
 const BASE = (process.env.RECETTE_URL || '').replace(/\/$/, '');
@@ -38,8 +38,17 @@ try { browser = await chromium.launch({ channel: 'chrome', headless }); } catch 
 const anon = await browser.newContext({ ignoreHTTPSErrors: true });
 const ctx = await browser.newContext({ ignoreHTTPSErrors: true, viewport: { width: 1440, height: 900 }, locale: 'fr-BE' });
 const page = await ctx.newPage();
+// 0.11.0 (E122) : ces appels passent par l'API de Playwright, pas par la page ; une écriture qui reçoit 429 (limite d'écritures de
+// l'instance) attend la fin de la fenêtre et est rejouée une fois, comme le fait session.mjs pour les pages.
 const raw = async (context, method, path, { headers = {}, data, base = BASE } = {}) => {
-  const r = await context.request.fetch(`${base}${path}`, { method, headers, data, maxRedirects: 0, failOnStatusCode: false });
+  const send = () => context.request.fetch(`${base}${path}`, { method, headers, data, maxRedirects: 0, failOnStatusCode: false });
+  let r = await send();
+  if (r.status() === 429 && method !== 'GET' && method !== 'HEAD') {
+    const wait = waitSeconds(r.headers());
+    console.log(`  (limite d'écritures de l'instance atteinte : ${method} ${path} rejoué dans ${wait} s)`);
+    await new Promise((res) => setTimeout(res, (wait + 1) * 1000));
+    r = await send();
+  }
   let text = '';
   try { text = await r.text(); } catch { text = ''; }
   return { status: r.status(), headers: r.headers(), text };

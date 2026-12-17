@@ -56,7 +56,7 @@ export default function SecuritySettingsCard() {
         <Button style={{ marginLeft: 8 }} onClick={test} loading={busy}>{t('settings.security.test')}</Button>
       </Form>
       <Typography.Title level={2} style={{ fontSize: 16, marginTop: 24 }}>{t('settings.security.last')}</Typography.Title>
-      <Table<AlertRow> size="small" rowKey="id" pagination={false} dataSource={data?.last || []} locale={{ emptyText: t('settings.security.last.none') }}
+      <Table<AlertRow> size="small" rowKey="id" pagination={false} scroll={{ x: 'max-content' }} dataSource={data?.last || []} locale={{ emptyText: t('settings.security.last.none') }}
         columns={[
           { title: t('settings.security.date'), dataIndex: 'created_at', width: 150, render: (v: string) => dayjs.utc(v).local().format('L LT') },
           { title: t('settings.security.kind'), dataIndex: 'kind', render: (v: string) => t(`settings.security.kind.${v}`) },

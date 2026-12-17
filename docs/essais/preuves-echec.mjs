@@ -208,6 +208,8 @@ const SERVEUR = [
   ['0.10.0 · Transfert : type d’une autre entité accepté', `${B}services/transfer.js`, "if (!target || !target.types.some((t) => t.id === Number(data.type_id))) throw", 'if (!target) throw', ['transfert-securite.test.js']],
   // Version 0.10.2 : alerte CodeQL n° 34 de la demande de fusion de la 0.10.1 (double décodage dans le lecteur de classeur des tests).
   ['0.10.2 · Lecteur de classeur : nom de feuille décodé en chaîne (double décodage)', 'backend/tests/xlsx-lecteur.js', "String(v).replace(/&(amp|lt|gt|quot|apos);/g, (m, e) => XML_ENTITIES[e])", "String(v).replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"')", ['xlsx-writer.test.js']],
+  // Version 0.11.0 : organisation du menu gardée sur le compte (kit de Renaud).
+  ['0.11.0 · Organisation du menu : valeur quelconque acceptée', `${B}schemas.js`, "ui_menu_view: T.en('themes', 'journey'), ", "ui_menu_view: { type: 'string', maxLength: 40 }, ", ['api.test.js']],
 ];
 
 const INTERFACE = [
@@ -271,6 +273,26 @@ const INTERFACE = [
   ['0.10.0 · Transfert : cadre affiché sans droit ni lien', `${F}components/TransferCard.tsx`, '  if (!mail.rights?.transfer) return null;', '', ['transfert-securite.test.tsx']],
   ['0.10.0 · Transfert : type proposé ignoré', `${F}components/TransferCard.tsx`, 'form.setFieldsValue({ entity_id: first?.id, type_id: first?.proposed_type_id ?? undefined, note: \'\' });', 'form.setFieldsValue({ entity_id: first?.id, note: \'\' });', ['transfert-securite.test.tsx']],
   ['0.10.0 · Sécurité : seuil de refus non envoyé', `${F}components/SecuritySettingsCard.tsx`, 'login_fail_threshold: v.login_fail_threshold, ', '', ['transfert-securite.test.tsx']],
+  // Version 0.11.0 : menu, style et aide du kit de Renaud.
+  ['0.11.0 · Menu : écrans de tous les rôles montrés', `${F}kit/menu.tsx`, 'const shown = MENU.filter((e) => e.show(caps));', 'const shown = MENU.filter(() => true);', ['kit.test.tsx', 'entete.test.tsx']],
+  ['0.11.0 · Menu : plusieurs groupes ouverts à la fois', `${F}kit/SideMenu.tsx`, 'setOpen(k.length ? [k[k.length - 1]] : []);', 'setOpen(k);', ['kit.test.tsx']],
+  ['0.11.0 · Menu : choix « Par parcours » non envoyé au compte', `${F}kit/SideMenu.tsx`, '    onViewChange?.(v);\n', '', ['kit.test.tsx']],
+  ['0.11.0 · Menu : préférence du compte ignorée', `${F}kit/SideMenu.tsx`, "if (initialView === 'themes' || initialView === 'journey') {", 'if (false) {', ['kit.test.tsx']],
+  ['0.11.0 · Menu : barre dépliée sans le groupe de l’écran', `${F}kit/SideMenu.tsx`, '[selected, view, nav, collapsed]', '[selected, view, nav]', ['kit.test.tsx']],
+  ['0.11.0 · En-tête : tout gardé dans l’en-tête, quelle que soit la largeur', `${F}kit/header.ts`, 'modeLang: 1300,', 'modeLang: 100,', ['entete.test.tsx', 'kit.test.tsx']],
+  ['0.11.0 · En-tête : champ de recherche gardé sur téléphone', `${F}kit/header.ts`, '    searchBox: room >= HEADER_ROOM.searchBox,', '    searchBox: true,', ['entete.test.tsx', 'kit.test.tsx']],
+  ['0.11.0 · En-tête : place de l’étiquette d’environnement retenue en production', `${F}components/AppLayout.tsx`, 'headerRoom(viewport, isMobile, collapsed), envTag);', 'headerRoom(viewport, isMobile, collapsed), true);', ['entete.test.tsx']],
+  ['0.11.0 · Aide : fiches de tous les rôles lisibles', `${F}help/index.ts`, '  return TOPICS.filter((t) => t.roles.some((r) => roles.includes(r)));', '  return TOPICS;', ['aide.test.tsx', 'help.test.ts']],
+  ['0.11.0 · Aide : parcours de tous les rôles montrés', `${F}help/index.ts`, '  return JOURNEYS.filter((j) => j.roles.some((r) => roles.includes(r)));', '  return JOURNEYS;', ['aide.test.tsx', 'help.test.ts']],
+  ['0.11.0 · Aide : un pas de parcours laisse sa procédure fermée', `${F}pages/HelpPage.tsx`, 'openProc={focus.proc} ', '', ['aide.test.tsx']],
+  ['0.11.0 · Aide : mode d’emploi imprimable sans impression', `${F}pages/HelpPage.tsx`, 'window.setTimeout(() => window.print(), 1200)', 'window.setTimeout(() => undefined, 1200)', ['aide.test.tsx']],
+  ['0.11.0 · Aide : renvois du panneau vers les fiches d’autres rôles', `${F}help/HelpButton.tsx`, ' onOpenTopic={setTopicId} allowed={allowed} />', ' onOpenTopic={setTopicId} />', ['aide.test.tsx']],
+  // Version 0.11.1 : noms lus par les lecteurs d'écran dans les menus du kit (défaut relevé à la recette de la 0.11.0 sur NIXUS).
+  ['0.11.1 · Menu : nom anglais des icônes lu avec chaque entrée', `${F}kit/menu.tsx`, "cloneElement(icon as React.ReactElement<{ 'aria-hidden'?: boolean }>, { 'aria-hidden': true })", 'icon', ['kit.test.tsx']],
+  ['0.11.1 · Menu de la personne : coche lue « check »', `${F}components/AppLayout.tsx`, '(on ? <CheckOutlined aria-hidden /> :', '(on ? <CheckOutlined /> :', ['entete.test.tsx']],
+  ['0.11.1 · Menu de la personne : choix actif non dit', `${F}components/AppLayout.tsx`, "{on && <span className=\"sr-only\">({t('layout.current')})</span>}", '', ['entete.test.tsx']],
+  ['0.11.1 · Mode d’emploi : nom de l’icône lu avec les boutons', `${F}pages/HelpPage.tsx`, '<Button block icon={<PrinterOutlined aria-hidden />}', '<Button block icon={<PrinterOutlined />}', ['aide.test.tsx']],
+  ['0.11.0 · Aide : « Où le trouver » absent de la fiche', `${F}help/TopicView.tsx`, '{where && <Paragraph className="help-where">', '{false && <Paragraph className="help-where">', ['aide.test.tsx']],
 ];
 
 const which = process.argv[2];

@@ -2,8 +2,9 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import { TOPICS, topicForPath } from '../help';
-import { PATHS, ROLES, type L } from '../help/types';
+import { GENERAL_FAQ, JOURNEYS, TOPICS, topicForPath, visibleJourneys, visibleTopics } from '../help';
+import { ROLES, procId, type L } from '../help/types';
+import { MENU, placeOf } from '../kit/menu';
 import { SCREENS } from '../screens';
 import { translations } from '../i18n';
 import { hints } from '../hints';
@@ -59,19 +60,51 @@ describe('aide par écran', () => {
     }
   });
 
-  it('parcours par rôle : chaque rôle a un parcours, ses fiches existent et ne se répètent pas', () => {
-    for (const r of ROLES) {
-      expect(PATHS[r].length, r).toBeGreaterThan(0);
-      expect(new Set(PATHS[r]).size, r).toBe(PATHS[r].length);
-      for (const id of PATHS[r]) expect(TOPICS.some((t) => t.id === id), `${r} → ${id}`).toBe(true);
-    }
+  it('chaque entrée du menu a sa fiche ; chaque fiche hors du menu dit où trouver son écran (kit de Renaud, 0.11.0)', () => {
+    for (const e of MENU) expect(topicForPath(e.path)?.titleKey, e.path).toBe(e.labelKey);
+    for (const tp of TOPICS) if (!placeOf(tp.path)) expect(tp.where, `${tp.id} : « Où le trouver » manquant`).toBeTruthy();
   });
 
-  it('les fiches de chaque parcours sont destinées à ce rôle', () => {
-    for (const r of ROLES) for (const id of PATHS[r]) {
-      const tp = TOPICS.find((t) => t.id === id)!;
-      expect(tp.roles.includes(r), `${r} lit la fiche ${id}`).toBe(true);
+  it('parcours pas à pas : identifiants uniques, chaque étape renvoie à une fiche et à une procédure existantes, destinées à ce rôle', () => {
+    expect(new Set(JOURNEYS.map((j) => j.id)).size).toBe(JOURNEYS.length);
+    for (const j of JOURNEYS) {
+      expect(j.steps.length, j.id).toBeGreaterThan(1);
+      for (const st of j.steps) {
+        const tp = TOPICS.find((x) => x.id === st.topic);
+        expect(tp, `${j.id} → ${st.topic}`).toBeTruthy();
+        if (st.procedure) expect(tp!.procedures.map(procId), `${j.id} → ${st.topic} : ${st.procedure}`).toContain(st.procedure);
+        expect(j.roles.some((r) => tp!.roles.includes(r)), `${j.id} : la fiche ${st.topic} n'est à aucun rôle du parcours`).toBe(true);
+      }
     }
+    for (const r of ROLES) expect(visibleJourneys(false, [r]).length + visibleTopics(false, [r]).length, r).toBeGreaterThan(2);
+  });
+
+  it('parcours et questions générales : FR et NL non vides et différents, clés connues, rédaction sans abréviation ni tiret long', () => {
+    const all: L[] = [...JOURNEYS.flatMap((j) => [j.title, j.intro, ...j.steps.map((x) => x.text)]), ...GENERAL_FAQ.flatMap((f) => [f.q, f.a]),
+      ...TOPICS.flatMap((tp) => (tp.where ? [tp.where] : []))];
+    for (const l of all) {
+      for (const s of texts(l)) {
+        expect(s.trim()).toBeTruthy();
+        for (const m of s.matchAll(/\{\{([a-z0-9_.]+)\}\}/g)) expect(translations[m[1]], m[1]).toBeTruthy();
+        expect(s).not.toMatch(/\betc\b|\bex\.|\bp\. ?ex|\bn°|\bcf\.|\bi\.e\./i);
+      }
+      expect(l.nl, l.fr).not.toBe(l.fr);
+    }
+    const everything = [...all, ...TOPICS.flatMap(allTexts)].flatMap(texts);
+    expect(everything.filter((x) => /[—–]/.test(x))).toEqual([]);
+  });
+
+  it('identifiants de procédure uniques dans chaque fiche', () => {
+    for (const tp of TOPICS) { const ids = tp.procedures.map(procId); expect(new Set(ids).size, tp.id).toBe(ids.length); }
+  });
+
+  it('chacun ne lit que les fiches de ses rôles ; l\'administrateur les lit toutes', () => {
+    expect(visibleTopics(true, []).length).toBe(TOPICS.length);
+    const agent = visibleTopics(false, ['agent']).map((t) => t.id);
+    expect(agent).toContain('bannettes');
+    expect(agent).not.toContain('register');
+    expect(agent).not.toContain('users');
+    for (const id of ['help', 'tickets', 'accessibility']) expect(visibleTopics(false, ['auditeur']).map((t) => t.id)).toContain(id);
   });
 
   it('repères : chaque fiche a une capture d\'ensemble, ses repères [[n]] vont de 1 au nombre de repères de la capture, chaque capture est utilisée', () => {
@@ -95,6 +128,7 @@ describe('aide par écran', () => {
       'users-create': ['Créer un compte'], 'contacts-create': ['Créer un contact'], 'tickets-report': ['Signaler un problème ou poser une question'],
       'register-fiche': ['Corriger un courrier enregistré', 'Annuler un enregistrement'],
       'bannettes-attribution': ['Attribuer un courrier'],
+      'help-menu': ['Trouver un écran dans le menu'],
     };
     const seen: Record<string, string[]> = {};
     for (const tp of TOPICS) for (const p of tp.procedures) for (const id of p.shots || []) (seen[id] ||= []).push(p.title.fr);
@@ -124,7 +158,7 @@ describe('présentation de l\'aide', () => {
 
   it('titres de procédure et questions passent par l\'affichage qui remplace les clés par les libellés (défaut constaté à la recette de la 0.2.7)', () => {
     const view = fs.readFileSync(path.join(SRC, 'help', 'TopicView.tsx'), 'utf8');
-    expect(view).toMatch(/label: <RichText text=\{tx\(p\.title\)\} \/>/);
+    expect(view).toMatch(/label: <Text strong>\{plainTitle\(tx\(p\.title\), t\)\}<\/Text>/);
     expect(view).toMatch(/label: <RichText text=\{tx\(f\.q\)\} \/>/);
   });
 });

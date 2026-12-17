@@ -1,5 +1,133 @@
 [
   {
+    "version": "0.11.1",
+    "date": "2026-12-16",
+    "fr": {
+      "title": "Ce qui change dans la version 0.11.1",
+      "items": [
+        {
+          "text": "Menu : les écrans sont rangés en groupes qui s’ouvrent et se ferment : Mon travail, Réception du courrier, Envoi du courrier, Suivi et contrôle, Administration, Aide. Un seul groupe reste ouvert à la fois, celui de l’écran affiché. Chaque personne ne voit que les écrans de son rôle."
+        },
+        {
+          "text": "En haut du menu, le champ « Trouver un écran » retrouve un écran par son nom ou par un mot voisin (par exemple « scan » ou « absence ») ; la touche Entrée ouvre le premier écran proposé."
+        },
+        {
+          "text": "Le menu se range « Par thèmes » ou « Par parcours » (Recevoir, Répartir, Traiter, Répondre, Suivre, Paramétrer). Votre choix est gardé sur votre compte et vous suit sur un autre poste."
+        },
+        {
+          "text": "Aide : le mode d’emploi s’ouvre sur des « Parcours pas à pas » et ne montre que les fiches des écrans de votre rôle. Il a un champ « Rechercher dans l’aide », des « Questions générales » et un bouton « Imprimer le mode d’emploi »."
+        },
+        {
+          "text": "Aide de l’écran (bouton « Aide » de l’en-tête) : chaque fiche dit où trouver l’écran dans le menu ; chaque procédure donne le moment où l’utiliser, les étapes, le résultat attendu et un encadré « En cas de problème »."
+        },
+        {
+          "text": "Administration : le menu latéral passe en clair ; l’écran affiché est marqué par un fond et un trait de la couleur choisie dans Paramètres. L’administrateur voit toutes les fiches du mode d’emploi.",
+          "admin": true
+        },
+        {
+          "text": "Administration : la recette automatique attend puis rejoue une demande refusée par la limite d’écritures de l’instance, au lieu de la compter en échec ; aucune action à faire.",
+          "admin": true
+        },
+        {
+          "text": "Administration : la version 0.11.1 reprend tout le contenu de la 0.11.0 ; les menus se lisent désormais sans le nom anglais de leurs icônes, et le menu de la personne dit le choix actif aux lecteurs d’écran ; aucune action à faire.",
+          "admin": true
+        }
+      ]
+    },
+    "nl": {
+      "title": "Wat verandert in versie 0.11.1",
+      "items": [
+        {
+          "text": "Menu: de schermen zijn gegroepeerd in groepen die open- en dichtklappen: Mijn werk, Ontvangst van de post, Verzending van de post, Opvolging en controle, Beheer, Help. Er blijft telkens één groep open, die van het getoonde scherm. Iedereen ziet alleen de schermen van zijn rol."
+        },
+        {
+          "text": "Bovenaan het menu vindt het veld « Een scherm zoeken » een scherm terug op zijn naam of op een verwant woord (bijvoorbeeld « scan » of « afwezigheid »); de Enter-toets opent het eerste voorgestelde scherm."
+        },
+        {
+          "text": "Het menu wordt « Per thema » of « Per traject » gerangschikt (Ontvangen, Verdelen, Behandelen, Beantwoorden, Opvolgen, Instellen). Uw keuze wordt op uw account bewaard en volgt u op een andere computer."
+        },
+        {
+          "text": "Help: de handleiding opent op « Stap voor stap » en toont alleen de fiches van de schermen van uw rol. Ze heeft een veld « Zoeken in de help », « Algemene vragen » en een knop « De handleiding afdrukken »."
+        },
+        {
+          "text": "Help bij het scherm (knop « Help » in de kop): elke fiche zegt waar het scherm in het menu staat; elke procedure geeft wanneer ze te gebruiken, de stappen, het verwachte resultaat en een kader « Bij een probleem »."
+        },
+        {
+          "text": "Beheer: het zijmenu wordt licht; het getoonde scherm is gemarkeerd met een achtergrond en een streep in de kleur die in Instellingen gekozen is. De beheerder ziet alle fiches van de handleiding.",
+          "admin": true
+        },
+        {
+          "text": "Beheer: de automatische acceptatietest wacht en herhaalt een verzoek dat door de schrijflimiet van de instantie geweigerd werd, in plaats van het als mislukt te tellen; er is niets te doen.",
+          "admin": true
+        },
+        {
+          "text": "Beheer: versie 0.11.1 neemt de volledige inhoud van 0.11.0 over; de menu's worden voortaan gelezen zonder de Engelse naam van hun pictogrammen, en het menu van de persoon meldt de actieve keuze aan schermlezers; er is niets te doen.",
+          "admin": true
+        }
+      ]
+    }
+  },
+  {
+    "version": "0.11.0",
+    "date": "2026-12-16",
+    "fr": {
+      "title": "Ce qui change dans la version 0.11.0",
+      "items": [
+        {
+          "text": "Menu : les écrans sont rangés en groupes qui s’ouvrent et se ferment : Mon travail, Réception du courrier, Envoi du courrier, Suivi et contrôle, Administration, Aide. Un seul groupe reste ouvert à la fois, celui de l’écran affiché. Chaque personne ne voit que les écrans de son rôle."
+        },
+        {
+          "text": "En haut du menu, le champ « Trouver un écran » retrouve un écran par son nom ou par un mot voisin (par exemple « scan » ou « absence ») ; la touche Entrée ouvre le premier écran proposé."
+        },
+        {
+          "text": "Le menu se range « Par thèmes » ou « Par parcours » (Recevoir, Répartir, Traiter, Répondre, Suivre, Paramétrer). Votre choix est gardé sur votre compte et vous suit sur un autre poste."
+        },
+        {
+          "text": "Aide : le mode d’emploi s’ouvre sur des « Parcours pas à pas » et ne montre que les fiches des écrans de votre rôle. Il a un champ « Rechercher dans l’aide », des « Questions générales » et un bouton « Imprimer le mode d’emploi »."
+        },
+        {
+          "text": "Aide de l’écran (bouton « Aide » de l’en-tête) : chaque fiche dit où trouver l’écran dans le menu ; chaque procédure donne le moment où l’utiliser, les étapes, le résultat attendu et un encadré « En cas de problème »."
+        },
+        {
+          "text": "Administration : le menu latéral passe en clair ; l’écran affiché est marqué par un fond et un trait de la couleur choisie dans Paramètres. L’administrateur voit toutes les fiches du mode d’emploi.",
+          "admin": true
+        },
+        {
+          "text": "Administration : la recette automatique attend puis rejoue une demande refusée par la limite d’écritures de l’instance, au lieu de la compter en échec ; aucune action à faire.",
+          "admin": true
+        }
+      ]
+    },
+    "nl": {
+      "title": "Wat verandert in versie 0.11.0",
+      "items": [
+        {
+          "text": "Menu: de schermen zijn gegroepeerd in groepen die open- en dichtklappen: Mijn werk, Ontvangst van de post, Verzending van de post, Opvolging en controle, Beheer, Help. Er blijft telkens één groep open, die van het getoonde scherm. Iedereen ziet alleen de schermen van zijn rol."
+        },
+        {
+          "text": "Bovenaan het menu vindt het veld « Een scherm zoeken » een scherm terug op zijn naam of op een verwant woord (bijvoorbeeld « scan » of « afwezigheid »); de Enter-toets opent het eerste voorgestelde scherm."
+        },
+        {
+          "text": "Het menu wordt « Per thema » of « Per traject » gerangschikt (Ontvangen, Verdelen, Behandelen, Beantwoorden, Opvolgen, Instellen). Uw keuze wordt op uw account bewaard en volgt u op een andere computer."
+        },
+        {
+          "text": "Help: de handleiding opent op « Stap voor stap » en toont alleen de fiches van de schermen van uw rol. Ze heeft een veld « Zoeken in de help », « Algemene vragen » en een knop « De handleiding afdrukken »."
+        },
+        {
+          "text": "Help bij het scherm (knop « Help » in de kop): elke fiche zegt waar het scherm in het menu staat; elke procedure geeft wanneer ze te gebruiken, de stappen, het verwachte resultaat en een kader « Bij een probleem »."
+        },
+        {
+          "text": "Beheer: het zijmenu wordt licht; het getoonde scherm is gemarkeerd met een achtergrond en een streep in de kleur die in Instellingen gekozen is. De beheerder ziet alle fiches van de handleiding.",
+          "admin": true
+        },
+        {
+          "text": "Beheer: de automatische acceptatietest wacht en herhaalt een verzoek dat door de schrijflimiet van de instantie geweigerd werd, in plaats van het als mislukt te tellen; er is niets te doen.",
+          "admin": true
+        }
+      ]
+    }
+  },
+  {
     "version": "0.10.2",
     "date": "2026-12-16",
     "fr": {

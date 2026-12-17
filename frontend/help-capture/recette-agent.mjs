@@ -11,7 +11,7 @@
  * Résultat : une ligne OK ou ÉCHEC par contrôle et un rapport rapport-agent.txt.
  */
 import { chromium } from 'playwright';
-import { reuseSession } from './session.mjs';
+import { menuEntries, reuseSession } from './session.mjs';
 import crypto from 'crypto';
 import fs from 'fs';
 
@@ -122,7 +122,10 @@ try {
     const tabs = await A.page.locator('[role=tab]').allInnerTexts();
     ok('3. Onglets de l’agent : Mon service, Moi, En copie, Clos, À viser, Favoris ; aucun onglet du secrétariat', tabs.length === 6 && /Favoris/.test(tabs[5]) && /À viser/.test(tabs[4]) && /Mon service/.test(tabs[0]) && /Moi/.test(tabs[1]) && /En copie/.test(tabs[2]) && /Clos/.test(tabs[3]) && !tabs.some((t) => /attribuer|enregistrer/i.test(t)), tabs.join(' | '));
     ok('3. Le courrier est dans « Mon service »', (await text(A.page)).includes(mailNumber));
-    ok('3. Le menu de l’agent n’affiche ni registre ni file « À enregistrer »', !/Registre des entrées|À enregistrer/.test(await A.page.locator('nav').innerText()));
+    // 0.11.0 : groupes repliables ; on ouvre chaque groupe pour lire toutes les entrées du menu de l'agent.
+    const menu = await menuEntries(A.page);
+    const entries = Object.values(menu).flat();
+    ok('3. Le menu de l’agent n’affiche ni registre ni file « À enregistrer », ni groupe « Réception du courrier » ou « Administration »', entries.length > 0 && !entries.some((e) => /Registre des entrées|À enregistrer/.test(e)) && !Object.keys(menu).some((g) => /Réception du courrier|Administration/.test(g)), Object.entries(menu).map(([g, e]) => `${g} : ${e.join(', ')}`).join(' ; '));
     await A.page.locator('.ant-table-row', { hasText: mailNumber }).click();
     await A.page.waitForSelector('.ant-drawer:visible'); await pause(1500);
     const d = await A.page.locator('.ant-drawer').innerText();

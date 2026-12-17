@@ -17,7 +17,7 @@ import { I18nProvider, useI18n } from './contexts/I18nContext';
 import { SettingsProvider, type InstanceSettings } from './contexts/SettingsContext';
 import AppLayout from './components/AppLayout';
 import LoginPage from './pages/LoginPage';
-import { loadSettings, applyThemeVariables } from './settings';
+import { loadSettings, applyThemeVariables, mix } from './settings';
 
 const BannettesPage = React.lazy(() => import('./pages/BannettesPage'));
 const RegisterPage = React.lazy(() => import('./pages/RegisterPage'));
@@ -57,14 +57,17 @@ export function buildTheme(s: InstanceSettings, dark: boolean) {
   const base = {
     token: { colorPrimary: s.theme.primary, borderRadius: 6, fontFamily: FONT },
     components: {
-      Menu: { darkItemBg: 'transparent', darkSubMenuItemBg: 'transparent', darkItemSelectedBg: 'rgba(173,212,204,0.2)', darkItemHoverBg: 'rgba(255,255,255,0.08)' },
+      // 0.11.0, kit de Renaud : barre latérale claire ; en sombre, les règles .app-nav de kit/kit.css remplacent ces couleurs.
+      Menu: { groupTitleColor: '#595959', itemBg: 'transparent', subMenuItemBg: 'transparent', itemSelectedBg: mix(s.theme.primary, '#ffffff', 0.1), itemSelectedColor: s.theme.primary, itemBorderRadius: 0 },
       Card: { headerFontSize: 14 },
     },
   };
   if (dark) {
     return {
       algorithm: antTheme.darkAlgorithm,
-      token: { ...base.token, colorLink: s.theme.primary_text_dark, colorBgLayout: '#141414', colorBgContainer: '#1f1f1f' },
+      // 0.11.0 (contraste AA mesuré sur tous les écrans) : texte de description (titres de statistiques, textes secondaires, aides de champ,
+      // listes vides) à 65 % au lieu de 45 % (4,4:1 mesuré).
+      token: { ...base.token, colorLink: s.theme.primary_text_dark, colorBgLayout: '#141414', colorBgContainer: '#1f1f1f', colorTextDescription: 'rgba(255, 255, 255, 0.65)' },
       // Boutons de choix (Radio en boutons) : en sombre, la couleur principale employée comme texte est primary_text_dark,
       // la couleur de l'institution n'atteignant pas le contraste AA sur fond noir (défaut relevé en 0.2.0, présent depuis 0.1.0).
       components: { ...base.components, Table: { headerBg: '#262626', rowHoverBg: 'rgba(95,184,173,0.12)' }, Tabs: { itemSelectedColor: s.theme.primary_text_dark, inkBarColor: s.theme.primary_text_dark },
@@ -72,8 +75,10 @@ export function buildTheme(s: InstanceSettings, dark: boolean) {
     };
   }
   return {
-    token: { ...base.token, colorLink: s.theme.primary, colorText: '#444', colorTextSecondary: '#666', colorBgLayout: '#f6f6f6', colorBgContainer: '#ffffff' },
-    components: { ...base.components, Table: { headerBg: '#f6f6f6', rowHoverBg: 'rgba(173,212,204,0.25)' } },
+    // 0.11.0 (contraste AA mesuré sur tous les écrans) : texte de description au gris de --app-text-secondary (5,7:1 au lieu de 3,4:1) ;
+    // rouge « danger » #cf1322 (5,6:1 au lieu de 3,3:1 pour #ff4d4f), boutons, messages d'erreur et alertes compris.
+    token: { ...base.token, colorLink: s.theme.primary, colorText: '#444', colorTextSecondary: '#666', colorTextDescription: '#666', colorError: '#cf1322', colorBgLayout: '#f6f6f6', colorBgContainer: '#ffffff' },
+    components: { ...base.components, Table: { headerBg: '#fafafa', rowHoverBg: 'rgba(173,212,204,0.25)' } },
   };
 }
 

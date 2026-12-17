@@ -1,6 +1,6 @@
 # Courrier
 
-Version 0.10.2 du 16/12/2026. Application web de gestion du courrier entrant et sortant de deux entités, l'administration communale et le CPAS. Elle est construite pour remplacer l'outil du marché utilisé jusqu'ici, et pour être reprise par un autre pouvoir local. Licence EUPL-1.2.
+Version 0.11.1 du 16/12/2026. Application web de gestion du courrier entrant et sortant de deux entités, l'administration communale et le CPAS. Elle est construite pour remplacer l'outil du marché utilisé jusqu'ici, et pour être reprise par un autre pouvoir local. Licence EUPL-1.2.
 
 Ce dépôt est un exercice de formation. L'application tourne sur une instance d'acceptance, avec des données fictives : elle n'est pas en production. Ce qui reste à faire avant de l'y mettre est dans `ETAT.md`.
 
@@ -18,7 +18,7 @@ Nederlands: `docs/nl/README.md` · English: `docs/en/README.md`
 - Recherche, filtres enregistrés, favoris, exports, tableau de bord, statistiques.
 - Écran RGPD : durées de conservation appliquées, export des données d'une personne, journal des consultations.
 - Connexion Microsoft, API documentée, connecteur MCP pour un assistant IA, jetons d'application et webhooks pour les applications métier.
-- Interface en français et en néerlandais, aide par écran, signalement d'un défaut depuis chaque écran.
+- Interface en français et en néerlandais, menu propre à chaque rôle (par thèmes ou par parcours, avec « Trouver un écran »), mode d'emploi avec parcours pas à pas et aide par écran, signalement d'un défaut depuis chaque écran.
 
 ## Structure du dépôt
 
@@ -65,6 +65,7 @@ Au premier lancement, l'écran d'installation crée le premier administrateur. L
 | --- | --- |
 | `npm test` | `backend/` et `frontend/` |
 | `npm run build`, `npm run a11y`, `npm run help:check` | `frontend/` |
+| `npm run help:contrast` (instance de démonstration) | `frontend/` |
 | `npm audit --omit=dev` | `backend/` et `frontend/` |
 
 Les décomptes de chaque version sont dans `MANIFESTE.md`. La suite du serveur se rejoue sur PostgreSQL 16 avec `DB_ENGINE=postgres`.

@@ -115,7 +115,9 @@ try {
       ok(`2. La liste de dépôt postal (${lang}) se télécharge en PDF`, list.status === 200 && list.head === '%PDF-', `HTTP ${list.status}, ${list.size} octets`);
     }
     await page.goto(`${BASE}/sortant/serie`); await page.waitForSelector('h1'); await pause(1500);
-    ok('2. Le menu propose « Envoi en série »', (await page.locator('.ant-menu').innerText()).includes('Envoi en série'));
+    // 0.11.0 : sur l'écran de la série, le groupe « Envoi du courrier » est le seul ouvert et propose « Envoi en série ».
+    const open = page.locator('.app-nav > .ant-menu-submenu-open');
+    ok('2. Le menu propose « Envoi en série » dans le groupe ouvert « Envoi du courrier »', (await open.count()) === 1 && (await open.locator(':scope > .ant-menu-submenu-title').innerText()).includes('Envoi du courrier') && (await open.locator('.ant-menu-item-selected').innerText()).includes('Envoi en série'));
   });
 } catch (e) {
   failed += 1; say(`ÉCHEC interruption avant la fin : ${String(e.message).split('\n')[0]}`);

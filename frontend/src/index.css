@@ -10,9 +10,15 @@
   --app-bg-muted: #f0f0f0;
   --app-border: #f0f0f0;
   --app-border-strong: #d9d9d9;
+  --app-text-strong: #333;
   --app-text: #444;
   --app-text-secondary: #666;
   --app-text-tertiary: #767676;
+  /* 0.11.0, kit de Renaud : fond de l'élément choisi (tiré de la couleur de l'institution par settings.ts), encadré d'avertissement,
+     repère numéroté du mode d'emploi. */
+  --app-tint-primary: var(--app-tint-primary-light, #e6f7ef);
+  --app-tint-warning: #fff8f0;
+  --app-help-mark: #c2410c;
 }
 
 body.app-dark {
@@ -24,9 +30,12 @@ body.app-dark {
   --app-bg-muted: #2a2a2a;
   --app-border: #303030;
   --app-border-strong: #424242;
+  --app-text-strong: rgba(255, 255, 255, 0.92);
   --app-text: rgba(255, 255, 255, 0.85);
   --app-text-secondary: rgba(255, 255, 255, 0.65);
   --app-text-tertiary: rgba(255, 255, 255, 0.55);
+  --app-tint-primary: var(--app-tint-primary-dark, #12302c);
+  --app-tint-warning: #2b2111;
   background: var(--app-bg-page);
   color: var(--app-text);
   color-scheme: dark;
@@ -35,14 +44,7 @@ body.app-dark {
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
 
-/* Menu latéral sombre (patron SAGA main.tsx) */
-.ant-menu-dark { background: transparent !important; }
-.ant-menu-dark .ant-menu-item-selected { background: rgba(173, 212, 204, 0.2) !important; }
-.ant-menu-dark .ant-menu-item-group-title {
-  color: rgba(173, 212, 204, 0.6) !important; font-size: 10px !important; text-transform: uppercase !important;
-  letter-spacing: 1.2px !important; padding: 16px 16px 4px !important; line-height: 1.2 !important; font-weight: 600 !important;
-}
-.ant-menu-dark .ant-menu-item { margin: 1px 8px !important; border-radius: 6px !important; height: 38px !important; line-height: 38px !important; }
+/* Menu latéral : depuis la 0.11.0, barre claire du kit de Renaud (kit/kit.css). */
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -72,7 +74,7 @@ body.app-dark ::-webkit-scrollbar-thumb { background: #424242; }
 
 /* Aide : repères numérotés et captures (standard v3.3, section 13.1) */
 .help-topic ul, .help-topic ol { padding-left: 22px; margin: 8px 0; }
-.help-mark { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; margin: 0 2px; border-radius: 10px; background: #cf1322; color: #fff; font-size: 12px; font-weight: 600; }
+.help-mark { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 5px; margin: 0 2px; border-radius: 10px; background: var(--app-help-mark); color: #fff; font-size: 12px; font-weight: 700; vertical-align: 1px; }
 .help-shot { display: block; max-width: 100%; border: 1px solid var(--app-border-strong); border-radius: 6px; margin: 8px 0 12px; }
 @media print { .help-search, .page-header-actions { display: none !important; } .help-topic { break-inside: avoid; } }
 
@@ -84,3 +86,27 @@ body.app-dark ::-webkit-scrollbar-thumb { background: #424242; }
 
 /* Texte lu par les lecteurs d’écran seulement (titre de la colonne des étoiles, 0.6.7). */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* 0.11.0, contrôle du kit de Renaud (axe-core dans Chrome, chaque écran, clair et sombre, 360, 768 et 1280 px).
+   Contraste AA : texte des tableaux et listes vides (1,8:1 mesuré), étiquettes colorées en clair (teinte foncée de la même couleur,
+   2,8 à 3,4:1 mesurés), boutons « danger » en sombre (3,9:1 mesuré). Les jetons du thème (App.tsx) règlent le reste. */
+.ant-table-placeholder, .ant-table-placeholder .ant-empty-description, .ant-empty-normal .ant-empty-description,
+.ant-empty-small .ant-empty-description { color: var(--app-text-secondary) !important; }
+body:not(.app-dark) .ant-tag-green { color: #237804; }
+body:not(.app-dark) .ant-tag-orange { color: #ad4e00; }
+body:not(.app-dark) .ant-tag-gold { color: #874d00; }
+body:not(.app-dark) .ant-tag-volcano { color: #ad2102; }
+body:not(.app-dark) .ant-tag-cyan { color: #006d75; }
+body:not(.app-dark) .ant-tag-lime { color: #3f6600; }
+body:not(.app-dark) .ant-tag-yellow { color: #614700; }
+body.app-dark .ant-btn-dangerous:not(.ant-btn-primary):not(:disabled) { color: #ff7875; border-color: #ff7875; }
+body.app-dark .ant-btn-dangerous.ant-btn-primary:not(:disabled) { background: #a61d24; border-color: #a61d24; }
+/* Formulaires « en ligne » sur téléphone : chaque champ passe sous son libellé, sur toute la largeur (débordement de 72 et 151 px mesuré). */
+@media (max-width: 575px) {
+  .ant-form-inline { flex-wrap: wrap; }
+  .ant-form-inline .ant-form-item { flex: 1 1 100%; margin-inline-end: 0; min-width: 0; }
+  .ant-form-inline .ant-form-item-row { flex-wrap: wrap; }
+  .ant-form-inline .ant-form-item-label, .ant-form-inline .ant-form-item-control { flex: 1 1 100%; max-width: 100%; min-width: 0; text-align: start; }
+  .ant-form-inline .ant-input, .ant-form-inline .ant-input-affix-wrapper, .ant-form-inline .ant-select, .ant-form-inline .ant-picker,
+  .ant-form-inline .ant-input-number { max-width: 100%; }
+}

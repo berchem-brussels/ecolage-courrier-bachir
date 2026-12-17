@@ -116,6 +116,8 @@ Une tâche en échec écrit une ligne `[JOB]` au journal du conteneur et n'arrê
 
 React 18, Ant Design 5, TypeScript, construite par Vite. Un écran par fichier dans `frontend/src/pages/`. `frontend/src/api.ts` est le seul point d'accès à l'API. Tous les textes sont dans `frontend/src/i18n.ts`, en français et en néerlandais ; un test refuse une clé présente dans une seule langue. L'aide de chaque écran est une fiche de `frontend/src/help/topics/` ; ses captures sont produites par un script sur une instance de démonstration aux données fictives.
 
+Menu, style et aide suivent depuis la 0.11.0 le kit de Renaud. Le menu est défini une seule fois, dans `frontend/src/kit/menu.tsx` : pour chaque écran, les rôles qui l'ouvrent, son groupe « Par thèmes », son groupe « Par parcours » et les mots de la recherche « Trouver un écran ». `frontend/src/kit/SideMenu.tsx` l'affiche avec un seul groupe ouvert ; la vue choisie est gardée sur le compte (`ui_menu_view`, migration `025_menu_parcours`). Le style commun est dans `frontend/src/kit/kit.css`, sur les variables de couleur de `frontend/src/index.css`. Le centre d'aide reprend le rangement du menu ; ses parcours pas à pas sont dans `frontend/src/help/journeys.ts` et ses questions générales dans `frontend/src/help/faq.ts`. Chaque personne n'y voit que les fiches et les parcours de ses rôles.
+
 ## Paramétrage
 
 Aucune valeur propre à une administration n'est écrite dans le code : nom, couleurs, registres, services et types sont des données ou des paramètres. `backend/config/instance.defaut.json` et `backend/config/registres.defaut.json` donnent les défauts d'une base neuve. Un test de portabilité refuse une adresse, un nom ou un dossier réel dans le dépôt.
@@ -127,4 +129,5 @@ Aucune valeur propre à une administration n'est écrite dans le code : nom, cou
 | Serveur | `npm test` dans `backend/` | Droits, cloisonnement, validation, migrations, sécurité ; rejouable sur PostgreSQL avec `DB_ENGINE=postgres` |
 | Écrans | `npm test` dans `frontend/` | Rendu, parité des langues, accessibilité par `axe-core` |
 | Aide | `npm run help:check` et `npm run help:audit` dans `frontend/` | Chaque fiche décrit l'écran tel qu'il est |
+| Contraste | `npm run help:contrast` dans `frontend/` | Contraste AA de chaque écran du menu et de l'aide, en clair et en sombre, à 360, 768 et 1280 px, mesuré dans Chrome |
 | Recette | `frontend/help-capture/recette-tout.mjs` | Parcours joués sur une instance installée, depuis un poste qui l'atteint |
