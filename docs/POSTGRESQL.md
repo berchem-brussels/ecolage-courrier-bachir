@@ -22,6 +22,17 @@ Choix assumés, à connaître :
   asynchrone de la couche de données.
 - Les dates restent du texte UTC `AAAA-MM-JJ HH:MM:SS`, comme dans la maquette.
 - Le tri alphabétique suit la collation `C.UTF-8` choisie à la création de la base (identique pour tous).
+- **Ordre des jointures (0.11.5, action 91).** La connexion règle `join_collapse_limit` à 4 (8 par défaut). La liste et la fiche du
+  courrier joignent 13 tables : avec la valeur par défaut, PostgreSQL passait 28 ms à chercher l'ordre des jointures pour 1 ms
+  d'exécution (atelier, 17/12/2026), et une bannette vide répondait en 100 ms sur NIXUS. Avec 4, il réordonne encore les quatre
+  premières tables (courrier, entité, expéditeur, type) et garde l'ordre écrit des suivantes, des recherches de noms par clé : 2 ms de
+  planification, même exécution sur 51 520 courriers fictifs. Avec 1 (aucun réordonnancement), la recherche par texte s'exécutait plus
+  lentement. Une requête nouvelle qui joint beaucoup de tables s'écrit donc table principale d'abord.
+- **Index du registre (0.11.5, migration `026_ordre_registre`).** Index `(year, seq, id)` sur `mails`, dans l'ordre du tri par défaut du
+  registre et des bannettes, lu dans les deux sens. Sur 51 520 courriers fictifs : « À attribuer » 125 ms → 1 ms d'exécution, registre
+  de 200 lignes 406 ms → 3 ms, recherche globale 132 ms → 4 ms.
+- **Bannette sans objet (0.11.5).** Une bannette qui ne concerne la personne dans aucune entité (« Mon service » pour le secrétariat)
+  répond vide sans interroger la base.
 
 ## 2. Preuves (mesurées le 25/11/2026 sur PostgreSQL 16.15 réel, pilote `pg` 8.23.1)
 

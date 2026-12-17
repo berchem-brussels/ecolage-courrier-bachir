@@ -26,8 +26,17 @@ async function connect() {
     }
   }
 }
+/**
+ * Limite de regroupement des jointures (action 91, 0.11.5). La liste et la fiche du courrier joignent 13 tables : avec la limite par défaut
+ * (8), PostgreSQL cherchait l'ordre des jointures parmi des milliers de possibilités à chaque requête, 28 ms de planification pour 1 ms
+ * d'exécution (atelier, 17/12/2026), et 100 ms sur NIXUS pour une bannette vide. Avec 4, il réordonne encore les quatre premières tables
+ * (courrier, entité, expéditeur, type) et garde l'ordre écrit des suivantes, des recherches de noms par clé : 2 ms, même plan d'exécution
+ * sur 51 520 courriers fictifs. Avec 1, plus aucun réordonnancement : la recherche par texte s'exécutait plus lentement.
+ */
+const JOIN_COLLAPSE_LIMIT = 4;
 const ready = (async () => {
   client = await connect();
+  await client.query(`SET join_collapse_limit = ${JOIN_COLLAPSE_LIMIT}`);
   await client.query('CREATE EXTENSION IF NOT EXISTS citext');
   if (config.schema) {
     if (!/^[a-z_][a-z0-9_]*$/i.test(config.schema)) throw new Error('Nom de schéma invalide');

@@ -120,7 +120,7 @@ export default function MailDrawer({ mail: row, onClose, onChanged, onReturned }
   const files = mail && (
     <Card size="small" title={`${t('piece.files')} (${pieces.length})`} style={{ marginBottom: 16 }}>
       {pieces.length > 1 && (
-        <Segmented style={{ marginBottom: 8, maxWidth: '100%', overflowX: 'auto' }} value={current?.id}
+        <Segmented aria-label={t('piece.shown')} style={{ marginBottom: 8, maxWidth: '100%', overflowX: 'auto' }} value={current?.id}
           onChange={(v) => setShown(Number(v))} options={pieces.map((p) => ({ value: p.id, label: `${p.position}. ${p.original_name}` }))} />
       )}
       {pieces.length > 0 ? <PieceViewer piece={current} height={wide ? '72vh' : '50vh'} /> : <Typography.Paragraph type="secondary">{sealed ? t('mail.confidential.noscan.short') : t('piece.none.mail')}</Typography.Paragraph>}

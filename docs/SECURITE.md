@@ -1,3 +1,46 @@
+## Version 0.11.5
+
+Rapidité des bannettes sur PostgreSQL (action 91) et noms lus par le lecteur d'écran (E125, action 81). Aucune dépendance nouvelle, aucun
+droit changé.
+
+- **Bannette sans objet** (`backend/src/services/mails.js`) : une bannette qui ne concerne la personne dans aucune entité répond une
+  liste vide sans interroger la base. La condition de droits reste la même (« toujours fausse ») : rien n'est ouvert, seule la requête
+  inutile disparaît.
+- **Connexion PostgreSQL** (`backend/src/pg-worker.js`) : `join_collapse_limit` à 4. Réglage du planificateur, sans effet sur les
+  résultats ni sur les droits.
+- **Migration `026_ordre_registre`** : un index `(year, seq, id)` sur `mails`. Aucune donnée copiée ni modifiée.
+- **Noms lus** (`frontend/src/kit/icon-names.ts`, posé par `I18nContext`) : la règle ne fait qu'ajouter des attributs `aria-hidden` et
+  `aria-label` (et la marque `data-nom-auto`) aux éléments d'Ant Design ; les noms viennent du dictionnaire de l'application ou de la
+  bulle de l'élément, jamais d'une saisie.
+- **Recette** : `frontend/help-capture/recette-v0115.mjs` lit l'arbre d'accessibilité de chaque écran ; il n'écrit rien sur l'instance.
+
+### Preuves d'échec de la version 0.11.5 (17/12/2026)
+
+`node docs/essais/preuves-echec.mjs serveur 0.11.5` :
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| 0.11.5 · Bannette sans objet lue quand même | `src/services/mails.js` | Détecté (1 en échec) |
+| 0.11.5 · Registre sans index dans son ordre | `src/database.js` | Détecté (1 en échec) |
+| 0.11.5 · Jointures réordonnées sans limite (PostgreSQL) | `src/pg-worker.js` | Détecté (1 en échec) |
+
+3 contournements détectés sur 3.
+
+`node docs/essais/preuves-echec.mjs interface 0.11.5` :
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| 0.11.5 · Icônes lues par leur nom anglais (règle non posée) | `src/contexts/I18nContext.tsx` | Détecté (3 en échec) |
+| 0.11.5 · Icône nommée en français cachée comme une icône décorative | `src/kit/icon-names.ts` | Détecté (3 en échec) |
+| 0.11.5 · Bouton de pagination sans nom | `src/kit/icon-names.ts` | Détecté (3 en échec) |
+| 0.11.5 · Flèches d’un nombre nommées en anglais | `src/kit/icon-names.ts` | Détecté (3 en échec) |
+| 0.11.5 · Registre : case « Select all » en anglais | `src/pages/RegisterPage.tsx` | Détecté (3 en échec) |
+| 0.11.5 · Fiche : sélecteur de fichier « segmented control » | `src/components/MailDrawer.tsx` | Détecté (1 en échec) |
+
+6 contournements détectés sur 6.
+
+Jeu complet vérifié : 276 motifs, tous présents une seule fois dans le code de la 0.11.5.
+
 ## Version 0.11.4
 
 Mesure de la rapidité et contrôle du dépôt public. Aucun changement du code de l'application, aucune dépendance nouvelle.

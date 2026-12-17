@@ -48,6 +48,14 @@ export const translations: Record<string, Record<Lang, string>> = {
   'layout.password': { fr: 'Changer mon mot de passe', nl: 'Mijn wachtwoord wijzigen' },
   'layout.logout': { fr: 'Se déconnecter', nl: 'Afmelden' },
 
+  // 0.11.5 (E125, action 81) : noms des commandes d'Ant Design qui n'ont qu'une icône (kit/icon-names.ts).
+  'a11y.control.search': { fr: 'Rechercher', nl: 'Zoeken' },
+  'a11y.control.clear': { fr: 'Effacer', nl: 'Wissen' },
+  'a11y.control.filter': { fr: 'Filtrer', nl: 'Filteren' },
+  'a11y.control.increase': { fr: 'Augmenter', nl: 'Verhogen' },
+  'a11y.control.decrease': { fr: 'Diminuer', nl: 'Verlagen' },
+  'a11y.control.more_tabs': { fr: 'Autres onglets', nl: 'Andere tabbladen' },
+
   'common.save': { fr: 'Enregistrer', nl: 'Opslaan' },
   'common.cancel': { fr: 'Annuler', nl: 'Annuleren' },
   'common.close': { fr: 'Fermer', nl: 'Sluiten' },
@@ -311,6 +319,7 @@ export const translations: Record<string, Record<Lang, string>> = {
   'filters.saved.delete.confirm': { fr: 'Supprimer ce filtre enregistré ? La liste ne change pas.', nl: 'Deze bewaarde filter verwijderen? De lijst verandert niet.' },
   'filters.saved.deleted': { fr: 'Filtre supprimé.', nl: 'Filter verwijderd.' },
   'batch.select': { fr: 'Sélectionner', nl: 'Selecteren' },
+  'batch.select_all': { fr: 'Tout sélectionner sur cette page', nl: 'Alles op deze pagina selecteren' },
   'batch.selected.count': { fr: 'courrier(s) sélectionné(s)', nl: 'brief (brieven) geselecteerd' },
   'batch.attribute': { fr: 'Attribuer la sélection', nl: 'De selectie toewijzen' },
   'batch.take': { fr: 'Prendre en charge la sélection', nl: 'De selectie in behandeling nemen' },
@@ -448,6 +457,7 @@ export const translations: Record<string, Record<Lang, string>> = {
   'piece.none': { fr: 'Aucun fichier à afficher', nl: 'Geen bestand om te tonen' },
   'piece.none.mail': { fr: "Aucun fichier n'est joint à ce courrier.", nl: 'Er is geen bestand bij deze brief gevoegd.' },
   'piece.files': { fr: 'Fichiers', nl: 'Bestanden' },
+  'piece.shown': { fr: 'Fichier affiché', nl: 'Getoond bestand' },
   'piece.name': { fr: 'Fichier', nl: 'Bestand' },
   'piece.size': { fr: 'Taille', nl: 'Grootte' },
   'piece.deposited': { fr: 'Déposé le', nl: 'Neergelegd op' },

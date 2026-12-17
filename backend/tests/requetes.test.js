@@ -114,3 +114,34 @@ test('plafond de requêtes SQL des routes principales (E128)', async () => {
   }
   if (process.env.REQUETES_DETAIL === '1') console.log(lines.join('\n'));
 });
+
+test('une bannette qui ne concerne pas la personne répond vide sans lire le courrier (action 91)', async () => {
+  // Constaté sur NIXUS le 17/12/2026 : « Mon service », « Moi », « En copie » et « Clos » répondaient en 100 ms au secrétariat, qui n'y a
+  // aucune entité ; la liste et le compte partaient quand même vers PostgreSQL avec la condition « 0 = 1 », planifiée comme une vraie liste.
+  const COURRIER = /\bFROM mails m\b/;
+  for (const box of ['mon_service', 'moi', 'en_copie', 'clos']) {
+    let r = null;
+    const seen = await sqlDuring(async () => { r = await secAC.get(`/api/mails?box=${box}`); });
+    assert.equal(r.status, 200, box);
+    assert.deepEqual(r.body.data, [], box);
+    assert.equal(r.body.pagination.total, 0, box);
+    assert.equal(count(seen, COURRIER), 0, `${box} : ${count(seen, COURRIER)} requête(s) sur le courrier\n${seen.join('\n')}`);
+  }
+  // Contre-épreuve : la bannette qui concerne la personne lit toujours le courrier, et l'agent voit toujours le sien.
+  let mine = null;
+  const seen = await sqlDuring(async () => { mine = await agentA.get('/api/mails?box=mon_service'); });
+  assert.equal(mine.status, 200);
+  assert.ok(count(seen, COURRIER) >= 1, 'la bannette de l’agent lit le courrier');
+  assert.deepEqual(mine.body.data.map((m) => m.id), [mail.id]);
+});
+
+test('le registre a un index dans l’ordre de son tri par défaut : année, numéro, clé (action 91)', () => {
+  // Mesuré à l'atelier sur 51 520 courriers fictifs (PostgreSQL 16) : « À attribuer » passait de 125 ms à 1 ms d'exécution, le registre
+  // de 200 lignes de 406 ms à 3 ms ; sans index, chaque liste triait toutes les lignes retenues avant d'en garder 50.
+  const db = getDb();
+  const ix = process.env.DB_ENGINE === 'postgres'
+    ? db.prepare("SELECT indexdef AS d FROM pg_indexes WHERE schemaname = current_schema() AND indexname = 'idx_mails_number_order'").get()
+    : db.prepare("SELECT sql AS d FROM sqlite_master WHERE type = 'index' AND name = 'idx_mails_number_order'").get();
+  assert.ok(ix, 'index idx_mails_number_order absent');
+  assert.match(ix.d, /\(year, seq, id\)/);
+});

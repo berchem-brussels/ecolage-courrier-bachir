@@ -1192,6 +1192,11 @@ const MIGRATIONS = [
   ['025_menu_parcours', `
     ALTER TABLE users ADD COLUMN ui_menu_view TEXT CHECK (ui_menu_view IS NULL OR ui_menu_view IN ('themes', 'journey'))
    `],
+  // Version 0.11.5 (action 91) : index dans l'ordre du tri par défaut du registre et des bannettes (année, numéro, clé), lu dans les deux sens.
+  // Sans lui, chaque liste triait toutes les lignes retenues avant d'en garder 50 (atelier, 51 520 courriers fictifs : 125 ms → 1 ms).
+  ['026_ordre_registre', `
+    CREATE INDEX idx_mails_number_order ON mails(year, seq, id)
+   `],
 ];
 
 /**

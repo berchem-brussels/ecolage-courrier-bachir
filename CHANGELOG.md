@@ -1,8 +1,22 @@
 # Historique des versions
 
-Application courrier · version 0.11.4 · historique au 17/12/2026
+Application courrier · version 0.11.5 · historique au 17/12/2026
 
-## 0.11.4 du 17/12/2026, livrée, à installer et recetter (mesure de rapidité)
+## 0.11.5 du 17/12/2026, livrée, à installer et recetter (bannettes sur PostgreSQL, noms lus)
+
+Lancée sans « go » (règle 24). Migration `026_ordre_registre` (un index, aucune donnée touchée).
+
+- Bannettes sans objet (« Mon service », « Moi », « En copie », « Clos » pour le secrétariat) : liste vide sans requête vers la base ; elles coûtaient 100 ms sur NIXUS, presque tout en planification de la requête (action 91).
+- PostgreSQL : `join_collapse_limit` à 4 sur la connexion (planification de la liste et de la fiche de 28 à 2 ms dans l'atelier) ; index `(year, seq, id)` sur `mails` dans l'ordre du registre (sur 51 520 courriers fictifs : « À attribuer » de 125 à 1 ms, registre de 200 lignes de 406 à 3 ms).
+- Lecteur d'écran (E125, action 81) : icônes décoratives cachées, commandes lues par leur libellé seul ; commandes d'Ant Design à icône seule nommées en français ou en néerlandais ; « Select all », « segmented control », « Increase Value », « Decrease Value » et « to » remplacés ou cachés ; contrôle sur chaque écran par les tests et par `recette-v0115.mjs`.
+- Tests : serveur 490 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 (trois nouveaux : deux dans `requetes.test.js`, un dans `postgres.test.js`) ; écrans 498 réussis et 1 ignoré (sept nouveaux dans `icones.test.tsx`, trente-six dans `pages.test.tsx`) ; `help:check` 25 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit` complet et de production à 0 dans les deux dossiers ; `help:audit` réussi ; `help:contrast` : 178 mesures, 0 défaut ; preuves d'échec : 3 sur 3 du serveur et 6 sur 6 de l'interface, jeu complet de 276 motifs présents une fois ; captures refaites (`v0.11.5` au bas du menu). Recette sur l'instance de démonstration avec les limites de NIXUS : dix-neuf scripts, 645 contrôles conformes, dont 29 de `recette-v0115.mjs` ; en échec, les sept contrôles de `recette-v093.mjs` qui demandent nginx et HTTPS, sans objet sur la démonstration.
+
+
+## 0.11.4 du 17/12/2026, installée sur NIXUS, recettée par scripts et publiée le 17/12/2026 (mesure de rapidité)
+
+Installée sur NIXUS le 17/12/2026 par `courrier-deploy`, par Claude depuis le PC du conducteur, dans le cadre de son accord du jour (archive copiée par `scp -O` ; contrôle : 5 823 196 octets, SHA-256 `b33cbf16f9e3bc3131ae586e7ec7bcc355b11c390b9758fde24524f0d1c7a9ca`, 560 entrées ; sauvegarde avec vidage `pg_dump`, 65 conservées ; construction en 2 min 20 s, code 0, aucune erreur, `npm ci` rejoué (numéro de version des `package.json`) ; aucune migration ; « [DB] Moteur : PostgreSQL », `API 0.11.4` ; version 0.11.4 ; trois conteneurs sains). Scripts de recette recopiés de l'archive (vingt-deux `.mjs`, empreintes identiques après copie). Recette `recette-tout.mjs`, une session, de 18:45:36 à 18:51:37 : 623 contrôles conformes sur 623 au premier passage, dix-huit scripts conformes, aucune reprise (6 min 1 s, contre 10 min 28 s pour la 0.11.3). Publiée sur GitHub le 17/12/2026 : demande de fusion n° 36 (commit `4b2f046`, 1 `A`, 81 `M` dont 58 captures, aucun `D`), `tests` vert (5 min 17 s), analyses CodeQL et CodeQL verts, aucune alerte CodeQL sur la demande ; fusion `74e4160`, branche supprimée ; étiquette `v0.11.4` ; publication avec l'archive, empreinte relue après téléchargement identique ; sur `main` : `tests` vert (3 min 33 s) et CodeQL vert, aucune alerte CodeQL ouverte ; aucune alerte Dependabot ouverte.
+
+Mesuré sur NIXUS avant et après, au calme : écriture d'une ligne de 58 à 95 ms en médiane (861 à 1 004 ms à 17:45, après la recette de la 0.11.3), fiche d'un courrier de 99 à 150 ms, lecture simple 20 ms ; la lenteur des écritures suit la charge du moment sur NIXUS (E128). `courrier-deploy` version 3 copié sur NIXUS, installation par le conducteur en attente ; `pg-fsync` ensuite.
 
 Lancée sans « go » (règle 24). Aucune ligne de l'application ne change, hormis la note de version ; aucune migration.
 

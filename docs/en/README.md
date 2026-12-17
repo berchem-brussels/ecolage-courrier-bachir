@@ -1,6 +1,6 @@
 # Courrier
 
-Version 0.11.4 of 17/12/2026. The French version prevails; this translation is to be proofread. Web application for managing the incoming and outgoing mail of two entities, the municipal administration and the CPAS (public social welfare centre). It is built to replace the commercial tool used until now, and to be taken over by another local authority. EUPL-1.2 licence.
+Version 0.11.5 of 17/12/2026. The French version prevails; this translation is to be proofread. Web application for managing the incoming and outgoing mail of two entities, the municipal administration and the CPAS (public social welfare centre). It is built to replace the commercial tool used until now, and to be taken over by another local authority. EUPL-1.2 licence.
 
 This repository is a training exercise. The application runs on an acceptance instance, with fictitious data: it is not in production. What remains to be done before putting it there is in `ETAT.md`.
 

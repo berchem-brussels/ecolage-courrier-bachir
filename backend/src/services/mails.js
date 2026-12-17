@@ -101,13 +101,17 @@ function textMatch(user, q) {
   };
 }
 
-/** Conditions d'une liste : droits (bannette ou registre), puis filtres. Renvoie null quand la personne n'a aucun registre à lister. */
+/**
+ * Conditions d'une liste : droits (bannette ou registre), puis filtres. Renvoie null quand la personne n'a aucun registre à lister, ou quand
+ * la bannette ne la concerne dans aucune entité (action 91, 0.11.5) : la liste est alors vide sans que le courrier soit lu.
+ */
 function listConditions(user, { q, entity_id, status, year, channel, box, date_from, date_to, type_id, service_id, sender_contact_id, urgency, confidentiality, late, due_from, due_to, ids } = {}) {
   const where = [];
   const params = [];
   if (box) {
     // Bannette (CE-120) : mêmes droits que la fiche, courriers annulés exclus.
     const cond = attribution.boxCondition(user, box, entity_id);
+    if (cond.sql === attribution.NEVER) return null;
     where.push(cond.sql);
     params.push(...cond.params);
   } else {

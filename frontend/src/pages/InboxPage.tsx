@@ -125,7 +125,7 @@ export default function InboxPage() {
                 </div>
               )}
               {item && item.length > 1 && (
-                <Segmented style={{ marginBottom: 12, maxWidth: '100%', overflowX: 'auto' }} value={current?.id} onChange={(v) => setView(Number(v))}
+                <Segmented aria-label={t('piece.shown')} style={{ marginBottom: 12, maxWidth: '100%', overflowX: 'auto' }} value={current?.id} onChange={(v) => setView(Number(v))}
                   options={item.map((p, i) => ({ value: p.id, label: i === 0 && p.source === 'courriel' ? t('inbox.email.text') : p.original_name }))} />
               )}
               <PieceViewer piece={current} />
