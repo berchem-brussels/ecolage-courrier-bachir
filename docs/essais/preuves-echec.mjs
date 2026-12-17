@@ -227,6 +227,10 @@ const SERVEUR = [
   ['0.11.5 · Bannette sans objet lue quand même', `${B}services/mails.js`, '    if (cond.sql === attribution.NEVER) return null;\n', '', ['requetes.test.js']],
   ['0.11.5 · Registre sans index dans son ordre', `${B}database.js`, '    CREATE INDEX idx_mails_number_order ON mails(year, seq, id)', '    CREATE INDEX idx_mails_number_order ON mails(year)', ['requetes.test.js']],
   ['0.11.5 · Jointures réordonnées sans limite (PostgreSQL)', `${B}pg-worker.js`, '  await client.query(`SET join_collapse_limit = ${JOIN_COLLAPSE_LIMIT}`);\n', '', ['postgres.test.js']],
+  // Version 0.11.6 (E64) : volume de 100 000 courriers fictifs, recherche de l'expéditeur par sous-requête, page choisie sur les identifiants.
+  ['0.11.6 · Expéditeur cherché sur le contact joint', `${B}services/mails.js`, 'OR m.sender_contact_id IN (SELECT ct.id FROM contacts ct WHERE ct.name LIKE ? ESCAPE \'\\\\\' OR ct.organisation LIKE ? ESCAPE \'\\\\\' OR ct.first_name LIKE ? ESCAPE \'\\\\\')', 'OR c.name LIKE ? ESCAPE \'\\\\\' OR c.organisation LIKE ? ESCAPE \'\\\\\' OR c.first_name LIKE ? ESCAPE \'\\\\\'', ['requetes.test.js']],
+  ['0.11.6 · Page lue en une seule requête avec OFFSET', `${B}services/mails.js`, "const ids = db.prepare(`SELECT m.id ${FROM}", "const ids = db.prepare(`SELECT ${COLUMNS} ${FROM}", ['requetes.test.js']],
+  ['0.11.6 · Volume versé dans une base qui ne finit pas par _volume', 'backend/scripts/volume-fictif.js', "  if (!/_volume$/.test(base)) return", "  if (false) return", ['volume.test.js']],
 ];
 
 const INTERFACE = [

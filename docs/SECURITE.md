@@ -1,3 +1,35 @@
+## Version 0.11.6
+
+Volume de 100 000 courriers fictifs (E64, CN-005). Aucune dépendance nouvelle, aucune migration, aucun droit changé.
+
+- **Recherche par texte** (`backend/src/services/mails.js`) : le nom de l'expéditeur se cherche dans `contacts` par une sous-requête au
+  lieu des colonnes du contact joint. Mêmes courriers trouvés, même condition de lecture (registre, bannette, recherche globale) ; les
+  valeurs cherchées restent des paramètres, échappées pour `LIKE`, jamais du texte de la requête.
+- **Liste en deux temps** (même fichier) : la page se choisit sur les seuls identifiants, avec les mêmes conditions de droits et de
+  filtres, puis ses lignes se lisent par `m.id IN (…)`, avec un « ? » par identifiant venu du premier temps. Aucune ligne hors de la
+  page ni hors des droits n'est lue.
+- **Script de volume** (`backend/scripts/volume-fictif.js`) : refusé en production (`NODE_ENV` ou `APP_ENVIRONMENT`), hors PostgreSQL,
+  pour toute base dont le nom ne finit pas par `_volume` et, pour « remplir », pour une base qui contient déjà du courrier. Il lance
+  l'application dans son processus, sur `127.0.0.1` seulement ; les comptes fictifs reçoivent un mot de passe aléatoire, gardé en
+  mémoire, jamais affiché ni écrit. Il se lance à la main, jamais par l'application ; dans l'image Docker (`NODE_ENV=production`), il
+  refuse de démarrer.
+- **Mesure de NIXUS** (`frontend/help-capture/mesure-perf.mjs`) : ajoute la recherche d'un numéro et l'ouverture d'une pièce
+  rattachée, deux lectures ; l'ouverture inscrit une consultation au journal, comme dans l'application.
+
+### Preuves d'échec de la version 0.11.6 (17/12/2026)
+
+`node docs/essais/preuves-echec.mjs serveur 0.11.6` :
+
+| Contournement | Fichier | Résultat |
+| --- | --- | --- |
+| 0.11.6 · Expéditeur cherché sur le contact joint | `src/services/mails.js` | Détecté (1 en échec) |
+| 0.11.6 · Page lue en une seule requête avec OFFSET | `src/services/mails.js` | Détecté (1 en échec) |
+| 0.11.6 · Volume versé dans une base qui ne finit pas par _volume | `scripts/volume-fictif.js` | Détecté (2 en échec) |
+
+3 contournements détectés sur 3.
+
+Jeu complet vérifié : 279 motifs, tous présents une seule fois dans le code de la 0.11.6.
+
 ## Version 0.11.5
 
 Rapidité des bannettes sur PostgreSQL (action 91) et noms lus par le lecteur d'écran (E125, action 81). Aucune dépendance nouvelle, aucun

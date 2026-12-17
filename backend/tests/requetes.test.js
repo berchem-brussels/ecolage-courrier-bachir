@@ -145,3 +145,42 @@ test('le registre a un index dans l’ordre de son tri par défaut : année, num
   assert.ok(ix, 'index idx_mails_number_order absent');
   assert.match(ix.d, /\(year, seq, id\)/);
 });
+
+test('le registre choisit sa page sur les seuls identifiants, puis lit ses lignes, dans le même ordre (E64, 0.11.6)', async () => {
+  // Mesuré à l'atelier sur 100 000 courriers fictifs (PostgreSQL 16) : la page qui commence à la 50 000e ligne du registre prenait 1,5 s,
+  // parce que chaque ligne sautée calculait ses colonnes (nombre de pièces, transferts) ; en deux temps, 0,1 s.
+  for (let i = 0; i < 6; i++) {
+    assert.equal((await secAC.post('/api/mails', { entity_id: AC, channel: 'courrier', sender_contact_id: c1, type_id: typeX, subject: `Page fictive ${i}` })).status, 201);
+  }
+  let page = null;
+  const seen = await sqlDuring(async () => { page = await secAC.get('/api/mails?limit=3&offset=2&sort=subject&order=asc'); });
+  assert.equal(page.status, 200);
+  const choix = seen.filter((s) => /^SELECT m\.id FROM mails m .* LIMIT \? OFFSET \?$/.test(s));
+  assert.equal(choix.length, 1, `page choisie sur les identifiants :\n${seen.join('\n')}`);
+  const lignes = seen.filter((s) => /^SELECT m\.id, m\.number, .* WHERE m\.id IN \(\?, \?, \?\)$/.test(s));
+  assert.equal(lignes.length, 1, `lignes lues par leurs identifiants :\n${seen.join('\n')}`);
+  assert.equal(count(seen, /OFFSET/), 1, 'une seule requête saute des lignes');
+  // Même ordre que la liste entière.
+  const all = (await secAC.get('/api/mails?limit=200&sort=subject&order=asc')).body.data.map((m) => m.id);
+  assert.deepEqual(page.body.data.map((m) => m.id), all.slice(2, 5));
+  assert.equal(page.body.pagination.total, all.length);
+  assert.ok(page.body.data.every((m) => m.number && m.sender_name && 'files_count' in m), 'lignes complètes');
+});
+
+test('la recherche par texte lit l’expéditeur dans les contacts par une sous-requête (E64, 0.11.6)', async () => {
+  // Mesuré à l'atelier sur 100 000 courriers fictifs : un numéro exact prenait 11,6 s, PostgreSQL relisant les 5 000 contacts pour chaque
+  // courrier parce que la recherche portait sur les colonnes du contact joint ; avec la sous-requête, 0,3 s.
+  let r = null;
+  const seen = await sqlDuring(async () => { r = await secAC.get('/api/mails?q=fictif%20SA'); });
+  assert.equal(r.status, 200);
+  assert.ok(r.body.data.some((m) => m.id === mail.id), 'recherche sur le nom de l’expéditeur');
+  const texte = seen.filter((s) => /m\.subject LIKE \?/.test(s));
+  assert.ok(texte.length >= 2, seen.join('\n'));
+  for (const s of texte) {
+    assert.match(s, /m\.sender_contact_id IN \(SELECT ct\.id FROM contacts ct WHERE ct\.name LIKE \?/);
+    assert.doesNotMatch(s, /\bc\.(name|organisation|first_name) LIKE/);
+  }
+  const g = await secAC.get('/api/search?q=fictif%20SA');
+  assert.equal(g.status, 200);
+  assert.ok(g.body.data.some((m) => m.id === mail.id), 'recherche globale sur le nom de l’expéditeur');
+});

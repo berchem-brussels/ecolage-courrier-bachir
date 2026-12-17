@@ -33,6 +33,14 @@ Choix assumés, à connaître :
   de 200 lignes 406 ms → 3 ms, recherche globale 132 ms → 4 ms.
 - **Bannette sans objet (0.11.5).** Une bannette qui ne concerne la personne dans aucune entité (« Mon service » pour le secrétariat)
   répond vide sans interroger la base.
+- **Recherche de l'expéditeur par sous-requête (0.11.6, E64).** La recherche par texte du registre, des bannettes et de l'en-tête cherche
+  le nom de l'expéditeur dans `contacts` par `m.sender_contact_id IN (SELECT … FROM contacts …)`, et non sur les colonnes du contact
+  joint. Écrite sur le contact joint, la condition mêlait la jointure et la recherche : quand peu de courriers répondaient, PostgreSQL
+  relisait les 5 000 contacts pour chaque courrier (numéro exact : 11,6 s sur 100 000 courriers fictifs ; 0,3 s après).
+- **Page choisie sur les identifiants (0.11.6, E64).** Une liste choisit d'abord les identifiants de sa page (tri, filtres, `LIMIT` et
+  `OFFSET`), puis lit leurs lignes complètes par `m.id IN (…)` et les remet dans le même ordre. En une seule requête, chaque ligne
+  sautée par `OFFSET` calculait ses colonnes (nombre de pièces, transferts) : 1,5 s pour la page qui commence à la 50 000e ligne ;
+  0,1 s après.
 
 ## 2. Preuves (mesurées le 25/11/2026 sur PostgreSQL 16.15 réel, pilote `pg` 8.23.1)
 
@@ -83,3 +91,55 @@ arrêté : `sudo docker compose stop db`.
 ## 5. Restauration d'un vidage PostgreSQL
 
 API arrêtée, base démarrée : `sudo docker exec -i courrier-db pg_restore -U courrier -d courrier --clean --if-exists < /chemin/du/vidage.dump`.
+
+## 6. Volume de 100 000 courriers fictifs (0.11.6, E64, CN-005)
+
+`backend/scripts/volume-fictif.js` remplit une base PostgreSQL **à part** de courriers fictifs, puis mesure les écrans sur ce volume.
+Il refuse la production, un autre moteur que PostgreSQL, toute base dont le nom ne finit pas par `_volume`, et une base qui contient
+déjà du courrier : la base d'une instance n'est jamais visée.
+
+```
+createdb courrier_volume
+cd backend
+DB_ENGINE=postgres DATABASE_URL=postgres://utilisateur:motdepasse@hôte:port/courrier_volume VOLUME_DIR=/tmp/volume node scripts/volume-fictif.js remplir 100000
+DB_ENGINE=postgres DATABASE_URL=postgres://utilisateur:motdepasse@hôte:port/courrier_volume VOLUME_DIR=/tmp/volume node scripts/volume-fictif.js mesurer rapport.txt
+```
+
+- **Remplir** : 300 courriers modèles passent par l'API, comme à l'écran (enregistrement avec un PDF fictif pour un tiers d'entre eux,
+  attribution, copies, prise en charge, commentaire, clôture, consultation), avec 16 services, 10 types à délai, 40 contacts et
+  18 comptes fictifs. PostgreSQL les recopie ensuite jusqu'au nombre demandé, sur sept années, avec leurs lignes liées (attributions,
+  copies, historique, commentaires, pièces, consultations ; ni notifications, ni favoris, ni courriels relevés), des numéros suivis par
+  registre et par année et 5 000 contacts ; les fichiers des pièces recopiées sont des liens vers ceux des modèles ; les compteurs des
+  registres suivent le plus grand numéro. 100 000 courriers en une minute dans l'atelier.
+- **Mesurer** : sept essais par requête après un premier appel non compté, pour le secrétariat de l'AC et pour un agent ; seuils de
+  CN-005 (bannette et écran sous 1 s, pièce sous 2 s), 5 s pour les statistiques de sept ans et 10 s pour l'export d'une année.
+  `VOLUME_FILTRE` restreint la mesure aux lignes dont le libellé répond à l'expression donnée.
+- Le script lance l'application dans son propre processus, sur `127.0.0.1` et un port libre, avec la limite de débit des essais ;
+  les comptes fictifs reçoivent un mot de passe aléatoire gardé en mémoire, jamais écrit.
+- Essais : `tests/volume.test.js` (garde-fous ; base `…_volume` créée, remplie de 800 courriers, contrôlée, mesurée et supprimée ;
+  ignoré, en le disant, sans PostgreSQL ou sans droit de créer une base).
+
+Mesure du 17/12/2026 dans l'atelier (PostgreSQL 16.15, deux processeurs, 100 000 courriers dont 80 000 à l'AC, 33 234 pièces) :
+
+| Requête | 0.11.5 : médiane / maximum | 0.11.6 : médiane / maximum | Seuil |
+| --- | --- | --- | --- |
+| Compteurs des bannettes (secrétariat ; agent) | 19 / 20 ms ; 116 / 121 ms | 16 / 20 ms ; 95 / 96 ms | 1 s |
+| Bannette « À attribuer » (13 334 courriers) | 28 / 37 ms | 22 / 24 ms | 1 s |
+| Bannettes de l'agent (« Mon service », « Moi », « En copie », « Clos ») | 20 à 68 ms | 22 à 51 ms | 1 s |
+| Registre, 200 premières lignes | 46 / 56 ms | 43 / 56 ms | 1 s |
+| Registre, 200 lignes à la 50 000e | **1 456 / 1 512 ms** | 102 / 107 ms | 1 s |
+| Registre filtré sur une année ; trié par expéditeur | 26 / 33 ms ; 40 / 44 ms | 25 / 28 ms ; 41 / 52 ms | 1 s |
+| Registre, recherche d'un mot (5 001 courriers) | 590 / 644 ms | 196 / 203 ms | 1 s |
+| Registre, recherche d'un numéro exact | **11 631 / 13 008 ms** | 340 / 353 ms | 1 s |
+| Recherche globale (secrétariat ; agent) | 370 / 429 ms ; 279 / 396 ms | 50 / 56 ms ; 35 / 39 ms | 1 s |
+| Courriers en retard (57 068) | 79 / 82 ms | 61 / 65 ms | 1 s |
+| Tableau de bord (secrétariat ; agent) | 143 / 152 ms ; 255 / 307 ms | 87 / 91 ms ; 194 / 215 ms | 1 s |
+| Statistiques d'une année par service ; de sept ans par mois | 282 / 296 ms ; 489 / 507 ms | 195 / 270 ms ; 434 / 504 ms | 1 s ; 5 s |
+| Fiche d'un courrier (récent ; ancien) | 20 / 24 ms ; 22 / 25 ms | 16 / 21 ms ; 14 / 19 ms | 1 s |
+| Ouverture d'une pièce (PDF) | 6 / 8 ms | 6 / 10 ms | 2 s |
+| Historique du contact le plus chargé (29 courriers) | 14 / 17 ms | 11 / 16 ms | 1 s |
+| Export Excel d'une année du registre (11 280 lignes) | 2 872 / 3 172 ms | 2 472 / 2 513 ms | 10 s |
+
+Bilan : 24 requêtes sur 26 sous leur seuil avec la 0.11.5, 26 sur 26 avec la 0.11.6. Ces temps sont ceux de l'atelier : ils mesurent
+l'application et ses requêtes à volume réel, pas les disques de NIXUS, dont les écritures suivent la charge du moment (E128). La même
+mesure sur NIXUS demande une base à part sur l'instance, que `courrier-deploy` ne sait pas encore créer.

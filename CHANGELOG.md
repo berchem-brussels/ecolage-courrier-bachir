@@ -1,8 +1,42 @@
 # Historique des versions
 
-Application courrier · version 0.11.5 · historique au 17/12/2026
+Application courrier · version 0.11.6 · historique au 17/12/2026
 
-## 0.11.5 du 17/12/2026, livrée, à installer et recetter (bannettes sur PostgreSQL, noms lus)
+## 0.11.6 du 17/12/2026, livrée, à installer et recetter (volume de 100 000 courriers)
+
+Lancée sans « go » (règle 24). Aucune migration, aucune dépendance changée : construction sans `--no-cache`.
+
+- **Volume de 100 000 courriers fictifs (E64, CN-005)** : nouveau script `backend/scripts/volume-fictif.js`, refusé en production, hors PostgreSQL, pour toute base dont le nom ne finit pas par `_volume` et, pour « remplir », pour une base qui contient déjà du courrier. « Remplir » fait passer 300 courriers modèles par l'API, comme à l'écran (pièce PDF fictive pour un tiers, attribution, copies, prise en charge, commentaire, clôture, consultation ; 16 services, 10 types à délai, 40 contacts, 18 comptes fictifs), puis PostgreSQL les recopie sur sept années avec leurs lignes liées, des numéros suivis par registre et par année, 5 000 contacts et les compteurs des registres ; les fichiers des pièces recopiées sont des liens. 100 000 courriers, 33 234 pièces, 83 083 attributions en une minute dans l'atelier. « Mesurer » joue 26 requêtes, sept essais chacune, pour le secrétariat de l'AC et pour un agent, avec les seuils de CN-005 (bannette et écran sous 1 s, pièce sous 2 s ; 5 s pour sept ans de statistiques, 10 s pour l'export d'une année). Choix de Claude : une base PostgreSQL à part dans l'atelier, jamais la base d'acceptance ; la même mesure sur NIXUS demande une base à part que `courrier-deploy` ne sait pas encore créer (action 93).
+- **Deux défauts trouvés à 100 000 courriers et corrigés (E130)** : la recherche d'un numéro exact prenait 11,6 s : la recherche de l'expéditeur, écrite sur les colonnes du contact joint, mêlait la jointure et la recherche, et PostgreSQL relisait les 5 000 contacts pour chaque courrier (133 millions de lignes écartées, plan lu par `auto_explain`) ; l'expéditeur se cherche désormais dans `contacts` par une sous-requête (0,3 s). La page du registre qui commence à la 50 000e ligne prenait 1,5 s : chaque ligne sautée par `OFFSET` calculait ses colonnes (nombre de pièces, transferts) ; la liste choisit désormais sa page sur les seuls identifiants, puis lit ses lignes dans le même ordre (0,1 s). Mêmes courriers, mêmes droits, mêmes ordres. Bilan : 24 requêtes sur 26 sous leur seuil avec la 0.11.5, 26 sur 26 avec la 0.11.6 :
+
+| Requête (atelier, 100 000 courriers fictifs) | 0.11.5 : médiane / maximum | 0.11.6 : médiane / maximum | Seuil |
+| --- | --- | --- | --- |
+| Compteurs des bannettes (secrétariat ; agent) | 19 / 20 ms ; 116 / 121 ms | 16 / 20 ms ; 95 / 96 ms | 1 s |
+| Bannette « À attribuer » (13 334 courriers) | 28 / 37 ms | 22 / 24 ms | 1 s |
+| Bannettes de l'agent (« Mon service », « Moi », « En copie », « Clos ») | 20 à 68 ms | 22 à 51 ms | 1 s |
+| Registre, 200 premières lignes | 46 / 56 ms | 43 / 56 ms | 1 s |
+| Registre, 200 lignes à la 50 000e | 1 456 / 1 512 ms | 102 / 107 ms | 1 s |
+| Registre, recherche d'un mot (5 001 courriers) | 590 / 644 ms | 196 / 203 ms | 1 s |
+| Registre, recherche d'un numéro exact | 11 631 / 13 008 ms | 340 / 353 ms | 1 s |
+| Recherche globale (secrétariat ; agent) | 370 / 429 ms ; 279 / 396 ms | 50 / 56 ms ; 35 / 39 ms | 1 s |
+| Tableau de bord (secrétariat ; agent) | 143 / 152 ms ; 255 / 307 ms | 87 / 91 ms ; 194 / 215 ms | 1 s |
+| Statistiques de sept ans par mois | 489 / 507 ms | 434 / 504 ms | 5 s |
+| Fiche d'un courrier (récent ; ancien) | 20 / 24 ms ; 22 / 25 ms | 16 / 21 ms ; 14 / 19 ms | 1 s |
+| Ouverture d'une pièce (PDF) | 6 / 8 ms | 6 / 10 ms | 2 s |
+| Export Excel d'une année du registre (11 280 lignes) | 2 872 / 3 172 ms | 2 472 / 2 513 ms | 10 s |
+
+- **Mesure sur NIXUS** : `mesure-perf.mjs` mesure aussi la recherche d'un numéro exact et l'ouverture d'une pièce rattachée à un courrier du registre (seuil de 2 s, CN-005) ; jusqu'ici il prenait la pièce dans la file « À enregistrer », vide sur NIXUS, et ne mesurait aucune pièce.
+- **Contrôles** : `requetes.test.js` vérifie que la page se choisit sur les identifiants, dans le même ordre que la liste entière, et que la recherche lit l'expéditeur par la sous-requête ; `volume.test.js` vérifie les garde-fous, puis, contre PostgreSQL, remplit une base `…_volume` de 800 courriers, contrôle numéros, compteurs, lignes liées et fichiers, refuse un second remplissage et mesure par l'application.
+- **Note de version** : deux lignes pour tous (recherche plus rapide, dernières pages d'un long registre), une d'administration (mesure sur 100 000 courriers).
+- **Recette** : `recette.mjs` et `recette-v0110.mjs` attendent la 0.11.6 ; `recette-tout.mjs` : dix-neuf scripts, environ 652 contrôles attendus ; à recopier dans le dossier de recette du PC : tous les scripts `.mjs` de `frontend/help-capture`, dont `mesure-perf.mjs`.
+- **Comparaison des pages (règle 8)** : aucun écran ne change ; les captures de l'aide sont refaites (numéro de version).
+- **Tests** : serveur 497 tests, 0 échec, 0 ignoré, sur sql.js et sur PostgreSQL 16.15 (sept nouveaux : deux dans `requetes.test.js`, cinq dans `volume.test.js`, dont trois contre une base `…_volume` créée puis supprimée) ; écrans 498 réussis et 1 ignoré ; `help:check` 25 ; typage, accessibilité statique et construction à 0 erreur ; `npm audit` complet et de production à 0 dans les deux dossiers ; `help:audit` réussi ; `help:contrast` : 178 mesures, 0 défaut ; preuves d'échec : 3 sur 3 du serveur, jeu complet de 279 motifs présents une fois ; captures refaites (`v0.11.6` au bas du menu). Recette sur l'instance de démonstration avec les limites de NIXUS : dix-neuf scripts, 645 contrôles conformes ; en échec, les six contrôles de `recette-v093.mjs` qui demandent nginx et HTTPS, sans objet sur la démonstration ; `mesure-perf.mjs` joué sur la démonstration : recherche d'un numéro et ouverture d'une pièce mesurées.
+
+## 0.11.5 du 17/12/2026, installée sur NIXUS, recettée par scripts et publiée le 17/12/2026 (bannettes sur PostgreSQL, noms lus)
+
+Installée sur NIXUS le 17/12/2026 par `courrier-deploy`, par Claude depuis le PC du conducteur, dans le cadre de son accord du jour (archive copiée par `scp -O` ; contrôle : 5 845 043 octets, SHA-256 `e7d03a9ee3bb95ae8eefe503d01195bc4162aadb507e2e55bbe8820647489c14`, 564 entrées ; sauvegarde avec vidage `pg_dump`, 66 conservées ; construction en 5 min 16 s (NIXUS chargé), code 0, aucune erreur ; « [DB] Moteur : PostgreSQL », « [DB] Migration 026_ordre_registre appliquée », `API 0.11.5` ; version 0.11.5 ; trois conteneurs sains). Scripts de recette recopiés de l'archive (vingt-trois `.mjs`, empreintes identiques après copie). Recette `recette-tout.mjs`, une session, de 20:51 à 21:00 (9 min 18 s, NIXUS chargé) : 652 contrôles conformes sur 652 au premier passage, dix-neuf scripts conformes, aucune reprise ; `recette-v0115.mjs` : 29 sur 29, 1 266 commandes nommées relues, aucun nom anglais lu. Publiée sur GitHub le 17/12/2026 : demande de fusion n° 37 (commit `0003257`, 4 `A`, 98 `M` dont 58 captures, aucun `D`), `tests` vert (4 min 13 s), analyses CodeQL et CodeQL verts, aucune alerte CodeQL sur la demande ; fusion `8fc1683`, branche supprimée ; étiquette `v0.11.5` ; publication avec l'archive, empreinte relue après téléchargement identique ; sur `main` : `tests` vert (5 min 22 s, file d'attente comprise) et CodeQL vert, aucune alerte CodeQL ouverte ; aucune alerte Dependabot ouverte.
+
+Mesuré sur NIXUS avant et après, NIXUS chargé : bannettes vides de 109–118 à 15–20 ms, « À attribuer » de 75 à 39 ms, registre de 200 lignes de 146 à 99 ms ; écriture et fiche suivent la charge du moment (E128). `courrier-deploy` version 3 toujours en attente du conducteur ; `pg-fsync` ensuite.
 
 Lancée sans « go » (règle 24). Migration `026_ordre_registre` (un index, aucune donnée touchée).
 
