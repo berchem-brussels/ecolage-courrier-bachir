@@ -1,4 +1,4 @@
-# Generated reference, version 0.11.6
+# Generated reference, version 0.11.7
 
 This file is written by `npm run docs:reference` (in `backend/`) from the code. It is not edited by hand: a test compares its content with what the code produces.
 

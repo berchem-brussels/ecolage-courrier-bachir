@@ -92,6 +92,9 @@ body.app-dark ::-webkit-scrollbar-thumb { background: #424242; }
    2,8 à 3,4:1 mesurés), boutons « danger » en sombre (3,9:1 mesuré). Les jetons du thème (App.tsx) règlent le reste. */
 .ant-table-placeholder, .ant-table-placeholder .ant-empty-description, .ant-empty-normal .ant-empty-description,
 .ant-empty-small .ant-empty-description { color: var(--app-text-secondary) !important; }
+/* 0.11.7 (E124, fenêtres et tiroirs) : texte des listes vides de la fiche d'un courrier (« Aucune tâche… », « Aucun commentaire. »),
+   1,8:1 en clair et 2,3:1 en sombre mesurés ; hors de la partie visible du tiroir, axe-core ne le jugeait pas : fenetres.mjs le mesure. */
+.ant-list-empty-text { color: var(--app-text-secondary) !important; }
 body:not(.app-dark) .ant-tag-green { color: #237804; }
 body:not(.app-dark) .ant-tag-orange { color: #ad4e00; }
 body:not(.app-dark) .ant-tag-gold { color: #874d00; }

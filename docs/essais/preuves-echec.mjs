@@ -269,7 +269,7 @@ const INTERFACE = [
   ['0.7.0 · Enregistrement : service proposé non attribué', `${F}components/RegistrationForm.tsx`, "if (serviceId && body.confidentiality !== 'confidentiel') {", "if (false) {", ['releve-circuits-stats.test.tsx']],
   ['0.7.0 · Enregistrement : règle ignorée', `${F}components/RegistrationForm.tsx`, "        if (p.service_id && !form.isFieldTouched('service_id')) form.setFieldValue('service_id', p.service_id);\n", '', ['releve-circuits-stats.test.tsx']],
   ['0.7.0 · Relève : secret vide envoyé', `${F}components/IntakeSettingsCard.tsx`, "...(v.client_secret ? { client_secret: v.client_secret } : {}),", "client_secret: v.client_secret,", ['releve-circuits-stats.test.tsx']],
-  ['0.7.0 · Conservation appliquée sans confirmation', `${F}pages/GdprPage.tsx`, "  const runRetention = () => Modal.confirm({", "  const runRetention = () => ((o) => o.onOk())({", ['releve-circuits-stats.test.tsx']],
+  ['0.7.0 · Conservation appliquée sans confirmation', `${F}pages/GdprPage.tsx`, "  const runRetention = () => modal.confirm({", "  const runRetention = () => ((o) => o.onOk())({", ['releve-circuits-stats.test.tsx']],
   ['0.8.0 · Import sans simulation préalable', `${F}pages/ImportPage.tsx`, "disabled={!report || !report.simulate} onClick={() => run(false)}", "onClick={() => run(false)}", ['connecteurs.test.tsx']],
   ['0.8.0 · Jeton gardé à l’écran après fermeture', `${F}pages/ConnectorsPage.tsx`, "onClick={() => setShown(null)}>{t('conn.shown.close')}", "onClick={() => {}}>{t('conn.shown.close')}", ['connecteurs.test.tsx']],
   ['0.8.0 · Consentement : demande illisible acceptée', `${F}pages/OAuthConsentPage.tsx`, "return out.client_id && out.redirect_uri ? out : null;", "return out;", ['connecteurs.test.tsx']],
@@ -322,7 +322,12 @@ const INTERFACE = [
   ['0.11.5 · Registre : case « Select all » en anglais', `${F}pages/RegisterPage.tsx`, "getTitleCheckboxProps: () => ({ 'aria-label': t('batch.select_all') }), ", '', ['pages.test.tsx', 'icones.test.tsx']],
   ['0.11.5 · Fiche : sélecteur de fichier « segmented control »', `${F}components/MailDrawer.tsx`, "<Segmented aria-label={t('piece.shown')} style={{ marginBottom: 8,", '<Segmented style={{ marginBottom: 8,', ['icones.test.tsx']],
   // Version 0.11.3 : repère de fin de chargement de la fiche, attendu par les scripts de recette (E128).
-  ['0.11.3 · Fiche dite complète avant la réponse du serveur', `${F}components/MailDrawer.tsx`, "data-fiche={full && mail.id === full.id ? 'complete' : 'partielle'}", 'data-fiche="complete"', ['confidentialite.test.tsx']],
+  ['0.11.3 · Fiche dite complète avant la réponse du serveur', `${F}components/MailDrawer.tsx`, "data-fiche={full && mail.id === full.id ? 'complete' : 'partielle'}", 'data-fiche="complete"', ['confidentialite.test.tsx']],  // Version 0.11.7 (E124, action 92) : contraste des fenêtres et des tiroirs, mesuré pour la première fois.
+  ['0.11.7 · Fiches : libellés au gris d’Ant Design en clair (3,4:1)', `${F}App.tsx`, ", Descriptions: { labelColor: '#666' } },", ' },', ['fenetres.test.tsx']],
+  ['0.11.7 · Fiches : libellés à 45 % en sombre (4,4:1)', `${F}App.tsx`, " Descriptions: { labelColor: 'rgba(255, 255, 255, 0.65)' },", '', ['fenetres.test.tsx']],
+  ['0.11.7 · Fiche d’un courrier : listes vides à 1,8:1', `${F}index.css`, '.ant-list-empty-text { color: var(--app-text-secondary) !important; }', '', ['fenetres.test.tsx']],
+  ['0.11.7 · RGPD : confirmation « Appliquer la conservation » hors du thème', `${F}pages/GdprPage.tsx`, 'const runRetention = () => modal.confirm({', 'const runRetention = () => Modal.confirm({', ['fenetres.test.tsx']],
+  ['0.11.7 · Transfert de configuration : confirmation hors du thème', `${F}components/ConfigTransferCard.tsx`, 'const runImport = () => modal.confirm({', 'const runImport = () => Modal.confirm({', ['fenetres.test.tsx']],
 ];
 
 const which = process.argv[2];

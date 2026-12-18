@@ -25,14 +25,15 @@ Status and limits. The application aims at level AA of the WCAG 2.1 rules. This 
 | Audit of rendered screens | `npm test` in `frontend/` | `axe-core` on the screens and dialogs rendered by the tests; no violation tolerated |
 | Labels | `npm test` in `frontend/` | Every label targets a field; no field without a name |
 | Browser remarks | `frontend/help-capture/recette.mjs` | On the installed instance: no remark from Chrome on the labels and fields of the screens visited |
-| Contrast and width | `npm run help:contrast` in `frontend/` | In Chrome, on the demonstration instance: `color-contrast` rule of `axe-core` on each screen of the menu, the help centre, the help panel and the open menu, light and dark, at 360, 768 and 1280 px, and no horizontal scrolling; 0 defect required |
+| Contrast and width | `npm run help:contrast` in `frontend/` | In Chrome, on the demonstration instance: `color-contrast` rule of `axe-core` on each screen of the menu, the help centre, the help panel and the open menu, light and dark, at 360, 768 and 1280 px, and no horizontal scrolling; since 0.11.7, a second test on the dialogs and drawers opened from a screen (`help-capture/fenetres.mjs`: a letter's record and its dialogs, records of a contact, an outgoing letter and a ticket, creation forms, dialogs of the personal menu, confirmations), each measured on its own, every text included (even outside the visible part of a drawer), fully within the screen width and with no English name read; 0 defect required |
 | Menu, header and help on the instance | `frontend/help-capture/recette-v0110.mjs` | On the installed instance: contrast of the menu, the header and the help centre, light and dark; no horizontal scrolling at 360, 768 and 1280 px |
 | Names read on each screen | `npm test` in `frontend/` (`icones.test.tsx`, `pages.test.tsx`) | On each screen rendered by the tests, in French and Dutch: no icon read by its English name, no English Ant Design name, every button named; in the code, every segmented control and every "select all" box named |
 | Names read on the instance | `frontend/help-capture/recette-v0115.mjs` | On the installed instance, in Chrome: accessibility tree of each menu screen, of a letter's record and of the header; no icon name or English Ant Design name read, every button named |
+| Dialogs and drawers on the instance | `frontend/help-capture/recette-v0117.mjs` | On the installed instance, in Chrome, light and dark: AA contrast of every text of the catalogue's dialogs and drawers (except the « Apply retention » confirmation, measured on the demonstration only) and names read; a count before and after proves nothing is saved |
 
 ## Limits of the checks
 
-- The screen tests render the screens in `jsdom`, which does not compute colours. Since 0.11.0, contrast is measured separately, in Chrome, by `npm run help:contrast`; the dialogs and drawers opened from a screen (record of a letter, forms) are not yet covered, except the help panel.
+- The screen tests render the screens in `jsdom`, which does not compute colours. Since 0.11.0, contrast is measured separately, in Chrome, by `npm run help:contrast`; since 0.11.7, the dialogs and drawers opened from a screen are covered too (E124 closed). A dialog missing from the catalogue `help-capture/fenetres.mjs` is not measured: each new dialog is added to it.
 - The `region` rule of `axe-core` is disabled in the tests that render a dialog alone, outside the full page.
 - An automatic audit finds only part of the defects. No test with a screen reader has been done, nor any test with the people concerned.
 - The complete keyboard journey is not replayed by a script at every version.
@@ -44,7 +45,7 @@ Status and limits. The application aims at level AA of the WCAG 2.1 rules. This 
 - Statistics are a table with bars drawn in CSS; the values are in the table, readable without the bars.
 - The guided tour and the keyboard shortcuts exist on part of the screens only.
 - The Dutch texts of the interface and of the help are to be proofread by a native speaker.
-- Names read are checked automatically on the screens, a letter's record and the header (0.11.5, E125 closed); creation and editing windows are only checked by the screen tests, not on the instance.
+- Names read are checked automatically on the screens, a letter's record and the header (0.11.5, E125 closed); since 0.11.7, the dialogs and drawers of the catalogue `help-capture/fenetres.mjs` are checked too, on the demonstration and on the instance (action 92); editing windows (opened on existing data) are only checked by the screen tests.
 
 ## What remains to be done before production
 

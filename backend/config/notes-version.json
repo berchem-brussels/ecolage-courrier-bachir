@@ -1,5 +1,39 @@
 [
   {
+    "version": "0.11.7",
+    "date": "2026-12-18",
+    "fr": {
+      "title": "Ce qui change dans la version 0.11.7",
+      "items": [
+        {
+          "text": "Les libellés de la fiche d’un courrier et de la fiche d’un ticket (Statut, Reçu le, Expéditeur…) sont plus foncés et se lisent mieux, en thème clair comme en thème sombre."
+        },
+        {
+          "text": "Dans la fiche d’un courrier, « Aucune tâche pour ce courrier. » et « Aucun commentaire. » ne sont plus écrits en gris très pâle."
+        },
+        {
+          "text": "Administration : la confirmation « Appliquer la conservation » (écran RGPD) et celle de l’import d’une configuration suivent le thème de l’application ; les fenêtres et les tiroirs ouverts depuis un écran sont désormais contrôlés à chaque version (contraste et noms lus par un lecteur d’écran).",
+          "admin": true
+        }
+      ]
+    },
+    "nl": {
+      "title": "Wat verandert in versie 0.11.7",
+      "items": [
+        {
+          "text": "De labels in de fiche van een brief en van een ticket (Status, Ontvangen op, Afzender…) zijn donkerder en beter leesbaar, in het lichte en in het donkere thema."
+        },
+        {
+          "text": "In de fiche van een brief staan « Geen taken voor deze brief. » en « Geen opmerkingen. » niet langer in heel bleek grijs."
+        },
+        {
+          "text": "Beheer: de bevestiging « De bewaring toepassen » (scherm AVG) en die van het importeren van een configuratie volgen het thema van de toepassing; de vensters en laden die vanuit een scherm opengaan, worden voortaan bij elke versie gecontroleerd (contrast en namen die een schermlezer voorleest).",
+          "admin": true
+        }
+      ]
+    }
+  },
+  {
     "version": "0.11.6",
     "date": "2026-12-17",
     "fr": {

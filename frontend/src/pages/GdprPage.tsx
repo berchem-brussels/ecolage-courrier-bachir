@@ -57,6 +57,9 @@ export default function GdprPage() {
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [busy, setBusy] = useState(false);
+  // 0.11.7 (E124) : confirmation rendue dans l'application (Modal.useModal) et non par Modal.confirm, dont la racine React séparée
+  // ignore le thème : rouge « danger » à 3,3:1 en clair et fenêtre claire en sombre, mesurés sur la démonstration.
+  const [modal, modalHolder] = Modal.useModal();
   const [form] = Form.useForm();
 
   const load = useCallback(() => {
@@ -85,7 +88,7 @@ export default function GdprPage() {
   };
 
   const simulate = async () => { try { setPreview(await api.get<Preview>('/gdpr/retention-run/preview')); } catch (e) { message.error(e instanceof ApiError ? e.message : t('common.error')); } };
-  const runRetention = () => Modal.confirm({
+  const runRetention = () => modal.confirm({
     title: t('gdpr.run.confirm.title'), content: t('gdpr.run.confirm'), okText: t('gdpr.run'), okButtonProps: { danger: true }, cancelText: t('common.cancel'),
     onOk: async () => {
       setBusy(true);
@@ -108,6 +111,7 @@ export default function GdprPage() {
 
   return (
     <div>
+      {modalHolder}
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, gap: 12, flexWrap: 'wrap' }}>
         <Typography.Title level={1} style={{ fontSize: 22, margin: 0 }}>{t('gdpr.title')}</Typography.Title>
         {ro && <Tag>{t('gdpr.readonly')}</Tag>}

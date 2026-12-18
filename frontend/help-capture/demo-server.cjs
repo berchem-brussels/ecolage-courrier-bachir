@@ -111,6 +111,8 @@ function client(base) {
   const entities = (await c.get('/api/entities')).body.data;
   const id = (code) => entities.find((e) => e.code === code).id;
   await c.put('/api/users/1', { entity_roles: [{ entity_id: id('AC'), role: 'gestionnaire' }, { entity_id: id('CPAS'), role: 'auditeur' }] });
+  // 0.11.7 : un second compte fictif, pour que la liste des utilisateurs montre la confirmation « Désactiver » (mesure des fenêtres, E124).
+  await c.post('/api/users', { email: 'agent.exemple@exemple.test', first_name: 'Agent', last_name: 'Exemple', user_role: 'agent', preferred_lang: 'fr', entity_roles: [{ entity_id: id('AC'), role: 'agent' }] });
   const contacts = (await c.get('/api/contacts?limit=50')).body.data;
   const types = (await c.get(`/api/mail-types?entity_id=${id('AC')}&limit=50`)).body.data;
   const mail = (subject, channel, extra = {}) => c.post('/api/mails', { entity_id: id('AC'), channel, sender_contact_id: contacts[extra.contact || 0].id, subject, type_id: types[extra.type || 0].id, ...extra.fields });
